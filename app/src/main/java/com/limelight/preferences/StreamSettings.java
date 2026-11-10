@@ -47,6 +47,7 @@ import android.widget.Toast;
 
 import com.google.gson.Gson;
 import com.limelight.DebugInfoActivity;
+import com.limelight.Game;
 import com.limelight.BuildConfig;
 import com.limelight.GameMenu;
 import com.limelight.LimeLog;
@@ -63,6 +64,7 @@ import com.limelight.utils.UiHelper;
 import com.limelight.voicetyping.TranscriptionResult;
 import com.limelight.voicetyping.VoiceTypingConfig;
 import com.limelight.voicetyping.WhisperClient;
+import com.limelight.voicetyping.WhisperDiscovery;
 import org.json.JSONObject;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -1276,25 +1278,46 @@ public class StreamSettings extends AppCompatActivity {
 
         /**
          * Asks the Whisper server for its model and transcribes a tiny silent clip, off the main
-         * thread, then shows the outcome in a toast. Never logs or shows the token.
+         * thread, then shows the outcome in a toast. The server is the address under Advanced
+         * when set; otherwise it is found on the PC of the last stream. Never logs or shows the token.
          */
         private void testVoiceTypingServer(Context context) {
             Context app = context.getApplicationContext();
             VoiceTypingConfig config = VoiceTypingConfig.from(PreferenceManager.getDefaultSharedPreferences(app));
-            if (!config.isConfigured()) {
+            if (config.hasOverride() && !config.isConfigured()) {
                 Toast.makeText(app, R.string.voice_typing_test_not_configured, Toast.LENGTH_LONG).show();
+                return;
+            }
+            SharedPreferences voicePrefs = WhisperDiscovery.prefs(app);
+            String host = config.hasOverride() ? null : WhisperDiscovery.lastStreamHost(voicePrefs);
+            if (!config.hasOverride() && host == null) {
+                Toast.makeText(app, R.string.voice_typing_test_no_stream_yet, Toast.LENGTH_LONG).show();
                 return;
             }
             Toast.makeText(app, R.string.voice_typing_test_running, Toast.LENGTH_SHORT).show();
             Handler main = new Handler(Looper.getMainLooper());
+            OkHttpClient http = Game.VOICE_TYPING_HTTP;
             new Thread(() -> {
                 String message;
                 try {
-                    WhisperClient client = new WhisperClient(new OkHttpClient(), config.serverUrl, config.token);
+                    String baseUrl = config.serverUrl;
+                    if (host != null) {
+                        try {
+                            baseUrl = new WhisperDiscovery(http, voicePrefs).find(host);
+                        } catch (IOException e) {
+                            String toast = app.getString(R.string.voice_typing_test_not_found, host);
+                            main.post(() -> Toast.makeText(app, toast, Toast.LENGTH_LONG).show());
+                            return;
+                        }
+                    }
+                    WhisperClient client = new WhisperClient(http, baseUrl, config.token);
                     String model = client.health();
                     TranscriptionResult result = client.transcribe(
                             new short[VOICE_TYPING_TEST_SILENCE_SAMPLES], "it", WhisperClient.PROMPT_IT);
-                    message = app.getString(R.string.voice_typing_test_connected, model);
+                    message = host != null
+                            ? app.getString(R.string.voice_typing_test_found,
+                                    baseUrl.substring("http://".length()), model)
+                            : app.getString(R.string.voice_typing_test_connected, model);
                     if (!result.hasConfidence()) {
                         message += " " + app.getString(R.string.voice_typing_test_too_old);
                     }

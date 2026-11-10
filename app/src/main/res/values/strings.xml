@@ -776,8 +776,8 @@
     <string name="title_phone_keyboard_paired_phones">Paired phones</string>
     <string name="summary_phone_keyboard_paired_phones">Phones that can type on the PC through Pheme</string>
     <string name="title_voice_typing_server_url">Whisper server address</string>
-    <string name="summary_voice_typing_server_url">Voice typing server, e.g. http://192.168.178.10:8767</string>
-    <string name="dialog_voice_typing_server_url">Start with http:// or https://</string>
+    <string name="summary_voice_typing_server_url">Leave empty to find it automatically on the PC you stream from</string>
+    <string name="dialog_voice_typing_server_url">Leave empty to find it automatically on the PC you stream from. Otherwise start with http:// or https://, e.g. http://192.168.178.10:8767</string>
     <string name="title_voice_typing_server_token">Whisper server token</string>
     <string name="summary_voice_typing_server_token">Optional. Only if the server asks for one.</string>
     <string name="title_voice_typing_enter_first">Press Enter before typing</string>
@@ -785,10 +785,14 @@
     <string name="title_voice_typing_test">Test Whisper server</string>
     <string name="summary_voice_typing_test">Check the server answers and show its model</string>
     <string name="voice_typing_test_running">Testing the Whisper server…</string>
-    <string name="voice_typing_test_not_configured">Set the Whisper server address first (http://…)</string>
+    <string name="voice_typing_test_not_configured">The Whisper server address under Advanced must start with http:// or https://, or be empty</string>
     <string name="voice_typing_test_connected">Connected: model %1$s</string>
     <string name="voice_typing_test_failed">Can\'t reach the Whisper server: %1$s</string>
     <string name="voice_typing_test_too_old">(server too old for safety checks)</string>
+    <string name="category_voice_typing_advanced">Advanced</string>
+    <string name="voice_typing_test_found">Found Whisper server at %1$s (model %2$s)</string>
+    <string name="voice_typing_test_not_found">Whisper server not found on %1$s</string>
+    <string name="voice_typing_test_no_stream_yet">Start a stream once so Pheme knows your PC, or set the address under Advanced.</string>
     <string name="voice_typing_overlay_idle" translatable="false">🎙</string>
     <string name="voice_typing_overlay_countdown">Sending in %1$d…</string>
     <string name="voice_typing_overlay_sent">Sent ✓</string>

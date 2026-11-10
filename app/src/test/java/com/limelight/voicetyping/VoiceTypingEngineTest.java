@@ -41,7 +41,7 @@ public class VoiceTypingEngineTest {
     private static final TypingAction ENTER = TypingAction.key(SpecialKey.ENTER.vk(), false);
 
     /** Answers transcriptions in call order: a result, or null to throw an IOException. */
-    private final class ScriptedTranscriber implements VoiceTypingEngine.Transcriber {
+    private class ScriptedTranscriber implements VoiceTypingEngine.Transcriber {
         final Deque<TranscriptionResult> script = new ArrayDeque<>();
         final List<String> languages = new ArrayList<>();
         final List<String> prompts = new ArrayList<>();
@@ -432,5 +432,117 @@ public class VoiceTypingEngineTest {
         engine.stop();
         engine.tap().onPcm(new short[CHUNK], CHUNK);
         assertEquals(0, engine.queuedChunksForTest());
+    }
+
+    /** A transcriber that finds its server: each find answers from {@code finds} (true = found). */
+    private final class FindingTranscriber extends ScriptedTranscriber
+            implements VoiceTypingEngine.ServerFinder {
+        final Deque<Boolean> finds = new ArrayDeque<>();
+        int findCalls;
+        boolean found;
+        /** The next failed transcription loses the server, like a connection error. */
+        boolean loseOnFailure;
+
+        @Override public void findServer() throws IOException {
+            findCalls++;
+            Boolean f = finds.poll();
+            if (f == null) throw new AssertionError("unexpected find " + findCalls);
+            found = f;
+            if (!found) throw new IOException("Whisper server not found on pc");
+        }
+
+        @Override public boolean hasServer() {
+            return found;
+        }
+
+        @Override public TranscriptionResult transcribe(short[] pcm16k, String lang, String prompt)
+                throws IOException {
+            try {
+                return super.transcribe(pcm16k, lang, prompt);
+            } catch (IOException e) {
+                if (loseOnFailure) found = false;
+                throw e;
+            }
+        }
+    }
+
+    private FindingTranscriber startWithFinder(boolean... finds) {
+        engine.stop();
+        FindingTranscriber f = new FindingTranscriber();
+        for (boolean b : finds) f.finds.add(b);
+        transcriber = f;
+        DictationMachine.Output overlay = new DictationMachine.Output() {
+            @Override public void showOverlay(OverlayState s) { shown.add(s); }
+            @Override public void send(String text) { throw new AssertionError("overlay never sends"); }
+        };
+        engine = new VoiceTypingEngine(new EnergySpeechDetector(), f,
+                actions -> typed.add(new ArrayList<>(actions)), state, overlay, () -> now, false);
+        engine.start();
+        return f;
+    }
+
+    @Test public void serverIsFoundWhenARunStarts() {
+        FindingTranscriber f = startWithFinder(true);
+        advance(0);
+        assertEquals(1, f.findCalls);
+        assertEquals(VoiceTypingState.Status.LISTENING, state.status());
+        f.then(ok("scrivi"));
+        say(600);
+        assertEquals(1, f.findCalls);
+        assertEquals(VoiceTypingState.Status.MESSAGE_OPEN, state.status());
+    }
+
+    @Test public void serverNotFoundShowsProblemAndRetriesWithBackoff() {
+        List<Boolean> problems = new ArrayList<>();
+        FindingTranscriber f = startWithFinder(false, false, true);
+        engine.setProblemDisplay(problems::add);
+        advance(0);
+        assertEquals(VoiceTypingState.Status.SERVER_PROBLEM, state.status());
+        assertEquals("Whisper server not found on pc", state.detail());
+        advance(500);
+        assertEquals(1, f.findCalls); // still in the 1 s backoff
+        advance(600);
+        assertEquals(2, f.findCalls); // backoff now 2 s
+        advance(1500);
+        assertEquals(2, f.findCalls);
+        advance(600);
+        assertEquals(3, f.findCalls);
+        assertEquals(VoiceTypingState.Status.LISTENING, state.status());
+        assertEquals(Arrays.asList(true, false), problems);
+    }
+
+    @Test public void utteranceWhileServerNotFoundIsNotSent() {
+        FindingTranscriber f = startWithFinder(false, false);
+        advance(0);
+        audio(600, LOUD);
+        audio(1000, (short) 0); // the phrase ends inside the second backoff (1 s..3 s)
+        assertEquals(0, f.calls);
+        assertEquals(VoiceTypingState.Status.SERVER_PROBLEM, state.status());
+    }
+
+    @Test public void lostServerIsFoundAgainBeforeTheNextUtterance() {
+        FindingTranscriber f = startWithFinder(true, true);
+        f.loseOnFailure = true;
+        advance(0);
+        f.thenFail();
+        say(600);
+        assertEquals(VoiceTypingState.Status.SERVER_PROBLEM, state.status());
+        assertEquals(1, f.findCalls);
+        f.then(ok("scrivi"));
+        say(600); // after the 1 s backoff: found again, then transcribed
+        assertEquals(2, f.findCalls);
+        assertEquals(2, f.calls);
+        assertEquals(VoiceTypingState.Status.MESSAGE_OPEN, state.status());
+    }
+
+    @Test public void httpErrorKeepsTheServer() {
+        FindingTranscriber f = startWithFinder(true);
+        advance(0);
+        f.thenFail().then(ok("scrivi"));
+        say(600);
+        say(600);
+        assertEquals(1, f.findCalls);
+        assertEquals(2, f.calls);
+        assertEquals(VoiceTypingState.Status.MESSAGE_OPEN, state.status());
     }
 }

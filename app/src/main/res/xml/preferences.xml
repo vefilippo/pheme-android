@@ -260,15 +260,6 @@
             app:iconSpaceReserved="false" />
         <EditTextPreference
             android:defaultValue=""
-            android:dialogMessage="@string/dialog_voice_typing_server_url"
-            android:dialogTitle="@string/title_voice_typing_server_url"
-            android:key="voice_typing_server_url"
-            android:singleLine="true"
-            android:summary="@string/summary_voice_typing_server_url"
-            android:title="@string/title_voice_typing_server_url"
-            app:iconSpaceReserved="false" />
-        <EditTextPreference
-            android:defaultValue=""
             android:dialogTitle="@string/title_voice_typing_server_token"
             android:key="voice_typing_server_token"
             android:singleLine="true"
@@ -286,6 +277,20 @@
             android:summary="@string/summary_voice_typing_test"
             android:title="@string/title_voice_typing_test"
             app:iconSpaceReserved="false" />
+        <PreferenceCategory
+            android:key="category_voice_typing_advanced"
+            android:title="@string/category_voice_typing_advanced"
+            app:iconSpaceReserved="false">
+            <EditTextPreference
+                android:defaultValue=""
+                android:dialogMessage="@string/dialog_voice_typing_server_url"
+                android:dialogTitle="@string/title_voice_typing_server_url"
+                android:key="voice_typing_server_url"
+                android:singleLine="true"
+                android:summary="@string/summary_voice_typing_server_url"
+                android:title="@string/title_voice_typing_server_url"
+                app:iconSpaceReserved="false" />
+        </PreferenceCategory>
     </PreferenceCategory>
 
     <PreferenceCategory

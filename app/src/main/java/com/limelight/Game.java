@@ -11,12 +11,14 @@ import static com.limelight.utils.ServerHelper.getSecondaryDisplay;
 import com.limelight.binding.PlatformBinding;
 import com.limelight.phonekeyboard.ConnectionTypingSink;
 import com.limelight.phonekeyboard.PhoneKeyboardHub;
+import com.limelight.voicetyping.DiscoveringTranscriber;
 import com.limelight.voicetyping.SpeechDetectors;
 import com.limelight.voicetyping.VoiceTypingConfig;
 import com.limelight.voicetyping.VoiceTypingEngine;
 import com.limelight.voicetyping.VoiceTypingOverlay;
 import com.limelight.voicetyping.VoiceTypingState;
 import com.limelight.voicetyping.WhisperClient;
+import com.limelight.voicetyping.WhisperDiscovery;
 import com.limelight.binding.audio.AndroidAudioRenderer;
 import com.limelight.binding.audio.MicrophoneCaptureManager;
 import com.limelight.binding.audio.usb.UsbAudioManager;
@@ -258,8 +260,8 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     /** Single thread so microphone start/stop/restart stay strictly ordered off the main thread. */
     private final ExecutorService microphoneExecutor =
             Executors.newSingleThreadExecutor(r -> new Thread(r, "MicControl"));
-    /** One HTTP client (connection pool, dispatcher) for every voice typing engine. */
-    private static final OkHttpClient VOICE_TYPING_HTTP = new OkHttpClient();
+    /** One HTTP client (connection pool, dispatcher) for voice typing: engines and the settings test. */
+    public static final OkHttpClient VOICE_TYPING_HTTP = new OkHttpClient();
     /** Process-wide voice typing switch; set in onCreate. */
     private VoiceTypingState voiceTypingState;
     private VoiceTypingOverlay voiceTypingOverlay;
@@ -3673,12 +3675,15 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         boolean voiceOn = voiceTypingState.isEnabled();
         final VoiceTypingConfig voiceConfig =
                 VoiceTypingConfig.from(PreferenceManager.getDefaultSharedPreferences(this));
-        final boolean voiceListens = voiceOn && voiceConfig.isConfigured() && permission;
+        // Without an override the server is found on the streamed PC; only a bad override is unusable.
+        final boolean serverKnown = voiceConfig.hasOverride()
+                ? voiceConfig.isConfigured() : host != null && !host.isEmpty();
+        final boolean voiceListens = voiceOn && serverKnown && permission;
         // What the page shows while voice typing does not listen.
         final VoiceTypingState.Status idleStatus;
         final String idleDetail;
         final String idleProblem;
-        if (voiceOn && !voiceConfig.isConfigured()) {
+        if (voiceOn && !serverKnown) {
             idleStatus = VoiceTypingState.Status.NOT_CONFIGURED;
             idleDetail = null;
             idleProblem = getString(R.string.voice_typing_overlay_problem_not_configured);
@@ -3771,18 +3776,26 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             }
             return;
         }
-        final WhisperClient client = new WhisperClient(VOICE_TYPING_HTTP, config.serverUrl, config.token);
-        final String server = config.serverUrl;
-        voiceTypingEngine = new VoiceTypingEngine(SpeechDetectors.create(this),
-                (pcm16k, lang, prompt) -> {
-                    try {
-                        return client.transcribe(pcm16k, lang, prompt);
-                    }
-                    catch (IOException e) {
-                        String reason = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
-                        throw new IOException(server + " (" + reason + ")", e);
-                    }
-                },
+        final VoiceTypingEngine.Transcriber transcriber;
+        if (config.hasOverride()) {
+            final WhisperClient client = new WhisperClient(VOICE_TYPING_HTTP, config.serverUrl, config.token);
+            final String server = config.serverUrl;
+            transcriber = (pcm16k, lang, prompt) -> {
+                try {
+                    return client.transcribe(pcm16k, lang, prompt);
+                }
+                catch (IOException e) {
+                    String reason = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+                    throw new IOException(server + " (" + reason + ")", e);
+                }
+            };
+        }
+        else {
+            // Found by the engine's transcription thread, never here or on the main thread.
+            transcriber = new DiscoveringTranscriber(VOICE_TYPING_HTTP,
+                    new WhisperDiscovery(VOICE_TYPING_HTTP, WhisperDiscovery.prefs(this)), host, config.token);
+        }
+        voiceTypingEngine = new VoiceTypingEngine(SpeechDetectors.create(this), transcriber,
                 PhoneKeyboardHub.get()::type, voiceTypingState, voiceTypingOverlay,
                 SystemClock::elapsedRealtime);
         final String unreachable = getString(R.string.voice_typing_overlay_problem_unreachable);
@@ -4044,6 +4057,8 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                 setupOverlayToggleButton();
 
                 hideSystemUi(1000);
+                // The settings Test button finds the Whisper server on this PC.
+                WhisperDiscovery.rememberStreamHost(WhisperDiscovery.prefs(Game.this), host);
                 updateMicrophoneCapture(true, false);
 
                 if (prefConfig.preventPacketLoss) {

@@ -27,8 +27,22 @@ public final class WhisperClient {
 
     static final int CALL_TIMEOUT_MS = 15_000;
     private static final int SAMPLE_RATE = 16_000;
-    private static final String CLIENT_NAME = "pheme-voice";
+    static final String CLIENT_NAME = "pheme-voice";
     private static final MediaType WAV = MediaType.get("audio/wav");
+
+    /**
+     * The server answered, but not as expected (an HTTP error, a malformed body). Any other
+     * IOException means the server could not be reached.
+     */
+    public static final class BadResponseException extends IOException {
+        BadResponseException(String message) {
+            super(message);
+        }
+
+        BadResponseException(String message, Throwable cause) {
+            super(message, cause);
+        }
+    }
 
     private final OkHttpClient http;
     private final String baseUrl;
@@ -56,7 +70,7 @@ public final class WhisperClient {
         JsonObject json = execute(request("/v1/audio/transcriptions").post(form.build()));
 
         String text = string(json, "text");
-        if (text == null) throw new IOException("Transcription response has no text");
+        if (text == null) throw new BadResponseException("Transcription response has no text");
         return new TranscriptionResult(text, string(json, "language"),
                 number(json, "no_speech_prob"), number(json, "avg_logprob"),
                 number(json, "compression_ratio"));
@@ -65,7 +79,7 @@ public final class WhisperClient {
     /** Returns the model name the server reports on {@code /health}. */
     public String health() throws IOException {
         String model = string(execute(request("/health").get()), "model");
-        if (model == null) throw new IOException("Health response has no model");
+        if (model == null) throw new BadResponseException("Health response has no model");
         return model;
     }
 
@@ -78,14 +92,14 @@ public final class WhisperClient {
 
     private JsonObject execute(Request.Builder request) throws IOException {
         try (Response response = http.newCall(request.build()).execute()) {
-            if (response.code() != 200) throw new IOException("HTTP " + response.code());
+            if (response.code() != 200) throw new BadResponseException("HTTP " + response.code());
             ResponseBody body = response.body();
-            if (body == null) throw new IOException("Empty response");
+            if (body == null) throw new BadResponseException("Empty response");
             JsonElement root = JsonParser.parseString(body.string());
-            if (!root.isJsonObject()) throw new IOException("Response is not a JSON object");
+            if (!root.isJsonObject()) throw new BadResponseException("Response is not a JSON object");
             return root.getAsJsonObject();
         } catch (JsonParseException e) {
-            throw new IOException("Malformed JSON response", e);
+            throw new BadResponseException("Malformed JSON response", e);
         }
     }
 
@@ -94,7 +108,7 @@ public final class WhisperClient {
         JsonElement e = json.get(key);
         if (e == null || e.isJsonNull()) return null;
         if (!e.isJsonPrimitive() || !e.getAsJsonPrimitive().isString()) {
-            throw new IOException("Field " + key + " is not a string");
+            throw new BadResponseException("Field " + key + " is not a string");
         }
         return e.getAsString();
     }
@@ -107,16 +121,16 @@ public final class WhisperClient {
         JsonElement e = json.get(key);
         if (e == null || e.isJsonNull()) return null;
         if (!e.isJsonPrimitive() || !e.getAsJsonPrimitive().isNumber()) {
-            throw new IOException("Field " + key + " is not a number");
+            throw new BadResponseException("Field " + key + " is not a number");
         }
         float v;
         try {
             v = e.getAsFloat();
         } catch (NumberFormatException nfe) {
-            throw new IOException("Field " + key + " is not a number", nfe);
+            throw new BadResponseException("Field " + key + " is not a number", nfe);
         }
         if (Float.isNaN(v) || Float.isInfinite(v)) {
-            throw new IOException("Field " + key + " is not finite");
+            throw new BadResponseException("Field " + key + " is not finite");
         }
         return v;
     }

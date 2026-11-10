@@ -36,6 +36,19 @@ public final class VoiceTypingEngine {
         TranscriptionResult transcribe(short[] pcm16k, String lang, String prompt) throws IOException;
     }
 
+    /**
+     * Optional for a {@link Transcriber} that must find its server first. The engine finds it on
+     * its transcription thread when a run starts, and again (with the failure backoff) whenever
+     * {@link #hasServer()} turns false after a failed transcription.
+     */
+    public interface ServerFinder {
+        /** Finds the server; blocking. The message of a failure is shown as the server problem. */
+        void findServer() throws IOException;
+
+        /** False until the server is found, and again after a connection failure. */
+        boolean hasServer();
+    }
+
     /** Told when the server becomes unreachable and when it answers again. */
     public interface ProblemDisplay {
         void setServerProblem(boolean unreachable);
@@ -80,7 +93,13 @@ public final class VoiceTypingEngine {
         }
     }
 
-    /** A finished job: a result, or a failure with the server error (null when not sent). */
+    /** Sequence id of an outcome that only reports finding the server, not an utterance. */
+    private static final long FIND_SERVER = -1;
+
+    /**
+     * A finished job: a result, or a failure with the server error (null when not sent). With
+     * seq {@link #FIND_SERVER}: the server was found (no error) or not (error).
+     */
     private static final class Outcome {
         final long seq;
         final TranscriptionResult result;
@@ -158,6 +177,8 @@ public final class VoiceTypingEngine {
         final HashMap<Long, UtteranceLog> logs = new HashMap<>();
 
         // Transcription thread only.
+        /** The server must be found before the next request. */
+        boolean findServer;
         long backoffMs;
         long retryAtMs = Long.MIN_VALUE;
 
@@ -221,6 +242,8 @@ public final class VoiceTypingEngine {
 
     private final SpeechDetector detector;
     private final Transcriber transcriber;
+    /** The transcriber, when it finds its server itself; else null. */
+    private final ServerFinder finder;
     private final Typist typist;
     private final VoiceTypingState state;
     private final DictationMachine.Output overlay;
@@ -248,6 +271,7 @@ public final class VoiceTypingEngine {
                       boolean threaded) {
         this.detector = detector;
         this.transcriber = transcriber;
+        this.finder = transcriber instanceof ServerFinder ? (ServerFinder) transcriber : null;
         this.typist = typist;
         this.state = state;
         this.overlay = overlay;
@@ -280,6 +304,7 @@ public final class VoiceTypingEngine {
         Session s = new Session();
         s.machine.setAppliedListener(s);
         s.nextTickMs = clock.nowMs() + TICK_MS;
+        s.findServer = finder != null; // also checks a cached server still answers
         synchronized (lock) {
             ProblemDisplay display = problemDisplay;
             if (display != null) display.setServerProblem(false);
@@ -371,11 +396,52 @@ public final class VoiceTypingEngine {
         android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
         while (!isStopped(s)) {
             try {
-                transcribe(s, s.jobs.take());
+                Job j;
+                if (s.findServer) {
+                    long wait = s.retryAtMs - clock.nowMs();
+                    if (wait <= 0) {
+                        findServer(s);
+                        continue;
+                    }
+                    // Utterances meanwhile fail without a request (still in the backoff).
+                    j = s.jobs.poll(wait, TimeUnit.MILLISECONDS);
+                    if (j == null) continue;
+                } else {
+                    j = s.jobs.take();
+                }
+                transcribe(s, j);
             } catch (InterruptedException e) {
                 break;
             }
         }
+    }
+
+    /**
+     * Transcription thread: asks the transcriber to find its server. A failure backs off like a
+     * failed transcription and is shown as the server problem; success clears the problem.
+     */
+    private void findServer(Session s) {
+        try {
+            finder.findServer();
+            s.findServer = false;
+            s.backoffMs = 0;
+            s.retryAtMs = Long.MIN_VALUE;
+            s.outcomes.add(new Outcome(FIND_SERVER, null, null, -1));
+        } catch (IOException | RuntimeException e) {
+            s.backoffMs = nextBackoff(s.backoffMs);
+            s.retryAtMs = clock.nowMs() + s.backoffMs;
+            LimeLog.warning("Voice typing: no server yet (" + e.getClass().getSimpleName()
+                    + "), next try in " + s.backoffMs + " ms");
+            s.outcomes.add(new Outcome(FIND_SERVER, null, reason(e), -1));
+        }
+    }
+
+    private static long nextBackoff(long backoffMs) {
+        return backoffMs == 0 ? MIN_BACKOFF_MS : Math.min(backoffMs * 2, MAX_BACKOFF_MS);
+    }
+
+    private static String reason(Exception e) {
+        return e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
     }
 
     private void process(Session s, Chunk c) {
@@ -399,12 +465,12 @@ public final class VoiceTypingEngine {
             s.retryAtMs = Long.MIN_VALUE;
             s.outcomes.add(new Outcome(j.seq, r, null, clock.nowMs() - startMs));
         } catch (IOException | RuntimeException e) {
-            s.backoffMs = s.backoffMs == 0 ? MIN_BACKOFF_MS : Math.min(s.backoffMs * 2, MAX_BACKOFF_MS);
+            s.backoffMs = nextBackoff(s.backoffMs);
             s.retryAtMs = clock.nowMs() + s.backoffMs;
-            String reason = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+            if (finder != null && !finder.hasServer()) s.findServer = true; // lost: find it again
             LimeLog.warning("Voice typing: transcription failed (" + e.getClass().getSimpleName()
                     + "), next try in " + s.backoffMs + " ms");
-            s.outcomes.add(new Outcome(j.seq, null, reason, clock.nowMs() - startMs));
+            s.outcomes.add(new Outcome(j.seq, null, reason(e), clock.nowMs() - startMs));
         }
     }
 
@@ -413,6 +479,11 @@ public final class VoiceTypingEngine {
         boolean any = false;
         for (Outcome o; (o = s.outcomes.poll()) != null; ) {
             any = true;
+            if (o.seq == FIND_SERVER) {
+                s.serverProblem = o.error;
+                publishStatus(s);
+                continue;
+            }
             long now = clock.nowMs();
             UtteranceLog log = s.logs.get(o.seq);
             if (log != null) {
@@ -476,6 +547,10 @@ public final class VoiceTypingEngine {
         boolean work = true;
         while (work) {
             work = false;
+            if (s.findServer && clock.nowMs() >= s.retryAtMs) {
+                findServer(s);
+                work = true;
+            }
             for (Chunk c; (c = s.chunks.poll()) != null; ) {
                 process(s, c);
                 work = true;

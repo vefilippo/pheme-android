@@ -66,4 +66,11 @@ public class VoiceTypingConfigTest {
         assertEquals("secret", c.token);
         assertTrue(c.enterFirst);
     }
+    @Test public void hasOverrideOnlyWhenAnAddressIsSet() {
+        assertFalse(VoiceTypingConfig.from(prefs).hasOverride());
+        assertFalse(withUrl("").hasOverride());
+        assertFalse(withUrl("   ").hasOverride());
+        assertTrue(withUrl("http://192.168.1.5:8767").hasOverride());
+        assertTrue(withUrl("192.168.1.5:8767").hasOverride()); // set but invalid: still an override
+    }
 }

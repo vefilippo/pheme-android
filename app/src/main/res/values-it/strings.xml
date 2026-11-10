@@ -302,8 +302,8 @@
     <string name="title_phone_keyboard_paired_phones">Telefoni associati</string>
     <string name="summary_phone_keyboard_paired_phones">Telefoni che possono scrivere sul PC tramite Pheme</string>
     <string name="title_voice_typing_server_url">Indirizzo del server Whisper</string>
-    <string name="summary_voice_typing_server_url">Server per la scrittura vocale, es. http://192.168.178.10:8767</string>
-    <string name="dialog_voice_typing_server_url">Inizia con http:// o https://</string>
+    <string name="summary_voice_typing_server_url">Lascia vuoto per trovarlo automaticamente sul PC da cui trasmetti</string>
+    <string name="dialog_voice_typing_server_url">Lascia vuoto per trovarlo automaticamente sul PC da cui trasmetti. Altrimenti inizia con http:// o https://, es. http://192.168.178.10:8767</string>
     <string name="title_voice_typing_server_token">Token del server Whisper</string>
     <string name="summary_voice_typing_server_token">Facoltativo. Solo se il server lo richiede.</string>
     <string name="title_voice_typing_enter_first">Premi Invio prima di scrivere</string>
@@ -311,10 +311,14 @@
     <string name="title_voice_typing_test">Prova il server Whisper</string>
     <string name="summary_voice_typing_test">Verifica che il server risponda e mostra il modello</string>
     <string name="voice_typing_test_running">Prova del server Whisper in corso…</string>
-    <string name="voice_typing_test_not_configured">Imposta prima l\'indirizzo del server Whisper (http://…)</string>
+    <string name="voice_typing_test_not_configured">L\'indirizzo del server Whisper in Avanzate deve iniziare con http:// o https://, oppure essere vuoto</string>
     <string name="voice_typing_test_connected">Connesso: modello %1$s</string>
     <string name="voice_typing_test_failed">Impossibile raggiungere il server Whisper: %1$s</string>
     <string name="voice_typing_test_too_old">(server troppo vecchio per i controlli di sicurezza)</string>
+    <string name="category_voice_typing_advanced">Avanzate</string>
+    <string name="voice_typing_test_found">Server Whisper trovato su %1$s (modello %2$s)</string>
+    <string name="voice_typing_test_not_found">Server Whisper non trovato su %1$s</string>
+    <string name="voice_typing_test_no_stream_yet">Avvia una volta una trasmissione così Pheme conosce il tuo PC, oppure imposta l\'indirizzo in Avanzate.</string>
     <string name="voice_typing_overlay_countdown">Invio tra %1$d…</string>
     <string name="voice_typing_overlay_sent">Inviato ✓</string>
     <string name="voice_typing_overlay_cancelled">Annullato</string>
