@@ -60,6 +60,9 @@ import com.limelight.utils.Dialog;
 import com.limelight.utils.FileUriUtils;
 import com.limelight.utils.PerformanceDataTracker;
 import com.limelight.utils.UiHelper;
+import com.limelight.voicetyping.TranscriptionResult;
+import com.limelight.voicetyping.VoiceTypingConfig;
+import com.limelight.voicetyping.WhisperClient;
 import org.json.JSONObject;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -71,6 +74,8 @@ import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
+
+import okhttp3.OkHttpClient;
 
 public class StreamSettings extends AppCompatActivity {
     private PreferenceConfiguration previousPrefs;
@@ -786,6 +791,27 @@ public class StreamSettings extends AppCompatActivity {
                 });
             }
 
+            EditTextPreference voiceTypingUrlPref = findPreference(VoiceTypingConfig.KEY_SERVER_URL);
+            if (voiceTypingUrlPref != null) {
+                voiceTypingUrlPref.setOnBindEditTextListener((EditText editText) ->
+                        editText.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI));
+            }
+
+            // The token is a secret: hidden while typed, and its static summary never shows it.
+            EditTextPreference voiceTypingTokenPref = findPreference(VoiceTypingConfig.KEY_SERVER_TOKEN);
+            if (voiceTypingTokenPref != null) {
+                voiceTypingTokenPref.setOnBindEditTextListener((EditText editText) ->
+                        editText.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD));
+            }
+
+            _pref = findPreference(VoiceTypingConfig.KEY_TEST);
+            if (_pref != null) {
+                _pref.setOnPreferenceClickListener(preference -> {
+                    testVoiceTypingServer(preference.getContext());
+                    return true;
+                });
+            }
+
             _pref = findPreference("import_special_button_file");
             if (_pref != null) {
                 _pref.setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
@@ -1243,6 +1269,42 @@ public class StreamSettings extends AppCompatActivity {
                 microphonePreviewExecutor = null;
             }
             super.onDestroy();
+        }
+
+        /** 0.3 s of silence at 16 kHz, sent to check the server returns confidence values. */
+        private static final int VOICE_TYPING_TEST_SILENCE_SAMPLES = 4800;
+
+        /**
+         * Asks the Whisper server for its model and transcribes a tiny silent clip, off the main
+         * thread, then shows the outcome in a toast. Never logs or shows the token.
+         */
+        private void testVoiceTypingServer(Context context) {
+            Context app = context.getApplicationContext();
+            VoiceTypingConfig config = VoiceTypingConfig.from(PreferenceManager.getDefaultSharedPreferences(app));
+            if (!config.isConfigured()) {
+                Toast.makeText(app, R.string.voice_typing_test_not_configured, Toast.LENGTH_LONG).show();
+                return;
+            }
+            Toast.makeText(app, R.string.voice_typing_test_running, Toast.LENGTH_SHORT).show();
+            Handler main = new Handler(Looper.getMainLooper());
+            new Thread(() -> {
+                String message;
+                try {
+                    WhisperClient client = new WhisperClient(new OkHttpClient(), config.serverUrl, config.token);
+                    String model = client.health();
+                    TranscriptionResult result = client.transcribe(
+                            new short[VOICE_TYPING_TEST_SILENCE_SAMPLES], "it", WhisperClient.PROMPT_IT);
+                    message = app.getString(R.string.voice_typing_test_connected, model);
+                    if (!result.hasConfidence()) {
+                        message += " " + app.getString(R.string.voice_typing_test_too_old);
+                    }
+                } catch (IOException | RuntimeException e) {
+                    String reason = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+                    message = app.getString(R.string.voice_typing_test_failed, reason);
+                }
+                String toast = message;
+                main.post(() -> Toast.makeText(app, toast, Toast.LENGTH_LONG).show());
+            }, "VoiceTypingTest").start();
         }
 
         @Override
