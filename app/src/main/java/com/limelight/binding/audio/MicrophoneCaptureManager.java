@@ -42,6 +42,14 @@ public class MicrophoneCaptureManager {
         String label();
     }
 
+    /**
+     * Receives a copy of every captured 48 kHz mono buffer, on the capture thread, whether or not
+     * it is streamed to the host. Must copy what it needs and return immediately.
+     */
+    public interface PcmTap {
+        void onPcm(short[] buf, int count);
+    }
+
     /** Picker value for the Artemis-driven USB headset. */
     public static final int USB_HEADSET_DEVICE_ID = -2;
 
@@ -82,9 +90,11 @@ public class MicrophoneCaptureManager {
 
     /** Written by the starting thread, and by the capture thread when it falls back. */
     private volatile PcmSource source;
-    private Thread captureThread;
+    private volatile Thread captureThread;
     private volatile boolean running;
-    private boolean streamingToHost;
+    private volatile boolean streamingToHost;
+    /** Nullable; read on the capture thread for every buffer. */
+    private volatile PcmTap pcmTap;
     /** Set by the controlling thread, read on the main thread by dispatchStatus. */
     private volatile LevelListener levelListener;
     private String currentStatus;
@@ -134,6 +144,22 @@ public class MicrophoneCaptureManager {
 
     public boolean startStreaming(int preferredDeviceId, LevelListener listener) {
         return startCapture(preferredDeviceId, listener, true);
+    }
+
+    /** Sets or clears (null) the tap; takes effect from the next captured buffer. */
+    public void setPcmTap(PcmTap tap) {
+        pcmTap = tap;
+    }
+
+    /** True while the capture thread is running (preview or streaming). */
+    public boolean isCapturing() {
+        Thread t = captureThread;
+        return running && t != null && t.isAlive();
+    }
+
+    /** True while captured audio is also sent to the host. */
+    public boolean isStreamingToHost() {
+        return running && streamingToHost;
     }
 
     public void stop() {
@@ -379,6 +405,17 @@ public class MicrophoneCaptureManager {
                 int queued = MoonBridge.queueMicrophonePcm(readBuffer, samplesRead);
                 if (queued < 0) {
                     LimeLog.warning("Failed to queue microphone PCM data for native encoding");
+                }
+            }
+
+            PcmTap tap = pcmTap;
+            if (tap != null) {
+                try {
+                    tap.onPcm(readBuffer, samplesRead);
+                }
+                catch (RuntimeException e) {
+                    // A tap bug must never stop the capture (or the host microphone stream).
+                    LimeLog.warning("Microphone PCM tap failed: " + e.getClass().getSimpleName());
                 }
             }
 

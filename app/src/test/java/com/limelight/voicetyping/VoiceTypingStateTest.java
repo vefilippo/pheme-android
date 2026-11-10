@@ -51,6 +51,14 @@ public class VoiceTypingStateTest {
         state.setEnabled(true);
         assertEquals(2, seen.size());
     }
+    @Test public void throwingListenerDoesNotEscapeOrStopOthers() {
+        List<Boolean> seen = new ArrayList<>();
+        state.addListener(on -> { throw new IllegalStateException("boom"); });
+        state.addListener(seen::add);
+        state.setEnabled(true);
+        assertTrue(state.isEnabled());
+        assertEquals(Arrays.asList(true), seen);
+    }
     @Test public void statusDefaultsToOff() {
         assertEquals(VoiceTypingState.Status.OFF, state.status());
         assertEquals("", state.detail());

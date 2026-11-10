@@ -315,6 +315,12 @@
     <string name="voice_typing_test_connected">Connesso: modello %1$s</string>
     <string name="voice_typing_test_failed">Impossibile raggiungere il server Whisper: %1$s</string>
     <string name="voice_typing_test_too_old">(server troppo vecchio per i controlli di sicurezza)</string>
+    <string name="voice_typing_overlay_countdown">Invio tra %1$d…</string>
+    <string name="voice_typing_overlay_sent">Inviato ✓</string>
+    <string name="voice_typing_overlay_cancelled">Annullato</string>
+    <string name="voice_typing_overlay_cancelled_silence">Annullato (silenzio)</string>
+    <string name="voice_typing_overlay_nothing_to_send">Niente da inviare</string>
+    <string name="voice_typing_overlay_repeat_send">Ripeti “invia”</string>
     <string name="phone_keyboard_pair_new">Associa un nuovo telefono</string>
     <string name="phone_keyboard_remove_confirm">Rimuovere %1$s? Il suo link smetterà di funzionare.</string>
     <string name="phone_keyboard_none">Nessun telefono associato.</string>

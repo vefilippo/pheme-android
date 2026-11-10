@@ -11,6 +11,12 @@ import static com.limelight.utils.ServerHelper.getSecondaryDisplay;
 import com.limelight.binding.PlatformBinding;
 import com.limelight.phonekeyboard.ConnectionTypingSink;
 import com.limelight.phonekeyboard.PhoneKeyboardHub;
+import com.limelight.voicetyping.SpeechDetectors;
+import com.limelight.voicetyping.VoiceTypingConfig;
+import com.limelight.voicetyping.VoiceTypingEngine;
+import com.limelight.voicetyping.VoiceTypingOverlay;
+import com.limelight.voicetyping.VoiceTypingState;
+import com.limelight.voicetyping.WhisperClient;
 import com.limelight.binding.audio.AndroidAudioRenderer;
 import com.limelight.binding.audio.MicrophoneCaptureManager;
 import com.limelight.binding.audio.usb.UsbAudioManager;
@@ -127,6 +133,7 @@ import java.util.Queue;
 import java.util.ArrayDeque;
 
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.security.cert.CertificateFactory;
@@ -142,6 +149,9 @@ import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
+
+import okhttp3.OkHttpClient;
+
 import android.view.SurfaceView;
 import android.view.ViewGroup;
 
@@ -248,9 +258,20 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     /** Single thread so microphone start/stop/restart stay strictly ordered off the main thread. */
     private final ExecutorService microphoneExecutor =
             Executors.newSingleThreadExecutor(r -> new Thread(r, "MicControl"));
+    /** Process-wide voice typing switch; set in onCreate. */
+    private VoiceTypingState voiceTypingState;
+    private VoiceTypingOverlay voiceTypingOverlay;
+    /**
+     * Non-null while voice typing listens. Created, started and cleared on microphoneExecutor;
+     * the switch listener may also stop it directly (stop() is thread-safe and idempotent).
+     */
+    private volatile VoiceTypingEngine voiceTypingEngine;
     /** Restarts mic capture when the Artemis-driven USB headset appears or goes (main thread). */
     private final UsbAudioManager.Listener usbHeadsetMicListener = available -> {
-        if (!connected || prefConfig == null || !prefConfig.enableMicrophone) {
+        if (!connected || prefConfig == null) {
+            return;
+        }
+        if (!prefConfig.enableMicrophone && (voiceTypingState == null || !voiceTypingState.isEnabled())) {
             return;
         }
         int deviceId = prefConfig.microphoneDeviceId;
@@ -258,8 +279,19 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             return;
         }
         LimeLog.info("UsbAudio: headset availability changed (" + available + "); restarting microphone capture");
-        stopMicrophoneCapture();
-        startMicrophoneCapture(false); // no toasts for background restarts
+        updateMicrophoneCapture(false, true); // no toasts for background restarts
+    };
+    /**
+     * The phone page flips the switch from its HTTP thread. Switching off stops the engine right
+     * here, so a running countdown can't send while the mic thread is busy (e.g. opening the USB
+     * headset); the policy update then follows in order.
+     */
+    private final VoiceTypingState.Listener voiceTypingListener = on -> {
+        VoiceTypingEngine engine = voiceTypingEngine;
+        if (!on && engine != null) {
+            engine.stop();
+        }
+        runOnUiThread(() -> updateMicrophoneCapture(false, false));
     };
     /** Game-audio renderer of the current stream, or null before the connection starts. */
     private volatile UsbAudioRenderer usbAudioRenderer;
@@ -579,6 +611,10 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         performanceOverlayLite = findViewById(R.id.performanceOverlayLite);
 
         performanceOverlayBig = findViewById(R.id.performanceOverlayBig);
+
+        voiceTypingState = VoiceTypingState.get(this);
+        voiceTypingOverlay = new VoiceTypingOverlay(findViewById(R.id.voiceTypingOverlay));
+        voiceTypingState.addListener(voiceTypingListener);
 
         inputCaptureProvider = InputCaptureManager.getInputCaptureProvider(this, this);
 
@@ -1770,6 +1806,9 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         UsbAudioManager.getInstance(this).removeListener(usbAudioRendererListener);
         UsbAudioManager.getInstance(this).removeVolumeListener(usbHeadsetVolumeListener);
         usbAudioPollExecutor.shutdown();
+        if (voiceTypingState != null) {
+            voiceTypingState.removeListener(voiceTypingListener);
+        }
         stopMicrophoneCapture();
         // Queued tasks (ending with the stop above) still run; later submissions are rejected.
         microphoneExecutor.shutdown();
@@ -3569,56 +3608,175 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         }
     }
 
+    /**
+     * Stream end (and activity end): voice typing stops, reporting OFF so the phone page shows
+     * "waiting for a stream" while the switch is on, and capture stops.
+     */
     private void stopMicrophoneCapture() {
         runOnMicrophoneThread(() -> {
+            stopVoiceTyping(VoiceTypingState.Status.OFF, null);
             if (microphoneCaptureManager != null) {
+                microphoneCaptureManager.setPcmTap(null);
                 microphoneCaptureManager.stop();
             }
         });
     }
 
     /**
-     * @param showToasts true on the connectionStarted path; false for listener-driven restarts,
+     * Microphone policy, run on the main thread at stream start, when the voice typing switch
+     * changes and when the USB headset comes or goes; stream end is {@link #stopMicrophoneCapture}.
+     * The mic streams to the host when enabled and negotiated; otherwise it captures locally
+     * while voice typing is on and configured; otherwise it stops. Voice typing listens (and its
+     * overlay shows) while it is on, configured and the stream is up.
+     *
+     * @param showToasts true on the connectionStarted path; false for listener-driven updates,
      *                   which must not repeat the transient failure messages
+     * @param restart    restart a capture that is already running (the input device changed)
      */
-    private void startMicrophoneCapture(final boolean showToasts) {
-        if (!prefConfig.enableMicrophone) {
+    private void updateMicrophoneCapture(final boolean showToasts, final boolean restart) {
+        if (!connected || isFinishing() || prefConfig == null || voiceTypingState == null) {
+            stopMicrophoneCapture();
             return;
         }
 
-        if (!MicrophoneCaptureManager.hasRecordAudioPermission(this)) {
-            LimeLog.info("Skipping microphone capture because RECORD_AUDIO permission is missing");
-            if (showToasts) {
-                displayTransientMessage(getString(R.string.microphone_stream_permission_revoked));
-            }
-            return;
-        }
-
-        if (!MoonBridge.isMicrophoneStreamActive()) {
-            LimeLog.info("Host did not negotiate microphone streaming");
-            if (showToasts) {
-                displayTransientMessage(getString(R.string.microphone_host_not_negotiated));
-            }
-            return;
-        }
-
-        final int deviceId = prefConfig.microphoneDeviceId;
-        final String startFailedMessage = getString(R.string.microphone_stream_start_failed);
-        runOnMicrophoneThread(() -> {
-            if (microphoneCaptureManager == null) {
-                microphoneCaptureManager = new MicrophoneCaptureManager(Game.this);
-            }
-
-            LimeLog.info("Starting microphone streaming on device id " + deviceId +
-                    " (encrypted=" + MoonBridge.isMicrophoneEncryptionEnabled() + ")");
-
-            if (!microphoneCaptureManager.startStreaming(deviceId, null)) {
-                LimeLog.warning("Unable to start local microphone capture for the current stream");
+        boolean permission = MicrophoneCaptureManager.hasRecordAudioPermission(this);
+        boolean streamToHost = false;
+        if (prefConfig.enableMicrophone) {
+            if (!permission) {
+                LimeLog.info("Skipping microphone streaming because RECORD_AUDIO permission is missing");
                 if (showToasts) {
-                    displayTransientMessage(startFailedMessage); // posts the toast to the UI thread
+                    displayTransientMessage(getString(R.string.microphone_stream_permission_revoked));
                 }
             }
+            else if (!MoonBridge.isMicrophoneStreamActive()) {
+                LimeLog.info("Host did not negotiate microphone streaming");
+                if (showToasts) {
+                    displayTransientMessage(getString(R.string.microphone_host_not_negotiated));
+                }
+            }
+            else {
+                streamToHost = true;
+            }
+        }
+
+        boolean voiceOn = voiceTypingState.isEnabled();
+        final VoiceTypingConfig voiceConfig =
+                VoiceTypingConfig.from(PreferenceManager.getDefaultSharedPreferences(this));
+        final boolean voiceListens = voiceOn && voiceConfig.isConfigured() && permission;
+        // What the page shows while voice typing does not listen.
+        final VoiceTypingState.Status idleStatus;
+        final String idleDetail;
+        if (voiceOn && !voiceConfig.isConfigured()) {
+            idleStatus = VoiceTypingState.Status.NOT_CONFIGURED;
+            idleDetail = null;
+        }
+        else if (voiceOn && !permission) {
+            idleStatus = VoiceTypingState.Status.SERVER_PROBLEM;
+            idleDetail = "microphone permission";
+        }
+        else {
+            idleStatus = VoiceTypingState.Status.OFF;
+            idleDetail = null;
+        }
+
+        final boolean toHost = streamToHost;
+        final int deviceId = prefConfig.microphoneDeviceId;
+        final String startFailedMessage =
+                showToasts ? getString(R.string.microphone_stream_start_failed) : null;
+        runOnMicrophoneThread(() -> {
+            if (voiceListens) {
+                startVoiceTyping(voiceConfig);
+            }
+            else {
+                stopVoiceTyping(idleStatus, idleDetail);
+            }
+            applyMicrophoneCapture(toHost, deviceId, restart, startFailedMessage);
         });
+    }
+
+    /** Mic thread: starts, keeps or stops capture; failureToast is null for silent updates. */
+    private void applyMicrophoneCapture(boolean toHost, int deviceId, boolean restart, String failureToast) {
+        if (!toHost && voiceTypingEngine == null) {
+            if (microphoneCaptureManager != null) {
+                microphoneCaptureManager.setPcmTap(null);
+                microphoneCaptureManager.stop();
+            }
+            return;
+        }
+        if (microphoneCaptureManager == null) {
+            microphoneCaptureManager = new MicrophoneCaptureManager(Game.this);
+        }
+        microphoneCaptureManager.setPcmTap(voiceTypingEngine != null ? voiceTypingEngine.tap() : null);
+
+        if (toHost) {
+            if (!restart && microphoneCaptureManager.isStreamingToHost()) {
+                return; // only voice typing changed: the tap is enough, the host stream is untouched
+            }
+            LimeLog.info("Starting microphone streaming on device id " + deviceId +
+                    " (encrypted=" + MoonBridge.isMicrophoneEncryptionEnabled() + ")");
+            if (microphoneCaptureManager.startStreaming(deviceId, null)) {
+                return;
+            }
+            LimeLog.warning("Unable to start local microphone capture for the current stream");
+            if (failureToast != null) {
+                displayTransientMessage(failureToast); // posts the toast to the UI thread
+            }
+            if (voiceTypingEngine == null) {
+                return;
+            }
+            // Voice typing still needs the microphone: capture locally instead.
+        }
+        else if (!restart && microphoneCaptureManager.isCapturing()
+                && !microphoneCaptureManager.isStreamingToHost()) {
+            return;
+        }
+
+        LimeLog.info("Starting local microphone capture for voice typing on device id " + deviceId);
+        if (!microphoneCaptureManager.startPreview(deviceId, null)) {
+            LimeLog.warning("Voice typing: unable to start microphone capture");
+            microphoneCaptureManager.setPcmTap(null);
+            stopVoiceTyping(VoiceTypingState.Status.SERVER_PROBLEM, "microphone unavailable");
+        }
+    }
+
+    /** Mic thread: starts listening unless it already is. */
+    private void startVoiceTyping(VoiceTypingConfig config) {
+        if (voiceTypingEngine != null) {
+            return;
+        }
+        final WhisperClient client = new WhisperClient(new OkHttpClient(), config.serverUrl, config.token);
+        final String server = config.serverUrl;
+        voiceTypingEngine = new VoiceTypingEngine(SpeechDetectors.create(this),
+                (pcm16k, lang, prompt) -> {
+                    try {
+                        return client.transcribe(pcm16k, lang, prompt);
+                    }
+                    catch (IOException e) {
+                        String reason = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+                        throw new IOException(server + " (" + reason + ")", e);
+                    }
+                },
+                PhoneKeyboardHub.get()::type, voiceTypingState, voiceTypingOverlay,
+                SystemClock::elapsedRealtime);
+        voiceTypingEngine.setEnterFirst(config.enterFirst);
+        voiceTypingEngine.start();
+        voiceTypingOverlay.setShown(true);
+        LimeLog.info("Voice typing listening");
+    }
+
+    /** Mic thread: stops listening (nothing is typed afterwards) and reports the status. */
+    private void stopVoiceTyping(VoiceTypingState.Status status, String detail) {
+        if (voiceTypingEngine != null) {
+            voiceTypingEngine.stop();
+            voiceTypingEngine = null;
+            LimeLog.info("Voice typing stopped");
+        }
+        if (voiceTypingOverlay != null) {
+            voiceTypingOverlay.setShown(false);
+        }
+        if (voiceTypingState != null) {
+            voiceTypingState.setStatus(status, detail);
+        }
     }
 
     @Override
@@ -3854,7 +4012,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                 setupOverlayToggleButton();
 
                 hideSystemUi(1000);
-                startMicrophoneCapture(true);
+                updateMicrophoneCapture(true, false);
 
                 if (prefConfig.preventPacketLoss) {
                     timerHandler.postDelayed(backgroundPing, 1000);

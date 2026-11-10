@@ -789,6 +789,14 @@
     <string name="voice_typing_test_connected">Connected: model %1$s</string>
     <string name="voice_typing_test_failed">Can\'t reach the Whisper server: %1$s</string>
     <string name="voice_typing_test_too_old">(server too old for safety checks)</string>
+    <string name="voice_typing_overlay_idle" translatable="false">🎙</string>
+    <string name="voice_typing_overlay_countdown">Sending in %1$d…</string>
+    <string name="voice_typing_overlay_sent">Sent ✓</string>
+    <string name="voice_typing_overlay_cancelled">Cancelled</string>
+    <string name="voice_typing_overlay_cancelled_silence">Cancelled (silence)</string>
+    <string name="voice_typing_overlay_nothing_to_send">Nothing to send</string>
+    <string name="voice_typing_overlay_repeat_send">Repeat “send”</string>
+    <string name="voice_typing_overlay_unclear" translatable="false">?</string>
     <string name="phone_keyboard_pair_new">Pair a new phone</string>
     <string name="phone_keyboard_remove_confirm">Remove %1$s? Its link will stop working.</string>
     <string name="phone_keyboard_none">No phones paired yet.</string>

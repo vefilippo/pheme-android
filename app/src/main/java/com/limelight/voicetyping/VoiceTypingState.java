@@ -3,6 +3,8 @@ package com.limelight.voicetyping;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import com.limelight.LimeLog;
+
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
@@ -50,14 +52,21 @@ public final class VoiceTypingState {
         }
     }
 
-    /** Saves the switch and, if it changed, tells the listeners. */
+    /** Saves the switch and, if it changed, tells the listeners (a throwing one is logged and skipped). */
     public void setEnabled(boolean on) {
         synchronized (lock) {
             if (enabled == on) return;
             enabled = on;
             prefs.edit().putBoolean(KEY_ENABLED, on).apply();
         }
-        for (Listener l : listeners) l.onEnabledChanged(on);
+        for (Listener l : listeners) {
+            try {
+                l.onEnabledChanged(on);
+            } catch (RuntimeException e) {
+                // The switch is already saved; a failing listener must not fail the caller.
+                LimeLog.warning("Voice typing listener failed: " + e.getClass().getSimpleName());
+            }
+        }
     }
 
     /**
