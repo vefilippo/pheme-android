@@ -3684,8 +3684,8 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             idleProblem = getString(R.string.voice_typing_overlay_problem_not_configured);
         }
         else if (voiceOn && !permission) {
-            idleStatus = VoiceTypingState.Status.SERVER_PROBLEM;
-            idleDetail = "microphone permission";
+            idleStatus = VoiceTypingState.Status.MIC_PROBLEM;
+            idleDetail = "no permission";
             idleProblem = getString(R.string.voice_typing_overlay_problem_permission);
         }
         else {
@@ -3751,7 +3751,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         if (!microphoneCaptureManager.startPreview(deviceId, null)) {
             LimeLog.warning("Voice typing: unable to start microphone capture");
             microphoneCaptureManager.setPcmTap(null);
-            stopVoiceTyping(VoiceTypingState.Status.SERVER_PROBLEM, "microphone unavailable",
+            stopVoiceTyping(VoiceTypingState.Status.MIC_PROBLEM, "capture failed to start",
                     getString(R.string.voice_typing_overlay_problem_microphone));
         }
     }
@@ -3759,12 +3759,16 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     /**
      * Mic thread: starts listening. An existing engine is (re)started rather than kept as is: the
      * switch listener may have stopped it directly during a quick off/on toggle, and a stopped
-     * engine must never stay attached while voice typing is on. start() is idempotent.
+     * engine must never stay attached while voice typing is on. start() is idempotent. The
+     * overlay problem line is cleared by the engine when a new run starts (its problem display),
+     * so a running engine's "unreachable" line stays up.
      */
     private void startVoiceTyping(VoiceTypingConfig config) {
-        voiceTypingOverlay.setProblem(null);
         if (voiceTypingEngine != null) {
-            voiceTypingEngine.start();
+            // Switched off meanwhile: leave it stopped; the update the switch queued detaches it.
+            if (voiceTypingState.isEnabled()) {
+                voiceTypingEngine.start();
+            }
             return;
         }
         final WhisperClient client = new WhisperClient(VOICE_TYPING_HTTP, config.serverUrl, config.token);

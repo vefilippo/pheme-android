@@ -1,8 +1,9 @@
 package com.limelight.voicetyping;
 
 /**
- * RMS-based speech detector: the fallback when ONNX Runtime can't load, and the detector used in
- * tests. Stateless.
+ * RMS-based speech detector: the production detector (Silero VAD missed the CPU budget on the
+ * dongle, see docs/investigations/2026-11-10-silero-vad-on-dongle.md) and the one used in tests.
+ * Stateless.
  */
 public final class EnergySpeechDetector implements SpeechDetector {
     /** RMS at or below which a frame is considered silence. */

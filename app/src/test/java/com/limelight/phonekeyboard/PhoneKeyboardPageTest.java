@@ -7,6 +7,8 @@ import android.content.Context;
 
 import androidx.test.core.app.ApplicationProvider;
 
+import com.limelight.voicetyping.VoiceTypingState;
+
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
@@ -14,6 +16,7 @@ import org.robolectric.annotation.Config;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import java.util.Locale;
 
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = {33})
@@ -40,5 +43,15 @@ public class PhoneKeyboardPageTest {
         assertTrue(html.contains("allow keyboard input for this client"));
         assertTrue(html.contains("/api/voice"));
         assertTrue(html.contains("id=\"voice\""));
+    }
+
+    /** Every voice typing status the app reports has its own text on the page. */
+    @Test public void pageHasTextForEveryVoiceStatus() throws Exception {
+        String html = readAsset("phone_keyboard/index.html");
+        for (VoiceTypingState.Status s : VoiceTypingState.Status.values()) {
+            String key = s.name().toLowerCase(Locale.ROOT);
+            assertTrue(key, html.contains("    " + key + ": "));
+        }
+        assertTrue(html.contains("mic_problem: 'Microphone unavailable'"));
     }
 }

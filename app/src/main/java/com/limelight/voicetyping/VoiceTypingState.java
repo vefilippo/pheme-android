@@ -13,7 +13,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * whatever runs voice typing during a stream; it never carries transcript text.
  */
 public final class VoiceTypingState {
-    public enum Status { OFF, WAITING_FOR_STREAM, LISTENING, MESSAGE_OPEN, SERVER_PROBLEM, SERVER_TOO_OLD, NOT_CONFIGURED }
+    /** MIC_PROBLEM: voice typing can't use the microphone (no permission, capture failed). */
+    public enum Status { OFF, WAITING_FOR_STREAM, LISTENING, MESSAGE_OPEN, SERVER_PROBLEM, SERVER_TOO_OLD, NOT_CONFIGURED, MIC_PROBLEM }
 
     /** Called on the thread that changed the switch. */
     public interface Listener {

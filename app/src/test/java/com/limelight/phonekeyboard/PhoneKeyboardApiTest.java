@@ -123,6 +123,10 @@ public class PhoneKeyboardApiTest {
         assertEquals(true, v.getBoolean("enabled"));
         assertEquals("server_problem", v.getString("status"));
         assertEquals("10.0.0.2:8000", v.getString("detail"));
+        voice.setStatus(VoiceTypingState.Status.MIC_PROBLEM, "no permission");
+        v = new JSONObject(api.handle("GET", "/api/status", key(phone), "").body).getJSONObject("voice");
+        assertEquals("mic_problem", v.getString("status"));
+        assertEquals("no permission", v.getString("detail"));
     }
     @Test public void voiceToggleWorksWithoutStream() throws Exception {
         ApiResponse r = api.handle("POST", "/api/voice", key(phone), "{\"enabled\":true}");

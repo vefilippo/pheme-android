@@ -214,15 +214,17 @@ button { font: inherit; color: var(--fg); touch-action: manipulation; }
     message_open: 'Taking a message…',
     server_problem: "Can't reach the Whisper server",
     server_too_old: 'Whisper server too old for safety checks',
-    not_configured: 'Set the Whisper server in Pheme settings'
+    not_configured: 'Set the Whisper server in Pheme settings',
+    mic_problem: 'Microphone unavailable'
   };
   function renderVoice(enabled, status, detail) {
     voiceBtn.setAttribute('aria-checked', enabled ? 'true' : 'false');
     voiceBtn.disabled = unpaired;
     var text = VOICE_TEXT[status] || (enabled ? VOICE_TEXT.on : VOICE_TEXT.off);
-    if (status === 'server_problem' && detail) text += ': ' + detail;
+    if ((status === 'server_problem' || status === 'mic_problem') && detail) text += ': ' + detail;
     voiceStatus.textContent = text;
-    var bad = status === 'server_problem' || status === 'server_too_old' || status === 'not_configured';
+    var bad = status === 'server_problem' || status === 'server_too_old' || status === 'not_configured'
+        || status === 'mic_problem';
     voiceStatus.setAttribute('data-tone', bad ? 'bad' : '');
   }
 
