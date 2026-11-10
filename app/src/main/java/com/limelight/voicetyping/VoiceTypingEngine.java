@@ -10,10 +10,13 @@ import com.limelight.phonekeyboard.TypingAction;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Runs voice typing during a stream: microphone audio from the capture tap goes through the
@@ -22,8 +25,10 @@ import java.util.concurrent.TimeUnit;
  *
  * <p>The capture thread only copies each buffer into a bounded queue (the oldest buffer is
  * dropped when it is full), so it never waits on voice typing. One worker thread does the audio
- * work, the machine and its 100 ms tick; one transcription thread talks to the server. Nothing is
- * typed after {@link #stop()} returns. Transcript text is never logged.
+ * work, the machine and its 100 ms tick; one transcription thread talks to the server. The worker
+ * processes all queued audio before each tick, so a countdown never ends on audio it hasn't
+ * looked at yet, and lost audio stops a running countdown. Nothing is typed after {@link #stop()}
+ * returns. One tuning line is logged per utterance; transcript text is never logged.
  */
 public final class VoiceTypingEngine {
     /** Turns one utterance into text; blocking. */
@@ -80,11 +85,45 @@ public final class VoiceTypingEngine {
         final long seq;
         final TranscriptionResult result;
         final String error;
+        /** Time the request took, or -1 when it was not sent. */
+        final long latencyMs;
 
-        Outcome(long seq, TranscriptionResult result, String error) {
+        Outcome(long seq, TranscriptionResult result, String error, long latencyMs) {
             this.seq = seq;
             this.result = result;
             this.error = error;
+            this.latencyMs = latencyMs;
+        }
+    }
+
+    /** Tuning data of one utterance, logged once when it is applied. Never any text. */
+    private static final class UtteranceLog {
+        final int speechMs;
+        final double rms;
+        final double onsetRms;
+        final int loudAfterMs;
+        /** Handed to the transcription thread (the queue had room). */
+        boolean queued;
+        /** The transcription thread finished with it before it was applied. */
+        boolean answered;
+        long latencyMs = -1;
+
+        UtteranceLog(Utterance u) {
+            speechMs = u.speechMs;
+            rms = u.rms;
+            onsetRms = u.onsetRms;
+            loudAfterMs = u.loudAfterMs;
+        }
+
+        /** sent: yes, no, or unanswered (applied, e.g. timed out, before the server answered). */
+        String line(String outcome, boolean trusted) {
+            String sent = !queued ? "no" : !answered ? "unanswered" : latencyMs >= 0 ? "yes" : "no";
+            return "Voice typing utterance: speech=" + speechMs + "ms rms=" + Math.round(rms)
+                    + " onsetRms=" + Math.round(onsetRms)
+                    + " loudAt=" + (loudAfterMs < 0 ? "none" : loudAfterMs + "ms")
+                    + " sent=" + sent + " outcome=" + outcome
+                    + " trusted=" + (trusted ? "yes" : "no")
+                    + " latency=" + (latencyMs < 0 ? "none" : latencyMs + "ms");
         }
     }
 
@@ -92,8 +131,11 @@ public final class VoiceTypingEngine {
      * Everything one start()..stop() run owns. A run's threads only touch their own session, so a
      * transcription still blocked on the network after stop() can't reach a later run.
      */
-    private final class Session implements DictationMachine.Output, Segmenter.Listener {
+    private final class Session implements DictationMachine.Output, Segmenter.Listener,
+            DictationMachine.AppliedListener {
         final ArrayBlockingQueue<Chunk> chunks = new ArrayBlockingQueue<>(PCM_QUEUE_CHUNKS);
+        /** Set by the capture thread when it drops a buffer; taken by the worker. */
+        final AtomicBoolean audioDropped = new AtomicBoolean();
         final ArrayBlockingQueue<Job> jobs = new ArrayBlockingQueue<>(TRANSCRIPTION_QUEUE);
         final ConcurrentLinkedQueue<Outcome> outcomes = new ConcurrentLinkedQueue<>();
         final DictationMachine machine = new DictationMachine(this);
@@ -112,6 +154,8 @@ public final class VoiceTypingEngine {
         boolean serverTooOld;
         /** What the problem display was last told; guarded by {@link #lock}. */
         boolean problemShown;
+        /** Utterances queued for the machine and not yet applied, by sequence id. */
+        final HashMap<Long, UtteranceLog> logs = new HashMap<>();
 
         // Transcription thread only.
         long backoffMs;
@@ -123,14 +167,30 @@ public final class VoiceTypingEngine {
         }
 
         @Override
+        public void onLoudSpeech(long nowMs) {
+            machine.onSpeechStart(nowMs, true);
+        }
+
+        @Override
         public void onUtterance(Utterance u) {
-            if (!machine.shouldTranscribe(u.speechMs)) return; // long speech while idle stays here
+            UtteranceLog log = new UtteranceLog(u);
+            if (!machine.shouldTranscribe(u.speechMs)) { // long speech while idle stays here
+                LimeLog.info(log.line("ignored-idle", false));
+                return;
+            }
             String lang = machine.forcedLanguage();
             long seq = machine.onUtteranceQueued(u.endedAtMs, u.speechMs, u.rms);
+            logs.put(seq, log);
             String prompt = "en".equals(lang) ? WhisperClient.PROMPT_EN : WhisperClient.PROMPT_IT;
-            if (!jobs.offer(new Job(seq, u.pcm16k, lang, prompt))) {
-                machine.onFailure(seq, clock.nowMs());
-            }
+            log.queued = jobs.offer(new Job(seq, u.pcm16k, lang, prompt));
+            if (!log.queued) machine.onFailure(seq, clock.nowMs());
+        }
+
+        @Override
+        public void onApplied(long seq, DictationMachine.Applied what, boolean trusted) {
+            UtteranceLog log = logs.remove(seq);
+            if (log == null) return;
+            LimeLog.info(log.line(what.name().toLowerCase(Locale.ROOT).replace('_', '-'), trusted));
         }
 
         @Override
@@ -210,12 +270,21 @@ public final class VoiceTypingEngine {
         enterFirst = on;
     }
 
-    /** Starts listening with a fresh machine and segmenter. No-op while already started. */
+    /**
+     * Starts listening with a fresh machine and segmenter, and clears the problem display (a
+     * new run has no server problem yet). No-op while already started: a problem shown stays.
+     */
     public synchronized void start() {
         if (session != null) return;
         detector.reset();
         Session s = new Session();
+        s.machine.setAppliedListener(s);
         s.nextTickMs = clock.nowMs() + TICK_MS;
+        synchronized (lock) {
+            ProblemDisplay display = problemDisplay;
+            if (display != null) display.setServerProblem(false);
+            s.problemShown = false;
+        }
         session = s;
         overlay.showOverlay(IDLE);
         publishStatus(s);
@@ -259,6 +328,7 @@ public final class VoiceTypingEngine {
         if (!s.chunks.offer(c)) {
             s.chunks.poll(); // drop the oldest rather than wait
             s.chunks.offer(c);
+            s.audioDropped.set(true);
         }
     }
 
@@ -270,18 +340,30 @@ public final class VoiceTypingEngine {
                 long wait = Math.max(0, s.nextTickMs - clock.nowMs());
                 Chunk c = s.chunks.poll(wait, TimeUnit.MILLISECONDS);
                 if (isStopped(s)) break;
-                if (c != null) process(s, c);
-                applyOutcomes(s);
-                long now = clock.nowMs();
-                if (now >= s.nextTickMs) {
-                    s.machine.tick(now);
-                    s.nextTickMs = now + TICK_MS;
-                }
+                workerPass(s, c);
             } catch (InterruptedException e) {
                 break;
             } catch (RuntimeException e) {
                 LimeLog.warning("Voice typing worker error: " + e.getClass().getSimpleName());
             }
+        }
+    }
+
+    /**
+     * One worker pass: all queued audio (starting with {@code first}, may be null), then lost
+     * audio, then finished transcriptions, then the tick when it is due. Audio comes first so the
+     * tick that would end a countdown sees every speech start captured before it.
+     */
+    private void workerPass(Session s, Chunk first) {
+        for (Chunk c = first; c != null && !isStopped(s); c = s.chunks.poll()) {
+            process(s, c);
+        }
+        if (s.audioDropped.getAndSet(false)) s.machine.onAudioLost(clock.nowMs());
+        applyOutcomes(s);
+        long now = clock.nowMs();
+        if (now >= s.nextTickMs) {
+            s.machine.tick(now);
+            s.nextTickMs = now + TICK_MS;
         }
     }
 
@@ -306,22 +388,23 @@ public final class VoiceTypingEngine {
      * (1 s, doubling to 30 s) has passed since the last failure; those fail without a request.
      */
     private void transcribe(Session s, Job j) {
-        if (clock.nowMs() < s.retryAtMs) {
-            s.outcomes.add(new Outcome(j.seq, null, null));
+        long startMs = clock.nowMs();
+        if (startMs < s.retryAtMs) {
+            s.outcomes.add(new Outcome(j.seq, null, null, -1));
             return;
         }
         try {
             TranscriptionResult r = transcriber.transcribe(j.pcm16k, j.lang, j.prompt);
             s.backoffMs = 0;
             s.retryAtMs = Long.MIN_VALUE;
-            s.outcomes.add(new Outcome(j.seq, r, null));
+            s.outcomes.add(new Outcome(j.seq, r, null, clock.nowMs() - startMs));
         } catch (IOException | RuntimeException e) {
             s.backoffMs = s.backoffMs == 0 ? MIN_BACKOFF_MS : Math.min(s.backoffMs * 2, MAX_BACKOFF_MS);
             s.retryAtMs = clock.nowMs() + s.backoffMs;
             String reason = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
             LimeLog.warning("Voice typing: transcription failed (" + e.getClass().getSimpleName()
                     + "), next try in " + s.backoffMs + " ms");
-            s.outcomes.add(new Outcome(j.seq, null, reason));
+            s.outcomes.add(new Outcome(j.seq, null, reason, clock.nowMs() - startMs));
         }
     }
 
@@ -331,6 +414,11 @@ public final class VoiceTypingEngine {
         for (Outcome o; (o = s.outcomes.poll()) != null; ) {
             any = true;
             long now = clock.nowMs();
+            UtteranceLog log = s.logs.get(o.seq);
+            if (log != null) {
+                log.answered = true;
+                log.latencyMs = o.latencyMs;
+            }
             if (o.result != null) {
                 s.serverProblem = null;
                 s.serverTooOld = !o.result.hasConfidence();
@@ -398,7 +486,14 @@ public final class VoiceTypingEngine {
             }
             if (applyOutcomes(s)) work = true;
         }
+        if (s.audioDropped.getAndSet(false)) s.machine.onAudioLost(clock.nowMs());
         s.machine.tick(clock.nowMs());
+    }
+
+    /** Test hook: one pass of the worker thread's loop, without the transcription thread. */
+    void workerPassForTest() {
+        Session s = session;
+        if (s != null) workerPass(s, s.chunks.poll());
     }
 
     int queuedChunksForTest() {

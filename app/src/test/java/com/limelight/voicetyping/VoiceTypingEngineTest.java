@@ -1,6 +1,7 @@
 package com.limelight.voicetyping;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
@@ -12,6 +13,7 @@ import com.limelight.phonekeyboard.SpecialKey;
 import com.limelight.phonekeyboard.TextSplitter;
 import com.limelight.phonekeyboard.TypingAction;
 
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -24,6 +26,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Deque;
 import java.util.List;
+import java.util.logging.Handler;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
 
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = {33})
@@ -36,11 +41,13 @@ public class VoiceTypingEngineTest {
     private static final TypingAction ENTER = TypingAction.key(SpecialKey.ENTER.vk(), false);
 
     /** Answers transcriptions in call order: a result, or null to throw an IOException. */
-    private static final class ScriptedTranscriber implements VoiceTypingEngine.Transcriber {
+    private final class ScriptedTranscriber implements VoiceTypingEngine.Transcriber {
         final Deque<TranscriptionResult> script = new ArrayDeque<>();
         final List<String> languages = new ArrayList<>();
         final List<String> prompts = new ArrayList<>();
         int calls;
+        /** How long each request takes on the test clock. */
+        long latencyMs;
 
         ScriptedTranscriber then(TranscriptionResult r) {
             script.add(r);
@@ -56,6 +63,7 @@ public class VoiceTypingEngineTest {
         public TranscriptionResult transcribe(short[] pcm16k, String lang, String prompt)
                 throws IOException {
             calls++;
+            now += latencyMs;
             languages.add(lang);
             prompts.add(prompt);
             TranscriptionResult r = script.poll();
@@ -81,8 +89,15 @@ public class VoiceTypingEngineTest {
     private final List<OverlayState> shown = new ArrayList<>();
     private VoiceTypingState state;
     private VoiceTypingEngine engine;
+    private final List<String> logLines = new ArrayList<>();
+    private final Handler logHandler = new Handler() {
+        @Override public void publish(LogRecord r) { logLines.add(r.getMessage()); }
+        @Override public void flush() {}
+        @Override public void close() {}
+    };
 
     @Before public void setUp() {
+        Logger.getLogger("com.limelight.LimeLog").addHandler(logHandler);
         SharedPreferences prefs = ((Context) ApplicationProvider.getApplicationContext())
                 .getSharedPreferences("test_voice_engine", 0);
         prefs.edit().clear().commit();
@@ -96,6 +111,26 @@ public class VoiceTypingEngineTest {
         engine = new VoiceTypingEngine(new EnergySpeechDetector(), transcriber,
                 actions -> typed.add(new ArrayList<>(actions)), state, overlay, () -> now, false);
         engine.start();
+    }
+
+    @After public void tearDown() {
+        Logger.getLogger("com.limelight.LimeLog").removeHandler(logHandler);
+    }
+
+    private List<String> utteranceLogs() {
+        List<String> lines = new ArrayList<>();
+        for (String l : logLines) if (l.startsWith("Voice typing utterance:")) lines.add(l);
+        return lines;
+    }
+
+    /** Queues {@code ms} of constant audio through the tap, 40 ms per chunk, without draining. */
+    private void queueAudio(int ms, short value) {
+        short[] chunk = new short[CHUNK];
+        Arrays.fill(chunk, value);
+        for (int t = 0; t < ms; t += 40) {
+            now += 40;
+            engine.tap().onPcm(chunk, CHUNK);
+        }
     }
 
     /** Pushes {@code ms} of constant audio through the tap, 40 ms per chunk, draining as it goes. */
@@ -184,6 +219,54 @@ public class VoiceTypingEngineTest {
         assertEquals(OverlayState.Mode.IDLE, shown.get(shown.size() - 1).mode);
     }
 
+    /** Speech that starts below the loudness minimum and turns loud stops the countdown. */
+    @Test public void rampedOnsetStopsCountdown() {
+        openAndDictate("ciao a tutti");
+        assertEquals(OverlayState.Mode.COUNTDOWN, shown.get(shown.size() - 1).mode);
+        audio(160, (short) 400); // speech for the detector, too quiet to stop the send
+        assertEquals(OverlayState.Mode.COUNTDOWN, shown.get(shown.size() - 1).mode);
+        audio(200, LOUD);
+        // Stopped at the first loud frame, while the utterance is still going on.
+        assertEquals(OverlayState.Mode.OPEN, shown.get(shown.size() - 1).mode);
+        transcriber.then(ok("e poi"));
+        audio(1000, (short) 0);
+        advance(3000);
+        assertTrue(typed.isEmpty());
+    }
+
+    /** The worker looks at all queued audio before the tick that would end the countdown. */
+    @Test public void queuedLoudSpeechIsProcessedBeforeExpiringTick() {
+        openAndDictate("ciao a tutti");
+        assertEquals(OverlayState.Mode.COUNTDOWN, shown.get(shown.size() - 1).mode);
+        queueAudio(200, (short) 0);
+        queueAudio(400, LOUD);
+        now += 2000; // the worker lagged: the countdown has expired by the time it runs
+        engine.workerPassForTest();
+        assertEquals(0, engine.queuedChunksForTest());
+        assertTrue(typed.isEmpty());
+        assertEquals(OverlayState.Mode.OPEN, shown.get(shown.size() - 1).mode);
+    }
+
+    @Test public void droppedAudioDuringCountdownStopsIt() {
+        openAndDictate("ciao a tutti");
+        short[] silence = new short[CHUNK];
+        for (int i = 0; i <= VoiceTypingEngine.PCM_QUEUE_CHUNKS; i++) {
+            engine.tap().onPcm(silence, CHUNK); // one more than fits: the oldest is dropped
+        }
+        now += 2000;
+        engine.workerPassForTest();
+        assertTrue(typed.isEmpty());
+        assertEquals(OverlayState.Mode.OPEN, shown.get(shown.size() - 1).mode);
+    }
+
+    @Test public void countdownStillSendsAfterWorkerPassWithSilence() {
+        openAndDictate("ciao a tutti");
+        queueAudio(400, (short) 0);
+        now += 2000;
+        engine.workerPassForTest();
+        assertEquals(1, typed.size());
+    }
+
     @Test public void quietSpeechDoesNotStopCountdown() {
         openAndDictate("ciao a tutti");
         audio(120, QUIET_SPEECH); // too short to become an utterance
@@ -260,6 +343,63 @@ public class VoiceTypingEngineTest {
         say(600);
         say(800);
         assertEquals(VoiceTypingState.Status.SERVER_PROBLEM, state.status());
+    }
+
+    /** A running engine keeps its problem line; a new run clears it and shows the next one. */
+    @Test public void problemDisplayClearedOnlyByANewRun() {
+        List<Boolean> problems = new ArrayList<>();
+        engine.setProblemDisplay(problems::add);
+        transcriber.thenFail();
+        say(600);
+        assertEquals(Arrays.asList(true), problems);
+        engine.start(); // already running: nothing changes
+        assertEquals(Arrays.asList(true), problems);
+        assertEquals(VoiceTypingState.Status.SERVER_PROBLEM, state.status());
+        engine.stop();
+        engine.start();
+        assertEquals(Arrays.asList(true, false), problems);
+        transcriber.thenFail();
+        say(600);
+        assertEquals(Arrays.asList(true, false, true), problems);
+    }
+
+    @Test public void logsOneTuningLinePerUtteranceWithoutText() {
+        transcriber.latencyMs = 300;
+        say(3000); // long speech while idle: never sent
+        openAndDictate("ciao a tutti");
+        advance(2000);
+        List<String> lines = utteranceLogs();
+        assertEquals(4, lines.size());
+        assertTrue(lines.get(0), lines.get(0).contains("outcome=ignored-idle"));
+        assertTrue(lines.get(0), lines.get(0).contains("sent=no"));
+        assertTrue(lines.get(0), lines.get(0).contains("latency=none"));
+        assertTrue(lines.get(1), lines.get(1).contains("outcome=open"));
+        assertTrue(lines.get(1), lines.get(1).matches(
+                ".*speech=\\d+ms rms=\\d+ onsetRms=\\d+ loudAt=0ms .*"));
+        assertTrue(lines.get(1), lines.get(1).contains("sent=yes"));
+        assertTrue(lines.get(1), lines.get(1).contains("trusted=yes"));
+        assertTrue(lines.get(1), lines.get(1).contains("latency=300ms"));
+        assertTrue(lines.get(2), lines.get(2).contains("outcome=dictation"));
+        assertTrue(lines.get(2), lines.get(2).contains("trusted=yes"));
+        assertTrue(lines.get(3), lines.get(3).contains("outcome=countdown"));
+        for (String l : logLines) {
+            assertFalse(l, l.contains("ciao") || l.contains("scrivi") || l.contains("invia"));
+        }
+    }
+
+    @Test public void logsFailedAndSkippedUtterances() {
+        transcriber.thenFail().thenFail();
+        say(600);
+        say(600); // after the 1 s backoff: tried, fails again
+        say(600); // within the 2 s backoff: not sent
+        List<String> lines = utteranceLogs();
+        assertEquals(3, lines.size());
+        assertTrue(lines.get(0), lines.get(0).contains("sent=yes"));
+        assertTrue(lines.get(0), lines.get(0).contains("outcome=dropped"));
+        assertTrue(lines.get(0), lines.get(0).contains("trusted=no"));
+        assertTrue(lines.get(2), lines.get(2).contains("sent=no"));
+        assertTrue(lines.get(2), lines.get(2).contains("outcome=dropped"));
+        assertTrue(lines.get(2), lines.get(2).contains("latency=none"));
     }
 
     @Test public void problemDisplayFollowsServerProblem() {

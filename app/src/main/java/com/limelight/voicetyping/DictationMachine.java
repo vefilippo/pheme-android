@@ -24,6 +24,15 @@ public final class DictationMachine {
         void send(String text);
     }
 
+    /** What applying one utterance did; for the tuning log. */
+    public enum Applied { OPEN, DICTATION, COUNTDOWN, REPEAT, CANCEL, UNDO, DROPPED, IGNORED, IGNORED_IDLE }
+
+    /** Told after each utterance is applied, in utterance order. */
+    public interface AppliedListener {
+        /** {@code trusted}: it passed the command checks (false when it had no usable result). */
+        void onApplied(long seq, Applied what, boolean trusted);
+    }
+
     public static final long COUNTDOWN_MS = 2000;
     public static final long SILENCE_DISCARD_MS = 30_000;
     public static final long STALE_RESULT_MS = 10_000;
@@ -41,6 +50,8 @@ public final class DictationMachine {
         /** An earlier utterance was dropped after this one was queued: its send is untrusted. */
         boolean earlierDropped;
         boolean resolved;
+        /** Set when applied: it passed the command checks. */
+        boolean trusted;
         long arrivedAtMs;
         /** Null once resolved means the transcription failed or timed out. */
         TranscriptionResult result;
@@ -54,6 +65,7 @@ public final class DictationMachine {
     }
 
     private final Output out;
+    private AppliedListener appliedListener;
 
     private Phase phase = Phase.IDLE;
     private String language;
@@ -76,6 +88,10 @@ public final class DictationMachine {
 
     public DictationMachine(Output out) {
         this.out = out;
+    }
+
+    public void setAppliedListener(AppliedListener l) {
+        appliedListener = l;
     }
 
     /** Whether an utterance of this speech length should go to the server at all. */
@@ -101,11 +117,24 @@ public final class DictationMachine {
         }
     }
 
-    /** Registers an utterance sent for transcription; returns its sequence id. */
+    /**
+     * Audio was lost before the speech detector saw it (the capture queue overflowed). It may have
+     * held speech, so a running countdown stops as if loud speech had started.
+     */
+    public void onAudioLost(long nowMs) {
+        if (phase == Phase.COUNTDOWN) onSpeechStart(nowMs, true);
+    }
+
+    /**
+     * Registers an utterance sent for transcription; returns its sequence id. An utterance that
+     * ends during the countdown stops it, however quietly it started: whatever it turns out to
+     * say, the user spoke.
+     */
     public long onUtteranceQueued(long endedAtMs, int speechMs, double rms) {
         long seq = nextSeq++;
         boolean ignoreSend = phase == Phase.COUNTDOWN || ignoreSendOnNextQueued;
         ignoreSendOnNextQueued = false;
+        if (phase == Phase.COUNTDOWN) phase = Phase.OPEN;
         pending.put(seq, new Pending(endedAtMs, speechMs, rms, ignoreSend));
         lastQueuedEndMs = endedAtMs;
         if (phase != Phase.IDLE) {
@@ -166,26 +195,27 @@ public final class DictationMachine {
             if (head == null || !head.resolved) break;
             pending.remove(nextToApply);
             long seq = nextToApply++;
-            apply(seq, head, nowMs);
+            Applied what = apply(seq, head, nowMs);
             showLasting();
+            AppliedListener l = appliedListener;
+            if (l != null) l.onApplied(seq, what, head.trusted);
         }
         showLasting();
     }
 
-    private void apply(long seq, Pending p, long nowMs) {
+    private Applied apply(long seq, Pending p, long nowMs) {
         TranscriptionResult r = p.result;
         if (r == null || HallucinationFilter.isHallucination(r.text)) {
-            dropped();
-            return;
+            return dropped();
         }
         Keywords.Command cmd = Keywords.classify(r.text);
         // A stale send is answered with "repeat" (in applySend); anything else stale is dropped.
         if (cmd != Keywords.Command.SEND && p.arrivedAtMs - p.endedAtMs > STALE_RESULT_MS) {
-            dropped();
-            return;
+            return dropped();
         }
         boolean trusted = SafetyGates.isCommandShaped(p.speechMs, p.rms)
                 && SafetyGates.passesConfidence(r);
+        p.trusted = trusted;
 
         if (phase == Phase.IDLE) {
             if (trusted && (cmd == Keywords.Command.OPEN_IT || cmd == Keywords.Command.OPEN_EN)) {
@@ -193,60 +223,57 @@ public final class DictationMachine {
                 language = cmd == Keywords.Command.OPEN_IT ? "it" : "en";
                 phrases.clear();
                 lastActivityMs = nowMs;
+                return Applied.OPEN;
             }
-            return;
+            return Applied.IGNORED_IDLE;
         }
 
         switch (cmd) {
             case OPEN_IT:
             case OPEN_EN:
-                return; // a message is already open; keywords are never typed
+                return Applied.IGNORED; // a message is already open; keywords are never typed
             case SEND:
-                applySend(seq, p, trusted, nowMs);
-                return;
+                return applySend(seq, p, trusted, nowMs);
             case CANCEL:
-                if (trusted) discard(OverlayState.Mode.CANCELLED);
-                else dropped();
-                return;
+                if (!trusted) return dropped();
+                discard(OverlayState.Mode.CANCELLED);
+                return Applied.CANCEL;
             case UNDO:
-                if (!trusted) {
-                    dropped();
-                    return;
-                }
+                if (!trusted) return dropped();
                 phase = Phase.OPEN;
                 if (!phrases.isEmpty()) phrases.remove(phrases.size() - 1);
-                return;
+                return Applied.UNDO;
             default:
-                if (!SafetyGates.passesConfidence(r)) {
-                    dropped();
-                    return;
-                }
+                if (!SafetyGates.passesConfidence(r)) return dropped();
                 String text = r.text.trim();
                 phase = Phase.OPEN; // the message changed: never send it on an old countdown
                 phrases.add(text);
+                return Applied.DICTATION;
         }
     }
 
-    private void applySend(long seq, Pending p, boolean trusted, long nowMs) {
-        if (phase == Phase.COUNTDOWN) return;
+    private Applied applySend(long seq, Pending p, boolean trusted, long nowMs) {
+        if (phase == Phase.COUNTDOWN) return Applied.IGNORED;
         if (phrases.isEmpty()) {
             notice(OverlayState.Mode.NOTHING_TO_SEND, language, "");
-            return;
+            return Applied.IGNORED;
         }
         if (!trusted || p.ignoreSend || p.earlierDropped
                 || nowMs - p.endedAtMs > STALE_RESULT_MS) {
             notice(OverlayState.Mode.REPEAT_SEND, language, messageText());
-            return;
+            return Applied.REPEAT;
         }
-        if (lastLoudSpeechStartMs > p.endedAtMs) {
-            // The user kept talking after the send keyword: treat it as a stopped countdown.
+        if (lastLoudSpeechStartMs > p.endedAtMs || lastQueuedEndMs > p.endedAtMs) {
+            // The user kept talking after the send keyword (loudly, or in a later utterance,
+            // however quiet): treat it as a stopped countdown.
             for (Pending later : pending.tailMap(seq, false).values()) later.ignoreSend = true;
             if (lastLoudSpeechStartMs > lastQueuedEndMs) ignoreSendOnNextQueued = true;
-            return;
+            return Applied.IGNORED;
         }
         phase = Phase.COUNTDOWN;
         countdownStartMs = nowMs;
         countdownSeconds = secondsLeft(COUNTDOWN_MS);
+        return Applied.COUNTDOWN;
     }
 
     private void discard(OverlayState.Mode why) {
@@ -261,10 +288,11 @@ public final class DictationMachine {
      * untrusted). Send keywords already queued behind it are no longer trusted: the message
      * they would send is not what the user heard themselves say.
      */
-    private void dropped() {
-        if (phase == Phase.IDLE) return;
+    private Applied dropped() {
+        if (phase == Phase.IDLE) return Applied.DROPPED;
         for (Pending later : pending.values()) later.earlierDropped = true;
         if (phase == Phase.OPEN) notice(OverlayState.Mode.UNCLEAR, language, messageText());
+        return Applied.DROPPED;
     }
 
     private void closeMessage() {

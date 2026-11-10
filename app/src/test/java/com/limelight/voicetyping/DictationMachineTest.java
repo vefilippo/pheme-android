@@ -11,6 +11,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 public class DictationMachineTest {
@@ -195,23 +196,135 @@ public class DictationMachineTest {
 
     @Test public void sendQueuedDuringCountdownIsIgnored() {
         openWith("ciao a tutti", "invia");
-        // Countdown since 5500. Two utterances start too quietly to stop it.
+        // Countdown since 5500. An utterance starts too quietly to stop it at its start; it
+        // stops it when it ends, and the "invia" it turns out to be is not trusted.
         machine.onSpeechStart(5600, false);
-        long more = machine.onUtteranceQueued(6000, SPEECH_MS, LOUD);
-        machine.onSpeechStart(6100, false);
-        long send = machine.onUtteranceQueued(6500, SPEECH_MS, LOUD);
-        // Dictation changes the message, so the countdown stops.
-        machine.onResult(more, 6600, confident("e poi"));
+        assertEquals(Mode.COUNTDOWN, out.last().mode);
+        long send = machine.onUtteranceQueued(6000, SPEECH_MS, LOUD);
         assertEquals(Mode.TRANSCRIBING, out.last().mode);
-        assertEquals("ciao a tutti e poi", out.last().text);
-        // The "invia" spoken during the countdown is not trusted.
         int from = out.states.size();
-        machine.onResult(send, 6700, confident("invia"));
+        machine.onResult(send, 6500, confident("invia"));
         assertTrue(out.shown(Mode.REPEAT_SEND, from));
         assertFalse(out.shown(Mode.COUNTDOWN, from));
         assertEquals(Mode.OPEN, out.last().mode);
+        assertEquals("ciao a tutti", out.last().text);
         machine.tick(20_000);
         assertTrue(out.sends.isEmpty());
+    }
+
+    @Test public void dictationQueuedDuringCountdownStopsItAndIsAppended() {
+        openWith("ciao a tutti", "invia");
+        machine.onSpeechStart(5600, false);
+        long more = machine.onUtteranceQueued(6000, SPEECH_MS, LOUD);
+        machine.tick(5500 + 2000);
+        assertTrue(out.sends.isEmpty());
+        machine.onResult(more, 7600, confident("e poi"));
+        assertEquals(Mode.OPEN, out.last().mode);
+        assertEquals("ciao a tutti e poi", out.last().text);
+        // A new "invia" said afterwards sends the changed message after its own countdown.
+        say("invia", 9000);
+        assertEquals(Mode.COUNTDOWN, out.last().mode);
+        machine.tick(9500 + 2000);
+        assertEquals(1, out.sends.size());
+        assertEquals("ciao a tutti e poi", out.sends.get(0));
+    }
+
+    @Test public void quietUtteranceDuringCountdownStopsIt() {
+        openWith("ciao a tutti", "invia");
+        machine.onSpeechStart(5600, false);
+        long seq = machine.onUtteranceQueued(6000, SPEECH_MS, 300);
+        assertEquals(Mode.TRANSCRIBING, out.last().mode);
+        machine.tick(5500 + 2000); // the countdown would have ended here
+        assertTrue(out.sends.isEmpty());
+        int from = out.states.size();
+        machine.onResult(seq, 7600, confident("Grazie.")); // dropped: the message stays open
+        assertTrue(out.shown(Mode.UNCLEAR, from));
+        assertEquals(Mode.OPEN, out.last().mode);
+        assertEquals("ciao a tutti", out.last().text);
+        machine.tick(20_000);
+        assertTrue(out.sends.isEmpty());
+    }
+
+    @Test public void untrustedCancelDuringCountdownStopsSend() {
+        openWith("ciao a tutti", "invia");
+        machine.onSpeechStart(5600, false);
+        long seq = machine.onUtteranceQueued(6000, SPEECH_MS, 300); // too quiet to be trusted
+        int from = out.states.size();
+        machine.onResult(seq, 6500, confident("annulla"));
+        assertTrue(out.shown(Mode.UNCLEAR, from));
+        assertFalse(out.shown(Mode.CANCELLED, from));
+        assertEquals(Mode.OPEN, out.last().mode);
+        assertEquals("ciao a tutti", out.last().text);
+        machine.tick(20_000);
+        assertTrue(out.sends.isEmpty());
+    }
+
+    @Test public void quietlyStartedTrustedCancelDuringCountdownDiscards() {
+        openWith("ciao a tutti", "invia");
+        machine.onSpeechStart(5600, false);
+        long seq = machine.onUtteranceQueued(6000, SPEECH_MS, LOUD);
+        int from = out.states.size();
+        machine.onResult(seq, 6500, confident("annulla"));
+        assertTrue(out.shown(Mode.CANCELLED, from));
+        assertEquals(Mode.IDLE, out.last().mode);
+        machine.tick(100_000);
+        assertTrue(out.sends.isEmpty());
+    }
+
+    @Test public void quietUtteranceAfterSendKeywordBeforeItsResultPreventsCountdown() {
+        openWith("ciao a tutti");
+        machine.onSpeechStart(5400, true);
+        long send = machine.onUtteranceQueued(6000, SPEECH_MS, LOUD);
+        machine.onSpeechStart(6500, false);
+        long more = machine.onUtteranceQueued(7500, SPEECH_MS, 300);
+        machine.onResult(send, 7600, confident("invia"));
+        assertFalse(out.shown(Mode.COUNTDOWN, 0));
+        machine.onResult(more, 8000, confident("annulla")); // untrusted: dropped
+        assertEquals(Mode.OPEN, out.last().mode);
+        machine.tick(20_000);
+        assertTrue(out.sends.isEmpty());
+    }
+
+    @Test public void audioLostDuringCountdownStopsIt() {
+        openWith("ciao a tutti", "invia");
+        machine.onAudioLost(6000);
+        assertEquals(Mode.OPEN, out.last().mode);
+        machine.tick(5500 + 2000);
+        assertTrue(out.sends.isEmpty());
+        // Its follow-up utterance can't send either.
+        long seq = machine.onUtteranceQueued(6500, SPEECH_MS, LOUD);
+        machine.onResult(seq, 7000, confident("invia"));
+        assertEquals(Mode.OPEN, out.last().mode);
+        machine.tick(20_000);
+        assertTrue(out.sends.isEmpty());
+    }
+
+    @Test public void audioLostOutsideCountdownChangesNothing() {
+        machine.onAudioLost(500);
+        assertTrue(out.states.isEmpty());
+        openWith("ciao");
+        machine.onAudioLost(6000);
+        say("invia", 8000);
+        assertEquals(Mode.COUNTDOWN, out.last().mode);
+        machine.tick(8500 + 2000);
+        assertEquals(1, out.sends.size());
+    }
+
+    @Test public void appliedListenerReportsEachUtterance() {
+        List<String> applied = new ArrayList<>();
+        machine.setAppliedListener((seq, what, trusted) -> applied.add(seq + ":" + what + ":" + trusted));
+        say("ciao", 500); // idle, not a keyword
+        say("scrivi", 1000);
+        say("buongiorno a tutti", 3000, 1800, LOUD, confident("buongiorno a tutti"));
+        say("Grazie.", 5000);
+        say("invia", 7000, SPEECH_MS, 300, confident("invia"));
+        say("invia", 9000);
+        machine.onSpeechStart(9600, true);
+        long cancel = machine.onUtteranceQueued(10_000, SPEECH_MS, LOUD);
+        machine.onFailure(cancel, 10_500);
+        assertEquals(Arrays.asList("1:IGNORED_IDLE:true", "2:OPEN:true",
+                "3:DICTATION:false", "4:DROPPED:false", "5:REPEAT:false", "6:COUNTDOWN:true",
+                "7:DROPPED:false"), applied);
     }
 
     @Test public void speechAfterSendKeywordBeforeItsResultPreventsCountdown() {

@@ -14,6 +14,13 @@ public final class Segmenter {
         /** Speech started; {@code rms} is that of the first speech frame. */
         void onSpeechStart(long nowMs, double rms);
 
+        /**
+         * The first frame of the current utterance whose RMS reaches
+         * {@link SafetyGates#MIN_COMMAND_RMS}; at most once per utterance. On a loud first speech
+         * frame it follows {@link #onSpeechStart} straight away.
+         */
+        void onLoudSpeech(long nowMs);
+
         void onUtterance(Utterance u);
     }
 
@@ -55,6 +62,9 @@ public final class Segmenter {
     private int silentFrames;
     private double sumSquares;
     private double speechSumSquares;
+    private double onsetRms;
+    /** Frames from speech start to the first loud frame, or -1 before it. */
+    private int loudFrame;
 
     public Segmenter(SpeechDetector detector, Listener listener) {
         this.detector = detector;
@@ -81,11 +91,17 @@ public final class Segmenter {
         double frameSquares = 0;
         for (short s : frame) frameSquares += (double) s * s;
 
+        double rms = Math.sqrt(frameSquares / FRAME);
         if (!inSpeech && p >= START_PROB) {
             startUtterance();
-            listener.onSpeechStart(nowMs, Math.sqrt(frameSquares / FRAME));
+            onsetRms = rms;
+            listener.onSpeechStart(nowMs, rms);
         }
         if (inSpeech) {
+            if (loudFrame < 0 && rms >= SafetyGates.MIN_COMMAND_RMS) {
+                loudFrame = framesSinceStart;
+                listener.onLoudSpeech(nowMs);
+            }
             System.arraycopy(frame, 0, utterance, preRollLen + framesSinceStart * FRAME, FRAME);
             framesSinceStart++;
             sumSquares += frameSquares;
@@ -120,6 +136,7 @@ public final class Segmenter {
         silentFrames = 0;
         sumSquares = 0;
         speechSumSquares = 0;
+        loudFrame = -1;
     }
 
     private void endUtterance(long nowMs) {
@@ -132,7 +149,8 @@ public final class Segmenter {
         short[] pcm = new short[length];
         System.arraycopy(utterance, 0, pcm, 0, length);
         double rms = Math.sqrt(speechSumSquares / ((double) speechFrames * FRAME));
-        listener.onUtterance(new Utterance(pcm, speechMs, rms, nowMs));
+        int loudAfterMs = loudFrame < 0 ? -1 : loudFrame * FRAME_MS;
+        listener.onUtterance(new Utterance(pcm, speechMs, rms, nowMs, onsetRms, loudAfterMs));
     }
 
     private void appendToRing() {

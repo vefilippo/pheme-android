@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import org.junit.Test;
@@ -31,11 +32,14 @@ public class SegmenterTest {
         final List<Long> starts = new ArrayList<>();
         final List<Double> startRms = new ArrayList<>();
         final List<Utterance> utterances = new ArrayList<>();
+        final List<Long> loud = new ArrayList<>();
 
         @Override public void onSpeechStart(long nowMs, double rms) {
             starts.add(nowMs);
             startRms.add(rms);
         }
+
+        @Override public void onLoudSpeech(long nowMs) { loud.add(nowMs); }
 
         @Override public void onUtterance(Utterance u) { utterances.add(u); }
     }
@@ -82,6 +86,62 @@ public class SegmenterTest {
             seg.push(buf, n, off / 16L);
         }
         return r;
+    }
+
+    /**
+     * Pushes one frame at a time at 32 ms each; frames of each run have the given constant
+     * amplitude, and are speech (probability S) when it is non-zero.
+     */
+    private static Recorder runLevels(int... runs) {
+        Recorder r = new Recorder();
+        List<Float> probs = new ArrayList<>();
+        List<Short> amps = new ArrayList<>();
+        for (int i = 0; i < runs.length; i += 2) {
+            for (int k = 0; k < runs[i]; k++) {
+                probs.add(runs[i + 1] != 0 ? S : Q);
+                amps.add((short) runs[i + 1]);
+            }
+        }
+        float[] p = new float[probs.size()];
+        for (int i = 0; i < p.length; i++) p[i] = probs.get(i);
+        Segmenter seg = new Segmenter(new ScriptedDetector(p), r);
+        for (int f = 0; f < p.length; f++) {
+            short[] frame = new short[F];
+            Arrays.fill(frame, amps.get(f));
+            seg.push(frame, F, f * 32L);
+        }
+        return r;
+    }
+
+    @Test public void loudOnsetIsReportedOnceWithTheStart() {
+        Recorder r = runLevels(10, 0, 20, 3000, 25, 0);
+        assertEquals(1, r.loud.size());
+        assertEquals(320L, (long) r.loud.get(0));
+        assertEquals(3000.0, r.utterances.get(0).onsetRms, 1e-6);
+        assertEquals(0, r.utterances.get(0).loudAfterMs);
+    }
+
+    @Test public void rampedOnsetReportsTheFirstLoudFrame() {
+        // Speech starts quietly (400) and turns loud (3000) four frames later.
+        Recorder r = runLevels(10, 0, 4, 400, 16, 3000, 25, 0);
+        assertEquals(1, r.starts.size());
+        assertEquals(400.0, r.startRms.get(0), 1e-6);
+        assertEquals(Arrays.asList(14 * 32L), r.loud);
+        Utterance u = r.utterances.get(0);
+        assertEquals(400.0, u.onsetRms, 1e-6);
+        assertEquals(4 * 32, u.loudAfterMs);
+    }
+
+    @Test public void quietUtteranceHasNoLoudSpeech() {
+        Recorder r = runLevels(10, 0, 20, 400, 25, 0);
+        assertTrue(r.loud.isEmpty());
+        assertEquals(-1, r.utterances.get(0).loudAfterMs);
+    }
+
+    @Test public void loudSpeechIsReportedPerUtterance() {
+        Recorder r = runLevels(10, 0, 10, 3000, 30, 0, 2, 400, 10, 3000, 25, 0);
+        assertEquals(2, r.utterances.size());
+        assertEquals(Arrays.asList(320L, 52 * 32L), r.loud);
     }
 
     @Test public void oneUtteranceWithStartAtFirstSpeechFrame() {
