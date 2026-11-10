@@ -1,6 +1,6 @@
 # Voice typing for Pheme: design
 
-Date: 2026-11-10. Status: draft for approval.
+Date: 2026-11-10. Status: approved.
 
 ## Intent
 
@@ -25,8 +25,8 @@ recognizer.
 - **Italian and English.** The start word picks the language: "scrivi" = Italian,
   "write" = English. The whole message is transcribed in that language.
 - **See it before it's sent:** a small TV overlay shows the message as it builds up.
-- **Turned on and off from the phone keyboard page** with one switch. While on, it works for the
-  rest of the stream without touching the phone.
+- **Turned on and off from the phone keyboard page** with one switch. It stays on, across streams
+  and restarts, until the user switches it off there.
 - Works **whether or not "stream microphone" is on**. With mic streaming off, the voice goes
   only to the Whisper server, so Discord and other PC apps don't hear the dictation.
 - Uses the existing Whisper server, with only small, backward-compatible additions to it.
@@ -61,13 +61,19 @@ recognizer.
 
 - The phone keyboard page gets a **"Voice typing" switch**, shown on both tabs (Keyboard and
   Touchpad). Its state comes from Pheme, so it is correct when the page is reopened.
-- It can only be switched on during a stream. Outside a stream it's shown as unavailable
-  ("Waiting for a stream…").
-- It switches itself **off when the stream ends**, and after **60 minutes without a message
-  being opened** (my call; the research recommends an auto-off). The page and the overlay show
-  that it turned off.
-- If the Whisper server isn't configured or can't be reached, switching on fails with a clear
-  message on the page ("Can't reach the Whisper server at …").
+- **It stays on until the user switches it off on the page** (user's decision). There is no
+  automatic switch-off: not at stream end, not after a period without use. The setting is saved
+  and survives stream ends, app restarts and TV reboots. Pheme only actually listens **while a
+  stream is running**. Between streams the switch keeps its state, and listening resumes
+  automatically when the next stream starts. (The research recommended an auto-off for
+  always-listening modes. The user chose otherwise; the always-visible overlay badge covers "it
+  listens without the user being able to tell".)
+- The switch can be changed any time the page is open, with or without a stream. The page shows
+  "On, waiting for a stream" between streams.
+- If the Whisper server isn't configured or can't be reached, switching on still saves the
+  setting, but the page and the overlay show a clear problem ("Can't reach the Whisper server at
+  …"). Pheme keeps retrying while a stream runs (with backoff), so it starts working once the
+  server is up.
 
 ### Keywords
 
