@@ -109,10 +109,13 @@ recognizer.
    that speech has been transcribed: "annulla"/"cancel" discards the message, a send keyword is
    ignored (the user says "invia" again after the pause), and anything else is appended as
    dictation. Speech that fails the gates or the hallucination filter is dropped, and the message
-   stays open. A speech start is a VAD start that also clears the loudness minimum from "Keeping
-   sends safe", so quiet background noise doesn't stop sends. Known cost, accepted: loud noise can
-   stop a send, and the user repeats "invia". When the countdown ends with no speech, Pheme types
-   the message:
+   stays open. The send is stopped by any of these (refined during implementation, in favour of
+   the top anti-goal): any frame of the speech reaching the loudness minimum from "Keeping sends
+   safe" (not only its first frame); **any utterance that completes** during the countdown, or
+   between "invia" and its result, however quiet; and lost audio (capture chunks dropped under CPU
+   load). Quiet noise too short to form an utterance (< 250 ms) doesn't stop it. Known cost,
+   accepted: noise can stop a send, and the user repeats "invia". When the countdown ends with no
+   speech, Pheme types the message:
    - optionally **Enter first** (setting "Press Enter before typing", default off), to open the
      chat box in games like WoW,
    - then the text,
