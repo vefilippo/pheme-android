@@ -38,6 +38,10 @@ public final class VoiceTypingOverlay implements DictationMachine.Output {
     /** The state that came right after the notice has arrived (and is waiting in deferred). */
     private boolean followUpSeen;
     private OverlayState deferred;
+    /** The latest lasting state, shown or waiting behind a notice. */
+    private OverlayState lasting = new OverlayState(OverlayState.Mode.IDLE, null, "", 0);
+    /** Replaces the idle badge while set. */
+    private String problem;
 
     public VoiceTypingOverlay(TextView view) {
         this.view = view;
@@ -61,6 +65,19 @@ public final class VoiceTypingOverlay implements DictationMachine.Output {
     public void send(String text) {
     }
 
+    /**
+     * Shows a short problem line (e.g. "⚠ Whisper server unreachable") in place of the idle badge;
+     * null clears it. An open message still takes the overlay; the line returns when idle.
+     */
+    public void setProblem(String text) {
+        main.post(() -> {
+            problem = text;
+            if (!noticeShowing && lasting.mode == OverlayState.Mode.IDLE) {
+                view.setText(lastingText(lasting));
+            }
+        });
+    }
+
     /** Shows or hides (GONE) the overlay, e.g. while voice typing is switched off. */
     public void setShown(boolean shown) {
         main.post(() -> view.setVisibility(shown ? View.VISIBLE : View.GONE));
@@ -76,6 +93,7 @@ public final class VoiceTypingOverlay implements DictationMachine.Output {
             main.postDelayed(endNotice, NOTICE_MS);
             return;
         }
+        lasting = s;
         if (noticeShowing) {
             // The machine follows each notice at once with the next lasting state: that one waits.
             // Later changes to an open message, and any countdown, replace the notice right away.
@@ -113,7 +131,7 @@ public final class VoiceTypingOverlay implements DictationMachine.Output {
                 return MIC + " " + lang + tail(s.text) + (busy ? ELLIPSIS : "");
             }
             default:
-                return appRes.getString(R.string.voice_typing_overlay_idle);
+                return problem != null ? problem : appRes.getString(R.string.voice_typing_overlay_idle);
         }
     }
 

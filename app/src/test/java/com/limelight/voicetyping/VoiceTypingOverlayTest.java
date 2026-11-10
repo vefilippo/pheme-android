@@ -126,6 +126,37 @@ public class VoiceTypingOverlayTest {
         assertEquals("Cancelled", text());
     }
 
+    @Test public void problemReplacesIdleBadgeAndClears() {
+        show(OverlayState.Mode.IDLE, null, "", 0);
+        overlay.setProblem("⚠ Whisper server unreachable");
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("⚠ Whisper server unreachable", text());
+        overlay.setProblem(null);
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("🎙", text());
+    }
+
+    @Test public void openMessageTakesOverlayAndProblemReturnsWhenIdle() {
+        overlay.setProblem("⚠ X");
+        show(OverlayState.Mode.OPEN, "it", "ciao", 0);
+        assertEquals("🎙 IT · ciao", text());
+        overlay.setProblem("⚠ Y"); // not shown over the message
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("🎙 IT · ciao", text());
+        show(OverlayState.Mode.IDLE, null, "", 0);
+        assertEquals("⚠ Y", text());
+    }
+
+    @Test public void problemSetDuringNoticeShowsAfterIt() {
+        overlay.showOverlay(new OverlayState(OverlayState.Mode.SENT, "it", "ciao", 0));
+        overlay.showOverlay(new OverlayState(OverlayState.Mode.IDLE, null, "", 0));
+        overlay.setProblem("⚠ X");
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("Inviato ✓", text());
+        advance(1600);
+        assertEquals("⚠ X", text());
+    }
+
     @Test public void setShownTogglesVisibility() {
         overlay.setShown(true);
         shadowOf(Looper.getMainLooper()).idle();

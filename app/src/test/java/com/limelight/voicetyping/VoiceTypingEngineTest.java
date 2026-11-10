@@ -202,6 +202,20 @@ public class VoiceTypingEngineTest {
         assertEquals(message("di nuovo", false), typed.get(0));
     }
 
+    /** Game calls start() on an existing engine after a quick off/on toggle. */
+    @Test public void startIsIdempotentAndResumesAStoppedEngine() {
+        transcriber.then(ok("scrivi"));
+        say(600);
+        engine.start(); // already running: the open message is kept
+        assertEquals(VoiceTypingState.Status.MESSAGE_OPEN, state.status());
+        engine.stop();
+        engine.start(); // stopped by the switch listener: listening again, fresh message state
+        assertEquals(VoiceTypingState.Status.LISTENING, state.status());
+        openAndDictate("ancora");
+        advance(2000);
+        assertEquals(message("ancora", false), typed.get(0));
+    }
+
     @Test public void serverErrorShowsProblemAndKeepsListening() {
         transcriber.thenFail();
         say(600);
@@ -229,14 +243,33 @@ public class VoiceTypingEngineTest {
     }
 
     @Test public void oldServerSetsTooOld() {
-        transcriber.then(old("scrivi")).then(old("ciao")).then(old("invia"));
-        say(600);
+        transcriber.then(old("ciao")).then(old("scrivi")).then(old("ciao")).then(old("invia"));
+        say(600); // idle, not a keyword
         assertEquals(VoiceTypingState.Status.SERVER_TOO_OLD, state.status());
+        say(600);
+        assertEquals(VoiceTypingState.Status.MESSAGE_OPEN, state.status()); // message wins
         say(800);
         say(600);
         advance(2000);
         assertEquals(1, typed.size()); // it still works
         assertEquals(VoiceTypingState.Status.SERVER_TOO_OLD, state.status());
+    }
+
+    @Test public void serverProblemWinsOverOpenMessage() {
+        transcriber.then(ok("scrivi")).thenFail();
+        say(600);
+        say(800);
+        assertEquals(VoiceTypingState.Status.SERVER_PROBLEM, state.status());
+    }
+
+    @Test public void problemDisplayFollowsServerProblem() {
+        List<Boolean> problems = new ArrayList<>();
+        engine.setProblemDisplay(problems::add);
+        transcriber.thenFail().then(ok("ciao")).then(ok("ciao"));
+        say(600);
+        say(600);
+        say(600);
+        assertEquals(Arrays.asList(true, false), problems);
     }
 
     @Test public void idleLongSpeechNeverSentToServer() {

@@ -321,6 +321,10 @@
     <string name="voice_typing_overlay_cancelled_silence">Annullato (silenzio)</string>
     <string name="voice_typing_overlay_nothing_to_send">Niente da inviare</string>
     <string name="voice_typing_overlay_repeat_send">Ripeti “invia”</string>
+    <string name="voice_typing_overlay_problem_unreachable">⚠ Server Whisper non raggiungibile</string>
+    <string name="voice_typing_overlay_problem_not_configured">⚠ Server Whisper non configurato</string>
+    <string name="voice_typing_overlay_problem_permission">⚠ Nessun permesso per il microfono</string>
+    <string name="voice_typing_overlay_problem_microphone">⚠ Microfono non disponibile</string>
     <string name="phone_keyboard_pair_new">Associa un nuovo telefono</string>
     <string name="phone_keyboard_remove_confirm">Rimuovere %1$s? Il suo link smetterà di funzionare.</string>
     <string name="phone_keyboard_none">Nessun telefono associato.</string>

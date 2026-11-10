@@ -31,6 +31,11 @@ public final class VoiceTypingEngine {
         TranscriptionResult transcribe(short[] pcm16k, String lang, String prompt) throws IOException;
     }
 
+    /** Told when the server becomes unreachable and when it answers again. */
+    public interface ProblemDisplay {
+        void setServerProblem(boolean unreachable);
+    }
+
     /** Types a sent message as one task, so nothing interleaves with it. */
     public interface Typist {
         boolean type(List<TypingAction> actions);
@@ -105,6 +110,8 @@ public final class VoiceTypingEngine {
         /** Last server error; null after a successful transcription. */
         String serverProblem;
         boolean serverTooOld;
+        /** What the problem display was last told; guarded by {@link #lock}. */
+        boolean problemShown;
 
         // Transcription thread only.
         long backoffMs;
@@ -164,6 +171,7 @@ public final class VoiceTypingEngine {
 
     private volatile Session session;
     private volatile boolean enterFirst;
+    private volatile ProblemDisplay problemDisplay;
 
     /**
      * {@code overlay} only gets {@link DictationMachine.Output#showOverlay}; the engine does the
@@ -190,6 +198,11 @@ public final class VoiceTypingEngine {
     /** The tap to set on the capture manager. It ignores audio while the engine is stopped. */
     public MicrophoneCaptureManager.PcmTap tap() {
         return tap;
+    }
+
+    /** Where to show server problems besides the status (e.g. the overlay); may be null. */
+    public void setProblemDisplay(ProblemDisplay display) {
+        problemDisplay = display;
     }
 
     /** Press Enter before typing a message (to open the game chat). */
@@ -340,15 +353,20 @@ public final class VoiceTypingEngine {
         if (s.serverProblem != null) {
             status = VoiceTypingState.Status.SERVER_PROBLEM;
             detail = s.serverProblem;
-        } else if (s.serverTooOld) {
-            status = VoiceTypingState.Status.SERVER_TOO_OLD;
         } else if (s.messageOpen) {
             status = VoiceTypingState.Status.MESSAGE_OPEN;
+        } else if (s.serverTooOld) {
+            status = VoiceTypingState.Status.SERVER_TOO_OLD;
         } else {
             status = VoiceTypingState.Status.LISTENING;
         }
+        boolean problem = s.serverProblem != null;
         synchronized (lock) {
-            if (!s.stopped) state.setStatus(status, detail);
+            if (s.stopped) return;
+            state.setStatus(status, detail);
+            ProblemDisplay display = problemDisplay;
+            if (problem != s.problemShown && display != null) display.setServerProblem(problem);
+            s.problemShown = problem;
         }
     }
 

@@ -796,6 +796,10 @@
     <string name="voice_typing_overlay_cancelled_silence">Cancelled (silence)</string>
     <string name="voice_typing_overlay_nothing_to_send">Nothing to send</string>
     <string name="voice_typing_overlay_repeat_send">Repeat “send”</string>
+    <string name="voice_typing_overlay_problem_unreachable">⚠ Whisper server unreachable</string>
+    <string name="voice_typing_overlay_problem_not_configured">⚠ Whisper server not configured</string>
+    <string name="voice_typing_overlay_problem_permission">⚠ No microphone permission</string>
+    <string name="voice_typing_overlay_problem_microphone">⚠ Microphone unavailable</string>
     <string name="voice_typing_overlay_unclear" translatable="false">?</string>
     <string name="phone_keyboard_pair_new">Pair a new phone</string>
     <string name="phone_keyboard_remove_confirm">Remove %1$s? Its link will stop working.</string>

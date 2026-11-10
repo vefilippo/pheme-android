@@ -258,6 +258,8 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     /** Single thread so microphone start/stop/restart stay strictly ordered off the main thread. */
     private final ExecutorService microphoneExecutor =
             Executors.newSingleThreadExecutor(r -> new Thread(r, "MicControl"));
+    /** One HTTP client (connection pool, dispatcher) for every voice typing engine. */
+    private static final OkHttpClient VOICE_TYPING_HTTP = new OkHttpClient();
     /** Process-wide voice typing switch; set in onCreate. */
     private VoiceTypingState voiceTypingState;
     private VoiceTypingOverlay voiceTypingOverlay;
@@ -3610,11 +3612,19 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
     /**
      * Stream end (and activity end): voice typing stops, reporting OFF so the phone page shows
-     * "waiting for a stream" while the switch is on, and capture stops.
+     * "waiting for a stream" while the switch is on, its overlay hides, and capture stops. The
+     * engine is stopped right here too, so nothing can be typed while the mic thread is busy.
      */
     private void stopMicrophoneCapture() {
+        VoiceTypingEngine engine = voiceTypingEngine;
+        if (engine != null) {
+            engine.stop();
+        }
+        if (voiceTypingOverlay != null) {
+            voiceTypingOverlay.setShown(false);
+        }
         runOnMicrophoneThread(() -> {
-            stopVoiceTyping(VoiceTypingState.Status.OFF, null);
+            stopVoiceTyping(VoiceTypingState.Status.OFF, null, null);
             if (microphoneCaptureManager != null) {
                 microphoneCaptureManager.setPcmTap(null);
                 microphoneCaptureManager.stop();
@@ -3626,8 +3636,9 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
      * Microphone policy, run on the main thread at stream start, when the voice typing switch
      * changes and when the USB headset comes or goes; stream end is {@link #stopMicrophoneCapture}.
      * The mic streams to the host when enabled and negotiated; otherwise it captures locally
-     * while voice typing is on and configured; otherwise it stops. Voice typing listens (and its
-     * overlay shows) while it is on, configured and the stream is up.
+     * while voice typing is on and configured; otherwise it stops. Voice typing listens while it
+     * is on, configured and the stream is up; its overlay shows whenever it is on during a stream,
+     * with a problem line when it can't listen.
      *
      * @param showToasts true on the connectionStarted path; false for listener-driven updates,
      *                   which must not repeat the transient failure messages
@@ -3666,18 +3677,23 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         // What the page shows while voice typing does not listen.
         final VoiceTypingState.Status idleStatus;
         final String idleDetail;
+        final String idleProblem;
         if (voiceOn && !voiceConfig.isConfigured()) {
             idleStatus = VoiceTypingState.Status.NOT_CONFIGURED;
             idleDetail = null;
+            idleProblem = getString(R.string.voice_typing_overlay_problem_not_configured);
         }
         else if (voiceOn && !permission) {
             idleStatus = VoiceTypingState.Status.SERVER_PROBLEM;
             idleDetail = "microphone permission";
+            idleProblem = getString(R.string.voice_typing_overlay_problem_permission);
         }
         else {
             idleStatus = VoiceTypingState.Status.OFF;
             idleDetail = null;
+            idleProblem = null;
         }
+        voiceTypingOverlay.setShown(voiceOn);
 
         final boolean toHost = streamToHost;
         final int deviceId = prefConfig.microphoneDeviceId;
@@ -3688,7 +3704,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                 startVoiceTyping(voiceConfig);
             }
             else {
-                stopVoiceTyping(idleStatus, idleDetail);
+                stopVoiceTyping(idleStatus, idleDetail, idleProblem);
             }
             applyMicrophoneCapture(toHost, deviceId, restart, startFailedMessage);
         });
@@ -3735,16 +3751,23 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         if (!microphoneCaptureManager.startPreview(deviceId, null)) {
             LimeLog.warning("Voice typing: unable to start microphone capture");
             microphoneCaptureManager.setPcmTap(null);
-            stopVoiceTyping(VoiceTypingState.Status.SERVER_PROBLEM, "microphone unavailable");
+            stopVoiceTyping(VoiceTypingState.Status.SERVER_PROBLEM, "microphone unavailable",
+                    getString(R.string.voice_typing_overlay_problem_microphone));
         }
     }
 
-    /** Mic thread: starts listening unless it already is. */
+    /**
+     * Mic thread: starts listening. An existing engine is (re)started rather than kept as is: the
+     * switch listener may have stopped it directly during a quick off/on toggle, and a stopped
+     * engine must never stay attached while voice typing is on. start() is idempotent.
+     */
     private void startVoiceTyping(VoiceTypingConfig config) {
+        voiceTypingOverlay.setProblem(null);
         if (voiceTypingEngine != null) {
+            voiceTypingEngine.start();
             return;
         }
-        final WhisperClient client = new WhisperClient(new OkHttpClient(), config.serverUrl, config.token);
+        final WhisperClient client = new WhisperClient(VOICE_TYPING_HTTP, config.serverUrl, config.token);
         final String server = config.serverUrl;
         voiceTypingEngine = new VoiceTypingEngine(SpeechDetectors.create(this),
                 (pcm16k, lang, prompt) -> {
@@ -3758,21 +3781,26 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                 },
                 PhoneKeyboardHub.get()::type, voiceTypingState, voiceTypingOverlay,
                 SystemClock::elapsedRealtime);
+        final String unreachable = getString(R.string.voice_typing_overlay_problem_unreachable);
+        voiceTypingEngine.setProblemDisplay(
+                problem -> voiceTypingOverlay.setProblem(problem ? unreachable : null));
         voiceTypingEngine.setEnterFirst(config.enterFirst);
         voiceTypingEngine.start();
-        voiceTypingOverlay.setShown(true);
         LimeLog.info("Voice typing listening");
     }
 
-    /** Mic thread: stops listening (nothing is typed afterwards) and reports the status. */
-    private void stopVoiceTyping(VoiceTypingState.Status status, String detail) {
+    /**
+     * Mic thread: stops listening (nothing is typed afterwards), reports the status and shows
+     * the overlay problem line (null clears it).
+     */
+    private void stopVoiceTyping(VoiceTypingState.Status status, String detail, String problem) {
         if (voiceTypingEngine != null) {
             voiceTypingEngine.stop();
             voiceTypingEngine = null;
             LimeLog.info("Voice typing stopped");
         }
         if (voiceTypingOverlay != null) {
-            voiceTypingOverlay.setShown(false);
+            voiceTypingOverlay.setProblem(problem);
         }
         if (voiceTypingState != null) {
             voiceTypingState.setStatus(status, detail);
