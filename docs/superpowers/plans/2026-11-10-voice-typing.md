@@ -41,6 +41,8 @@
 
 ## Part A: Whisper server (`C:\claude\meetingCoPilot`)
 
+> **Delegated (user's decision):** Tasks 1–2 are implemented by the meeting-copilot developer, tracked in https://github.com/vefilippo/meeting-copilot/issues/2. Don't implement them in this run. Pheme tasks 3–9 work against the current server (no confidence, so SERVER_TOO_OLD). Task 10 waits for the issue to be deployed.
+
 ### Task 1: Dictation options and confidence in the transcription endpoint
 
 **Files:**
