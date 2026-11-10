@@ -3793,6 +3793,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             transcriber = new DiscoveringTranscriber(VoiceTypingHttp.CLIENT,
                     new WhisperDiscovery(VoiceTypingHttp.CLIENT, WhisperDiscovery.prefs(this)), host, config.token);
         }
+        VoiceTypingEngine.logShortPhraseText = BuildConfig.DEBUG; // keyword tuning
         voiceTypingEngine = new VoiceTypingEngine(SpeechDetectors.create(this), transcriber,
                 PhoneKeyboardHub.get()::type, voiceTypingState, voiceTypingOverlay,
                 SystemClock::elapsedRealtime);

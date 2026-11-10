@@ -235,7 +235,9 @@ public final class DictationMachine {
             case SEND:
                 return applySend(seq, p, trusted, nowMs);
             case CANCEL:
-                if (!trusted) return dropped();
+                // Cancelling can only lose a message, never send one: a command-shaped "annulla"
+                // counts even when Whisper is unsure of its spelling ("Anula.").
+                if (!SafetyGates.isCommandShaped(p.speechMs, p.rms)) return dropped();
                 discard(OverlayState.Mode.CANCELLED);
                 return Applied.CANCEL;
             case UNDO:
@@ -307,7 +309,8 @@ public final class DictationMachine {
             if (sb.length() > 0) sb.append(' ');
             sb.append(p);
         }
-        return sb.toString();
+        // "slash" and "p" often arrive as two phrases, so the whole message is rewritten
+        return SlashCommands.rewrite(sb.toString());
     }
 
     private boolean anyUnresolved() {

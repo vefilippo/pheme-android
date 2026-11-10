@@ -8,7 +8,8 @@ import java.util.regex.Pattern;
 
 /**
  * Spoken message keywords. A keyword counts only when it is the whole utterance, compared after
- * {@link #normalize(String)} (case, punctuation and whitespace ignored, otherwise exact).
+ * {@link #normalize(String)} with the spaces removed (case, punctuation and spacing ignored,
+ * otherwise exact), so Whisper's "In via." still means "invia".
  */
 public final class Keywords {
     /** What an utterance means as a command; {@link #NONE} for dictation. */
@@ -23,11 +24,16 @@ public final class Keywords {
         Map<String, Command> m = new HashMap<>();
         m.put("scrivi", Command.OPEN_IT);
         m.put("write", Command.OPEN_EN);
+        m.put("right", Command.OPEN_EN);   // how Whisper often hears a lone "write"
         m.put("invia", Command.SEND);
+        m.put("invio", Command.SEND);
         m.put("send", Command.SEND);
         m.put("annulla", Command.CANCEL);
+        m.put("anulla", Command.CANCEL);   // spellings Whisper produces for a lone "annulla"
+        m.put("annula", Command.CANCEL);
+        m.put("anula", Command.CANCEL);
         m.put("cancel", Command.CANCEL);
-        m.put("cancella ultima", Command.UNDO);
+        m.put("cancellaultima", Command.UNDO);
         m.put("undo", Command.UNDO);
         COMMANDS = Collections.unmodifiableMap(m);
     }
@@ -42,9 +48,9 @@ public final class Keywords {
         return WHITESPACE.matcher(s).replaceAll(" ").trim();
     }
 
-    /** Exact match of the whole normalized text against the keywords. */
+    /** Exact match of the whole normalized text, spaces removed, against the keywords. */
     public static Command classify(String text) {
-        Command c = COMMANDS.get(normalize(text));
+        Command c = COMMANDS.get(normalize(text).replace(" ", ""));
         return c != null ? c : Command.NONE;
     }
 }

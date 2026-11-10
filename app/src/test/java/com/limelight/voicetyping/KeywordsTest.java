@@ -24,6 +24,29 @@ public class KeywordsTest {
         assertEquals(Command.UNDO, Keywords.classify("Undo"));
     }
 
+    @Test public void spacesInsideAKeywordAreIgnored() {
+        // faster-whisper large-v3 writes a lone "invia" as "In via." (seen on the dongle)
+        assertEquals(Command.SEND, Keywords.classify("In via."));
+        assertEquals(Command.CANCEL, Keywords.classify("An nulla"));
+        assertEquals(Command.UNDO, Keywords.classify("cancellaultima"));
+    }
+
+    @Test public void commonMisspellingsAreKeywords() {
+        assertEquals(Command.SEND, Keywords.classify("Invio."));
+        assertEquals(Command.CANCEL, Keywords.classify("Anulla."));
+        assertEquals(Command.CANCEL, Keywords.classify("Annula!"));
+        assertEquals(Command.CANCEL, Keywords.classify("Anula."));
+        // "write" alone comes back as "Right." (seen on the dongle); opening never sends
+        assertEquals(Command.OPEN_EN, Keywords.classify("Right."));
+    }
+
+    @Test public void nearbyWordsAreNotKeywords() {
+        assertEquals(Command.NONE, Keywords.classify("Invita."));
+        assertEquals(Command.NONE, Keywords.classify("Inviare."));
+        assertEquals(Command.NONE, Keywords.classify("Nulla."));
+        assertEquals(Command.NONE, Keywords.classify("In vista."));
+    }
+
     @Test public void keywordMustBeTheWholePhrase() {
         assertEquals(Command.NONE, Keywords.classify("gli ho detto di inviare la mail"));
         assertEquals(Command.NONE, Keywords.classify("invia il messaggio"));

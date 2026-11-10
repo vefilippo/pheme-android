@@ -91,6 +91,24 @@ public class DictationMachineTest {
         assertEquals("ciao a tutti come va", out.last().text);
     }
 
+    @Test public void spokenSlashCommandOnlyAtTheStartOfAMessage() {
+        openWith("Barra P.", " ciao a tutti, barra p");
+        assertEquals("/p ciao a tutti, barra p", out.last().text);
+    }
+
+    @Test public void slashCommandSplitOverTwoPhrases() {
+        openWith("Slash.", "P.", "ciao a tutti");
+        assertEquals("/p ciao a tutti", out.last().text);
+    }
+
+    @Test public void commandShapedCancelCountsWithoutConfidence() {
+        openWith("ciao a tutti");
+        int from = out.states.size();
+        say("Anula.", 9000, SPEECH_MS, LOUD,
+                new TranscriptionResult("Anula.", "it", 0.1f, -1.5f, 1.2f));
+        assertTrue(out.modesSince(from).toString(), out.shown(Mode.CANCELLED, from));
+    }
+
     @Test public void undoRemovesLastPhrase() {
         openWith("ciao a tutti", "come va", "cancella ultima");
         assertEquals("ciao a tutti", out.last().text);

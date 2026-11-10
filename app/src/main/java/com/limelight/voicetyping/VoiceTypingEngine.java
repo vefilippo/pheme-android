@@ -31,6 +31,12 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * returns. One tuning line is logged per utterance; transcript text is never logged.
  */
 public final class VoiceTypingEngine {
+    /**
+     * Logs the words of command-length phrases, for tuning the keywords. Off by default; only
+     * debug builds turn it on. Dictated messages are never logged.
+     */
+    public static volatile boolean logShortPhraseText = false;
+
     /** Turns one utterance into text; blocking. */
     public interface Transcriber {
         TranscriptionResult transcribe(short[] pcm16k, String lang, String prompt) throws IOException;
@@ -510,6 +516,14 @@ public final class VoiceTypingEngine {
                 s.serverProblem = null;
                 s.serverTooOld = !o.result.hasConfidence();
                 publishStatus(s);
+                // Debug builds only: the words of command-length phrases, to tune the keywords.
+                // Dictated messages are never logged.
+                if (logShortPhraseText && log != null
+                        && log.speechMs <= SafetyGates.MAX_COMMAND_SPEECH_MS) {
+                    LimeLog.info("Voice typing short phrase: \"" + o.result.text + "\" noSpeech="
+                            + o.result.noSpeechProb + " logprob=" + o.result.avgLogprob
+                            + " compression=" + o.result.compressionRatio);
+                }
                 s.machine.onResult(o.seq, now, o.result);
             } else {
                 if (o.error != null) {
