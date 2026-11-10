@@ -143,10 +143,17 @@ The idle indicator uses the app language.
 
 ### Settings (Pheme settings, under the existing phone keyboard / microphone area)
 
-- **Whisper server address**, e.g. `http://192.168.178.x:8767`.
+- **No address needed by default** (user's decision, added after approval): the Whisper server
+  is assumed to run on the PC being streamed (the Apollo host). Pheme probes `/health` on that
+  host's ports 8765–8784, because the server takes the first free port from 8765. It accepts the
+  first JSON answer with `"status":"ok"` and a `"model"`, caches the port, and re-discovers when
+  the cached port stops answering.
+- **Whisper server address** (Advanced, empty by default): an explicit override, e.g.
+  `http://192.168.178.x:8767`, used as is with no discovery.
 - **Whisper server token**, optional, sent as `Authorization: Bearer …`.
 - **Press Enter before typing**, default off.
-- A **"Test"** action that checks the server answers (`/health`) and shows the model name.
+- A **"Test"** action: with an override it checks that address. Otherwise it runs discovery on
+  the last streamed PC and shows "Found Whisper server at host:port (model)" or "not found".
 
 ## How it works
 
