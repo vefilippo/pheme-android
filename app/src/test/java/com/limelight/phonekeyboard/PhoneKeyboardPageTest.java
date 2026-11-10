@@ -38,5 +38,7 @@ public class PhoneKeyboardPageTest {
         assertTrue(html.contains("X-Pheme-Key"));
         for (String k : new String[]{"enter","backspace","tab","esc","left","up","down","right"}) assertTrue(k, html.contains("'" + k + "'"));
         assertTrue(html.contains("allow keyboard input for this client"));
+        assertTrue(html.contains("/api/voice"));
+        assertTrue(html.contains("id=\"voice\""));
     }
 }

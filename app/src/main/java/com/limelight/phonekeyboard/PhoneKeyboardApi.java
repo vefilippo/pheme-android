@@ -1,6 +1,7 @@
 package com.limelight.phonekeyboard;
 
 import com.limelight.nvstream.input.MouseButtonPacket;
+import com.limelight.voicetyping.VoiceTypingState;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -9,11 +10,12 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
  * Request handling for the phone keyboard server, independent of the HTTP transport.
- * Only the exact routes below are served; every typing and mouse route requires a paired phone's key.
+ * Only the exact routes below are served; every /api route requires a paired phone's key.
  * Request text is never logged or put in exception messages.
  */
 public final class PhoneKeyboardApi {
@@ -33,14 +35,16 @@ public final class PhoneKeyboardApi {
     private final PhoneKeyboardHub hub;
     private final String pageHtml;
     private final Runnable onPaired;
+    private final VoiceTypingState voice;
 
     public PhoneKeyboardApi(PairedPhoneStore store, PairingCodes codes, PhoneKeyboardHub hub,
-                            String pageHtml, Runnable onPaired) {
+                            String pageHtml, Runnable onPaired, VoiceTypingState voice) {
         this.store = store;
         this.codes = codes;
         this.hub = hub;
         this.pageHtml = pageHtml;
         this.onPaired = onPaired;
+        this.voice = voice;
     }
 
     public ApiResponse handle(String method, String path, Map<String, String> headers, String body) {
@@ -58,13 +62,44 @@ public final class PhoneKeyboardApi {
         }
         if (get && path.equals("/api/status")) {
             if (authenticate(headers) == null) return json(401, error("unauthorized"));
-            return json(200, single("state", hub.isStreamActive() ? "ready" : "waiting"));
+            return json(200, statusBody());
         }
         if (post && path.equals("/api/text")) return text(headers, body);
         if (post && path.equals("/api/key")) return key(headers, body);
         if (post && path.equals("/api/combo")) return combo(headers, body);
         if (post && path.equals("/api/mouse")) return mouse(headers, body);
+        if (post && path.equals("/api/voice")) return voiceSwitch(headers, body);
         return notFound();
+    }
+
+    /** {"state":"ready|waiting","voice":{"enabled":bool,"status":"off|listening|...","detail":"..."}}. */
+    private String statusBody() {
+        try {
+            JSONObject v = new JSONObject()
+                    .put("enabled", voice.isEnabled())
+                    .put("status", voice.status().name().toLowerCase(Locale.ROOT))
+                    .put("detail", voice.detail());
+            return new JSONObject()
+                    .put("state", hub.isStreamActive() ? "ready" : "waiting")
+                    .put("voice", v)
+                    .toString();
+        } catch (JSONException e) {
+            return "{}";
+        }
+    }
+
+    /** {"enabled":true|false}. Works with or without a stream; the switch is saved. */
+    private ApiResponse voiceSwitch(Map<String, String> headers, String body) {
+        if (authenticate(headers) == null) return json(401, error("unauthorized"));
+        JSONObject obj = parse(body);
+        Object on = obj == null ? null : obj.opt("enabled");
+        if (!(on instanceof Boolean)) return json(400, error("bad request"));
+        voice.setEnabled((Boolean) on);
+        try {
+            return json(200, new JSONObject().put("ok", true).put("enabled", voice.isEnabled()).toString());
+        } catch (JSONException e) {
+            return json(200, okBody());
+        }
     }
 
     private ApiResponse pair(String code, Map<String, String> headers) {

@@ -11,6 +11,7 @@ import android.os.Handler;
 import android.os.Looper;
 
 import com.limelight.LimeLog;
+import com.limelight.voicetyping.VoiceTypingState;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -51,7 +52,7 @@ public final class PhoneKeyboardService {
         this.store = new PairedPhoneStore(prefs, clock);
         this.codes = new PairingCodes(clock);
         this.api = new PhoneKeyboardApi(store, codes, PhoneKeyboardHub.get(), loadPage(appContext),
-                this::dispatchPaired);
+                this::dispatchPaired, VoiceTypingState.get(appContext));
     }
 
     private static String loadPage(Context c) {

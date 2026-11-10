@@ -1,11 +1,14 @@
 package com.limelight.phonekeyboard;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import android.content.SharedPreferences;
 
 import androidx.test.core.app.ApplicationProvider;
+
+import com.limelight.voicetyping.VoiceTypingState;
 
 import org.json.JSONObject;
 import org.junit.Before;
@@ -29,6 +32,7 @@ public class PhoneKeyboardApiTest {
     private RecordingSink sink;
     private PhoneKeyboardApi api;
     private PairedPhone phone;
+    private VoiceTypingState voice;
     private final boolean[] paired = {false};
 
     @Before public void setUp() {
@@ -40,7 +44,11 @@ public class PhoneKeyboardApiTest {
         codes = new PairingCodes(clock);
         hub = new PhoneKeyboardHub(Runnable::run);
         sink = new RecordingSink();
-        api = new PhoneKeyboardApi(store, codes, hub, "<html>page</html>", () -> paired[0] = true);
+        SharedPreferences voicePrefs = ((android.content.Context) ApplicationProvider.getApplicationContext())
+                .getSharedPreferences("test_api_voice", 0);
+        voicePrefs.edit().clear().commit();
+        voice = new VoiceTypingState(voicePrefs);
+        api = new PhoneKeyboardApi(store, codes, hub, "<html>page</html>", () -> paired[0] = true, voice);
         phone = store.addPhone("test");
     }
 
@@ -97,12 +105,52 @@ public class PhoneKeyboardApiTest {
         assertEquals(404, api.handle("PUT", "/api/text", key(phone), json("a")).status);
         assertEquals(404, api.handle(null, null, null, null).status);
     }
-    @Test public void statusReflectsStream() {
-        assertEquals("{\"state\":\"waiting\"}", api.handle("GET", "/api/status", key(phone), "").body);
+    @Test public void statusReflectsStream() throws Exception {
+        JSONObject waiting = new JSONObject(api.handle("GET", "/api/status", key(phone), "").body);
+        assertEquals("waiting", waiting.getString("state"));
+        JSONObject v = waiting.getJSONObject("voice");
+        assertEquals(false, v.getBoolean("enabled"));
+        assertEquals("off", v.getString("status"));
+        assertEquals("", v.getString("detail"));
         hub.attach(sink);
+        voice.setEnabled(true);
+        voice.setStatus(VoiceTypingState.Status.SERVER_PROBLEM, "10.0.0.2:8000");
         ApiResponse r = api.handle("GET", "/api/status", key(phone), "");
-        assertEquals("{\"state\":\"ready\"}", r.body);
         assertEquals("application/json", r.mimeType);
+        JSONObject ready = new JSONObject(r.body);
+        assertEquals("ready", ready.getString("state"));
+        v = ready.getJSONObject("voice");
+        assertEquals(true, v.getBoolean("enabled"));
+        assertEquals("server_problem", v.getString("status"));
+        assertEquals("10.0.0.2:8000", v.getString("detail"));
+    }
+    @Test public void voiceToggleWorksWithoutStream() throws Exception {
+        ApiResponse r = api.handle("POST", "/api/voice", key(phone), "{\"enabled\":true}");
+        assertEquals(200, r.status);
+        assertEquals("application/json", r.mimeType);
+        JSONObject body = new JSONObject(r.body);
+        assertEquals(true, body.getBoolean("ok"));
+        assertEquals(true, body.getBoolean("enabled"));
+        assertTrue(voice.isEnabled());
+        r = api.handle("POST", "/api/voice", key(phone), "{\"enabled\":false}");
+        assertEquals(200, r.status);
+        assertEquals(false, new JSONObject(r.body).getBoolean("enabled"));
+        assertFalse(voice.isEnabled());
+        assertTrue(sink.events.isEmpty());
+    }
+    @Test public void voiceToggleNeedsKey() {
+        assertEquals(401, api.handle("POST", "/api/voice", noHeaders(), "{\"enabled\":true}").status);
+        assertEquals(401, api.handle("POST", "/api/voice", null, "{\"enabled\":true}").status);
+        assertEquals(401, api.handle("POST", "/api/voice",
+                Collections.singletonMap("x-pheme-key", "bad"), "{\"enabled\":true}").status);
+        assertFalse(voice.isEnabled());
+    }
+    @Test public void voiceToggleBadBodyIs400() {
+        for (String body : new String[]{"{}", "{\"enabled\":\"yes\"}", "{", "", null}) {
+            assertEquals(String.valueOf(body), 400, api.handle("POST", "/api/voice", key(phone), body).status);
+        }
+        assertFalse(voice.isEnabled());
+        assertEquals(404, api.handle("GET", "/api/voice", key(phone), "").status);
     }
     @Test public void missingOrBadKeyIs401AndTypesNothing() {
         hub.attach(sink);

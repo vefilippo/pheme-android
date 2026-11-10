@@ -63,6 +63,23 @@ button { font: inherit; color: var(--fg); touch-action: manipulation; }
 .tabs button { min-height: 44px; border: 0; border-radius: 9px; background: transparent;
   font-size: 16px; font-weight: 600; color: var(--muted); cursor: pointer; }
 .tabs button[aria-selected="true"] { background: var(--accent); color: var(--accent-fg); }
+.voice-row { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+.voice-text { display: flex; flex-direction: column; min-width: 0; }
+.voice-label { font-weight: 600; }
+#voice-status { font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
+#voice-status[data-tone="bad"] { color: var(--bad); }
+#voice {
+  position: relative; flex: none; width: 56px; height: 32px; border: 0; border-radius: 16px;
+  background: var(--line); cursor: pointer; padding: 0; transition: background .15s;
+}
+#voice::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%;
+  background: var(--card); box-shadow: 0 1px 2px rgba(0, 0, 0, .3); transition: transform .15s;
+}
+#voice[aria-checked="true"] { background: var(--accent); }
+#voice[aria-checked="true"]::after { transform: translateX(24px); }
+#voice:disabled { opacity: .55; cursor: default; }
 [hidden] { display: none !important; }
 .view { display: flex; flex-direction: column; gap: 14px; }
 .section-label { font-size: 13px; color: var(--muted); margin: 0 0 -6px; }
@@ -97,6 +114,15 @@ button { font: inherit; color: var(--fg); touch-action: manipulation; }
     <h1>Pheme keyboard</h1>
     <span id="status" data-state="unknown" role="status" aria-live="polite">Connecting&hellip;</span>
   </header>
+
+  <div class="voice-row">
+    <div class="voice-text">
+      <span class="voice-label" id="voice-label">Voice typing</span>
+      <span id="voice-status" aria-live="polite">&hellip;</span>
+    </div>
+    <button type="button" id="voice" role="switch" aria-checked="false" aria-labelledby="voice-label"
+            aria-describedby="voice-status" disabled></button>
+  </div>
 
   <div class="tabs" role="tablist" aria-label="Mode">
     <button type="button" role="tab" id="tab-kb" aria-selected="true" aria-controls="view-kb">Keyboard</button>
@@ -177,12 +203,36 @@ button { font: inherit; color: var(--fg); touch-action: manipulation; }
     unpaired: "This phone isn't paired anymore. Pair it again from Pheme on the TV."
   };
 
+  // Voice typing switch. Its state lives in Pheme: read from every status poll, changed via /api/voice.
+  var voiceBtn = $('voice'), voiceStatus = $('voice-status');
+  var voiceBusy = false, voiceGen = 0;  // voiceGen changes on every toggle, so older polls are ignored
+  var VOICE_TEXT = {
+    off: 'Off',
+    on: 'On',
+    waiting_for_stream: 'On, waiting for a stream',
+    listening: 'Listening: say “scrivi” or “write”',
+    message_open: 'Taking a message…',
+    server_problem: "Can't reach the Whisper server",
+    server_too_old: 'Whisper server too old for safety checks',
+    not_configured: 'Set the Whisper server in Pheme settings'
+  };
+  function renderVoice(enabled, status, detail) {
+    voiceBtn.setAttribute('aria-checked', enabled ? 'true' : 'false');
+    voiceBtn.disabled = unpaired;
+    var text = VOICE_TEXT[status] || (enabled ? VOICE_TEXT.on : VOICE_TEXT.off);
+    if (status === 'server_problem' && detail) text += ': ' + detail;
+    voiceStatus.textContent = text;
+    var bad = status === 'server_problem' || status === 'server_too_old' || status === 'not_configured';
+    voiceStatus.setAttribute('data-tone', bad ? 'bad' : '');
+  }
+
   function setStatus(state, text) { statusEl.setAttribute('data-state', state); statusEl.textContent = text; }
   function setMsg(text, bad) { msg.textContent = text || ''; msg.className = bad ? 'bad' : ''; }
 
   function showUnpaired() {
     unpaired = true;
     stopPolling();
+    voiceBtn.disabled = true;
     setStatus('error', 'Not paired');
     setMsg(TEXT.unpaired, true);
   }
@@ -233,11 +283,14 @@ button { font: inherit; color: var(--fg); touch-action: manipulation; }
   function poll() {
     if (unpaired || polling) return;
     polling = true;
+    var gen = voiceGen;
     api('GET', '/api/status').then(function (res) {
       polling = false;
       if (unpaired) return;
       if (res.status === 401) { showUnpaired(); return; }
       var state = res.status === 200 && res.body ? res.body.state : null;
+      var v = res.status === 200 && res.body ? res.body.voice : null;
+      if (v && !voiceBusy && gen === voiceGen) renderVoice(v.enabled === true, v.status, v.detail);
       if (state === 'ready') {
         setStatus('ready', TEXT.ready);
         if (msg.textContent === TEXT.unreachable || msg.textContent === TEXT.waiting) setMsg('');
@@ -257,6 +310,31 @@ button { font: inherit; color: var(--fg); touch-action: manipulation; }
   function stopPolling() { if (timer) { clearInterval(timer); timer = null; } }
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) stopPolling(); else startPolling();
+  });
+
+  voiceBtn.addEventListener('mousedown', function (e) { e.preventDefault(); });
+  voiceBtn.addEventListener('click', function () {
+    if (unpaired || voiceBusy || voiceBtn.disabled) return;
+    var was = voiceBtn.getAttribute('aria-checked') === 'true';
+    var wasText = voiceStatus.textContent, wasTone = voiceStatus.getAttribute('data-tone') || '';
+    function revert() {
+      voiceBtn.setAttribute('aria-checked', was ? 'true' : 'false');
+      voiceStatus.textContent = wasText; voiceStatus.setAttribute('data-tone', wasTone);
+    }
+    voiceBusy = true; voiceGen++;
+    renderVoice(!was, !was ? 'on' : 'off', '');
+    enqueue('/api/voice', { enabled: !was }).then(function (res) {
+      if (res.status === 401) { revert(); showUnpaired(); return; }
+      if (res.status === 200 && res.body && typeof res.body.enabled === 'boolean') {
+        renderVoice(res.body.enabled, res.body.enabled ? 'on' : 'off', '');
+        return;
+      }
+      revert();
+      setMsg('Pheme did not accept that (' + res.status + ').', true);
+    }).catch(function (err) { revert(); handleFailure(err); }).then(function () {
+      voiceBusy = false; voiceGen++;
+      poll();  // fetch the detailed status now rather than at the next tick
+    });
   });
 
   $('form').addEventListener('submit', function (ev) {
