@@ -36,8 +36,10 @@ public final class DictationMachine {
         final long endedAtMs;
         final int speechMs;
         final double rms;
-        /** Spoken while a send was counting down or being stopped: its send keyword is ignored. */
+        /** Spoken while a send was counting down or being stopped: its send is untrusted. */
         boolean ignoreSend;
+        /** An earlier utterance was dropped after this one was queued: its send is untrusted. */
+        boolean earlierDropped;
         boolean resolved;
         long arrivedAtMs;
         /** Null once resolved means the transcription failed or timed out. */
@@ -172,12 +174,16 @@ public final class DictationMachine {
 
     private void apply(long seq, Pending p, long nowMs) {
         TranscriptionResult r = p.result;
-        if (r == null || p.arrivedAtMs - p.endedAtMs > STALE_RESULT_MS
-                || HallucinationFilter.isHallucination(r.text)) {
-            unclear();
+        if (r == null || HallucinationFilter.isHallucination(r.text)) {
+            dropped();
             return;
         }
         Keywords.Command cmd = Keywords.classify(r.text);
+        // A stale send is answered with "repeat" (in applySend); anything else stale is dropped.
+        if (cmd != Keywords.Command.SEND && p.arrivedAtMs - p.endedAtMs > STALE_RESULT_MS) {
+            dropped();
+            return;
+        }
         boolean trusted = SafetyGates.isCommandShaped(p.speechMs, p.rms)
                 && SafetyGates.passesConfidence(r);
 
@@ -200,11 +206,11 @@ public final class DictationMachine {
                 return;
             case CANCEL:
                 if (trusted) discard(OverlayState.Mode.CANCELLED);
-                else unclear();
+                else dropped();
                 return;
             case UNDO:
                 if (!trusted) {
-                    unclear();
+                    dropped();
                     return;
                 }
                 phase = Phase.OPEN;
@@ -212,7 +218,7 @@ public final class DictationMachine {
                 return;
             default:
                 if (!SafetyGates.passesConfidence(r)) {
-                    unclear();
+                    dropped();
                     return;
                 }
                 String text = r.text.trim();
@@ -222,12 +228,13 @@ public final class DictationMachine {
     }
 
     private void applySend(long seq, Pending p, boolean trusted, long nowMs) {
-        if (phase == Phase.COUNTDOWN || p.ignoreSend) return;
+        if (phase == Phase.COUNTDOWN) return;
         if (phrases.isEmpty()) {
             notice(OverlayState.Mode.NOTHING_TO_SEND, language, "");
             return;
         }
-        if (!trusted) {
+        if (!trusted || p.ignoreSend || p.earlierDropped
+                || nowMs - p.endedAtMs > STALE_RESULT_MS) {
             notice(OverlayState.Mode.REPEAT_SEND, language, messageText());
             return;
         }
@@ -249,7 +256,14 @@ public final class DictationMachine {
         notice(why, lang, text);
     }
 
-    private void unclear() {
+    /**
+     * An utterance of the open message was lost (failed, timed out, stale, hallucinated or
+     * untrusted). Send keywords already queued behind it are no longer trusted: the message
+     * they would send is not what the user heard themselves say.
+     */
+    private void dropped() {
+        if (phase == Phase.IDLE) return;
+        for (Pending later : pending.values()) later.earlierDropped = true;
         if (phase == Phase.OPEN) notice(OverlayState.Mode.UNCLEAR, language, messageText());
     }
 

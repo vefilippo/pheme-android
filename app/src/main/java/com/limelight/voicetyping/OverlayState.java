@@ -14,7 +14,7 @@ public final class OverlayState {
     public final Mode mode;
     /** Message language, "it" or "en"; null when no message is open. */
     public final String language;
-    /** The message so far; "" when no message is open. */
+    /** The message so far; "" when no message is open. Never null. */
     public final String text;
     /** Seconds left in the send countdown; 0 outside COUNTDOWN. */
     public final int countdownSeconds;
@@ -22,7 +22,7 @@ public final class OverlayState {
     public OverlayState(Mode mode, String language, String text, int countdownSeconds) {
         this.mode = mode;
         this.language = language;
-        this.text = text;
+        this.text = text != null ? text : "";
         this.countdownSeconds = countdownSeconds;
     }
 

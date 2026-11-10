@@ -178,7 +178,10 @@ public class DictationMachineTest {
         machine.onSpeechStart(5700, true);
         assertEquals(Mode.OPEN, out.last().mode);
         long seq = machine.onUtteranceQueued(6300, SPEECH_MS, LOUD);
+        int from = out.states.size();
         machine.onResult(seq, 6800, confident("invia"));
+        assertTrue(out.shown(Mode.REPEAT_SEND, from));
+        assertFalse(out.shown(Mode.COUNTDOWN, from));
         assertEquals(Mode.OPEN, out.last().mode);
         machine.tick(10_000);
         assertTrue(out.sends.isEmpty());
@@ -201,8 +204,11 @@ public class DictationMachineTest {
         machine.onResult(more, 6600, confident("e poi"));
         assertEquals(Mode.TRANSCRIBING, out.last().mode);
         assertEquals("ciao a tutti e poi", out.last().text);
-        // The "invia" spoken during the countdown is ignored.
+        // The "invia" spoken during the countdown is not trusted.
+        int from = out.states.size();
         machine.onResult(send, 6700, confident("invia"));
+        assertTrue(out.shown(Mode.REPEAT_SEND, from));
+        assertFalse(out.shown(Mode.COUNTDOWN, from));
         assertEquals(Mode.OPEN, out.last().mode);
         machine.tick(20_000);
         assertTrue(out.sends.isEmpty());
@@ -216,7 +222,9 @@ public class DictationMachineTest {
         long more = machine.onUtteranceQueued(7500, 900, LOUD);
         machine.onResult(send, 7600, confident("invia"));
         assertEquals(Mode.TRANSCRIBING, out.last().mode);
+        int from = out.states.size();
         machine.onResult(more, 8000, confident("invia"));
+        assertTrue(out.shown(Mode.REPEAT_SEND, from));
         assertEquals(Mode.OPEN, out.last().mode);
         machine.tick(20_000);
         assertTrue(out.sends.isEmpty());
@@ -295,6 +303,22 @@ public class DictationMachineTest {
         assertTrue(out.sends.isEmpty());
     }
 
+    @Test public void speechStartKeepsMessageOpen() {
+        say("scrivi", 1000); // opened at 1500
+        machine.onSpeechStart(1500 + 20_000, false);
+        machine.tick(1500 + 30_000);
+        assertEquals(Mode.OPEN, out.last().mode);
+        machine.tick(1500 + 20_000 + 30_000);
+        assertEquals(Mode.IDLE, out.last().mode);
+        assertTrue(out.sends.isEmpty());
+    }
+
+    @Test public void overlayStateTextIsNeverNull() {
+        OverlayState s = new OverlayState(Mode.IDLE, null, null, 0);
+        assertEquals("", s.text);
+        assertTrue(s.sameAs(new OverlayState(Mode.IDLE, null, "", 0)));
+    }
+
     @Test public void staleResultIsDroppedWithQuestionMark() {
         openWith("ciao");
         machine.onSpeechStart(5000, true);
@@ -304,6 +328,67 @@ public class DictationMachineTest {
         assertTrue(out.shown(Mode.UNCLEAR, from));
         assertEquals(Mode.OPEN, out.last().mode);
         assertEquals("ciao", out.last().text);
+    }
+
+    @Test public void failedEarlierPhraseMakesBufferedSendRepeat() {
+        openWith("buongiorno");
+        machine.onSpeechStart(5400, true);
+        long seq1 = machine.onUtteranceQueued(6000, SPEECH_MS, LOUD);
+        machine.onSpeechStart(6400, true);
+        long seq2 = machine.onUtteranceQueued(7000, SPEECH_MS, LOUD);
+        int from = out.states.size();
+        machine.onFailure(seq1, 7200);
+        machine.onResult(seq2, 7500, confident("invia"));
+        assertTrue(out.shown(Mode.REPEAT_SEND, from));
+        assertFalse(out.shown(Mode.COUNTDOWN, from));
+        assertEquals(Mode.OPEN, out.last().mode);
+        assertEquals("buongiorno", out.last().text);
+        machine.tick(20_000);
+        assertTrue(out.sends.isEmpty());
+    }
+
+    @Test public void bufferedSendBehindHallucinationIsRepeated() {
+        openWith("buongiorno");
+        machine.onSpeechStart(5400, true);
+        long seq1 = machine.onUtteranceQueued(6000, SPEECH_MS, LOUD);
+        machine.onSpeechStart(6400, true);
+        long seq2 = machine.onUtteranceQueued(7000, SPEECH_MS, LOUD);
+        int from = out.states.size();
+        machine.onResult(seq2, 7500, confident("invia"));
+        machine.onResult(seq1, 7600, confident("Grazie."));
+        assertTrue(out.shown(Mode.REPEAT_SEND, from));
+        assertFalse(out.shown(Mode.COUNTDOWN, from));
+        machine.tick(20_000);
+        assertTrue(out.sends.isEmpty());
+    }
+
+    @Test public void lostEarlierResultTimeoutMakesBufferedSendRepeat() {
+        openWith("buongiorno");
+        machine.onSpeechStart(5400, true);
+        machine.onUtteranceQueued(6000, SPEECH_MS, LOUD); // "ciao", never resolves
+        machine.onSpeechStart(6400, true);
+        long seq2 = machine.onUtteranceQueued(7000, SPEECH_MS, LOUD);
+        machine.onResult(seq2, 7500, confident("invia"));
+        int from = out.states.size();
+        machine.tick(6000 + 10_001);
+        assertTrue(out.shown(Mode.REPEAT_SEND, from));
+        assertFalse(out.shown(Mode.COUNTDOWN, from));
+        assertEquals(Mode.OPEN, out.last().mode);
+        machine.tick(30_000);
+        assertTrue(out.sends.isEmpty());
+    }
+
+    @Test public void lateAppliedSendIsRepeated() {
+        openWith("ciao");
+        machine.onSpeechStart(5400, true);
+        long seq = machine.onUtteranceQueued(6000, SPEECH_MS, LOUD);
+        int from = out.states.size();
+        machine.onResult(seq, 6000 + 10_001, confident("invia"));
+        assertTrue(out.shown(Mode.REPEAT_SEND, from));
+        assertFalse(out.shown(Mode.COUNTDOWN, from));
+        assertEquals(Mode.OPEN, out.last().mode);
+        machine.tick(30_000);
+        assertTrue(out.sends.isEmpty());
     }
 
     @Test public void staleSendIsNeverApplied() {
