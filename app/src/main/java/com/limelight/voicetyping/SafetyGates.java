@@ -14,12 +14,13 @@ public final class SafetyGates {
 
     /**
      * True when every confidence value the server returned is within its gate. Missing values
-     * (old server) are skipped, so a result without confidence passes.
+     * (old server) are skipped, so a result without confidence passes. A NaN value fails its
+     * gate: the comparisons are written so that anything not provably within range fails.
      */
     public static boolean passesConfidence(TranscriptionResult r) {
         if (!r.hasConfidence()) return true;
-        if (r.noSpeechProb != null && r.noSpeechProb > MAX_NO_SPEECH_PROB) return false;
-        if (r.avgLogprob != null && r.avgLogprob < MIN_AVG_LOGPROB) return false;
+        if (r.noSpeechProb != null && !(r.noSpeechProb <= MAX_NO_SPEECH_PROB)) return false;
+        if (r.avgLogprob != null && !(r.avgLogprob >= MIN_AVG_LOGPROB)) return false;
         return r.compressionRatio == null || r.compressionRatio <= MAX_COMPRESSION_RATIO;
     }
 

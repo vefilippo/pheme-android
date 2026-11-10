@@ -31,6 +31,14 @@ public class SafetyGatesTest {
         assertTrue(SafetyGates.passesConfidence(old));
     }
 
+    @Test public void nanFailsGates() {
+        assertFalse(SafetyGates.passesConfidence(result(Float.NaN, -0.2f, 1.0f)));
+        assertFalse(SafetyGates.passesConfidence(result(0.1f, Float.NaN, 1.0f)));
+        assertFalse(SafetyGates.passesConfidence(result(0.1f, -0.2f, Float.NaN)));
+        assertFalse(SafetyGates.passesConfidence(result(Float.NaN, null, null)));
+        assertFalse(SafetyGates.isCommandShaped(800, Double.NaN));
+    }
+
     @Test public void commandShapeNeedsLengthAndLoudness() {
         assertFalse(SafetyGates.isCommandShaped(249, 1000));
         assertTrue(SafetyGates.isCommandShaped(250, 1000));
