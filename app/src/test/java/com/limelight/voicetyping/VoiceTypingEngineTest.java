@@ -455,6 +455,10 @@ public class VoiceTypingEngineTest {
             return found;
         }
 
+        @Override public String searchNote() {
+            return "Searching on pc";
+        }
+
         @Override public TranscriptionResult transcribe(short[] pcm16k, String lang, String prompt)
                 throws IOException {
             try {

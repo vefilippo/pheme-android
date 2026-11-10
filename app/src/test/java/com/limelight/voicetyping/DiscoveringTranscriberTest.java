@@ -18,6 +18,12 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
 import java.io.IOException;
+import java.io.InterruptedIOException;
+import java.net.ConnectException;
+import java.net.NoRouteToHostException;
+import java.net.SocketTimeoutException;
+import java.net.UnknownHostException;
+import java.util.concurrent.TimeUnit;
 
 import okhttp3.OkHttpClient;
 import okhttp3.mockwebserver.MockResponse;
@@ -73,7 +79,10 @@ public class DiscoveringTranscriberTest {
         transcriber.transcribe(new short[1600], "it", WhisperClient.PROMPT_IT);
     }
 
-    /** No override: a connection failure forgets the server and the next utterance finds it again. */
+    /**
+     * No override: a connection failure forgets the server; the engine then finds it again
+     * (findServer) and the next utterance goes to the new port.
+     */
     @Test public void connectionFailureForgetsTheServerAndTheNextUtteranceRediscovers() throws Exception {
         answer(first, 200, HEALTH);
         transcriber.findServer();
@@ -89,6 +98,7 @@ public class DiscoveringTranscriberTest {
 
         answer(second, 200, HEALTH);
         answer(second, 200, RESULT);
+        transcriber.findServer();
         transcribe();
         assertTrue(transcriber.hasServer());
         assertEquals("/health", second.takeRequest().getPath());
@@ -125,5 +135,51 @@ public class DiscoveringTranscriberTest {
         transcribe();
         assertEquals(3, first.getRequestCount()); // health, failed, retried: no new discovery
         assertEquals(0, second.getRequestCount());
+    }
+
+    @Test public void noRequestBeforeTheServerIsFound() throws Exception {
+        try {
+            transcribe();
+            fail("expected IOException");
+        } catch (IOException e) {
+            assertEquals("Whisper server not found on pc", e.getMessage());
+        }
+        assertEquals(0, first.getRequestCount());
+        assertEquals(0, second.getRequestCount());
+    }
+
+    /** A server that accepted the connection but is slow keeps its port: no forget, no re-scan. */
+    @Test public void timeoutOnAnAcceptedConnectionKeepsTheServer() throws Exception {
+        String key = WhisperDiscovery.KEY_PORT_PREFIX + "pc";
+        OkHttpClient slowReads = new OkHttpClient.Builder()
+                .readTimeout(300, TimeUnit.MILLISECONDS).build();
+        WhisperDiscovery discovery = new WhisperDiscovery(slowReads, prefs, 2,
+                (host, port) -> port == WhisperDiscovery.FIRST_PORT ? firstBase : secondBase);
+        transcriber = new DiscoveringTranscriber(slowReads, discovery, "pc", "");
+        answer(first, 200, HEALTH);
+        transcriber.findServer();
+        first.enqueue(new MockResponse().setBody(RESULT).setHeadersDelay(2, TimeUnit.SECONDS));
+        try {
+            transcribe();
+            fail("expected IOException");
+        } catch (IOException e) {
+            assertFalse(DiscoveringTranscriber.isConnectFailure((IOException) e.getCause()));
+        }
+        assertTrue(transcriber.hasServer());
+        assertEquals(WhisperDiscovery.FIRST_PORT, prefs.getInt(key, -1));
+    }
+
+    @Test public void onlyConnectFailuresCount() {
+        assertTrue(DiscoveringTranscriber.isConnectFailure(new ConnectException("refused")));
+        assertTrue(DiscoveringTranscriber.isConnectFailure(new UnknownHostException("pc")));
+        assertTrue(DiscoveringTranscriber.isConnectFailure(new NoRouteToHostException("pc")));
+        assertTrue(DiscoveringTranscriber.isConnectFailure(new SocketTimeoutException("connect timed out")));
+        assertTrue(DiscoveringTranscriber.isConnectFailure(
+                new SocketTimeoutException("failed to connect to /192.168.1.5 (port 8767) after 10000ms")));
+        assertFalse(DiscoveringTranscriber.isConnectFailure(new SocketTimeoutException("timeout")));
+        assertFalse(DiscoveringTranscriber.isConnectFailure(new SocketTimeoutException("Read timed out")));
+        assertFalse(DiscoveringTranscriber.isConnectFailure(new InterruptedIOException("timeout")));
+        assertFalse(DiscoveringTranscriber.isConnectFailure(new IOException("unexpected end of stream")));
+        assertFalse(DiscoveringTranscriber.isConnectFailure(new WhisperClient.BadResponseException("HTTP 503")));
     }
 }

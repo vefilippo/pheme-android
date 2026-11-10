@@ -47,6 +47,9 @@ public final class VoiceTypingEngine {
 
         /** False until the server is found, and again after a connection failure. */
         boolean hasServer();
+
+        /** Status detail while a search runs (no server problem shown), e.g. "Searching…". */
+        String searchNote();
     }
 
     /** Told when the server becomes unreachable and when it answers again. */
@@ -95,10 +98,13 @@ public final class VoiceTypingEngine {
 
     /** Sequence id of an outcome that only reports finding the server, not an utterance. */
     private static final long FIND_SERVER = -1;
+    /** Sequence id of an outcome that reports a search starting; its error is the search note. */
+    private static final long SEARCHING = -2;
 
     /**
      * A finished job: a result, or a failure with the server error (null when not sent). With
-     * seq {@link #FIND_SERVER}: the server was found (no error) or not (error).
+     * seq {@link #FIND_SERVER}: the server was found (no error) or not (error). With seq
+     * {@link #SEARCHING}: a search started (error holds the note to show).
      */
     private static final class Outcome {
         final long seq;
@@ -170,6 +176,8 @@ public final class VoiceTypingEngine {
         boolean messageOpen;
         /** Last server error; null after a successful transcription. */
         String serverProblem;
+        /** Shown as the detail while a server search runs and no problem is shown; else null. */
+        String serverNote;
         boolean serverTooOld;
         /** What the problem display was last told; guarded by {@link #lock}. */
         boolean problemShown;
@@ -398,13 +406,14 @@ public final class VoiceTypingEngine {
             try {
                 Job j;
                 if (s.findServer) {
-                    long wait = s.retryAtMs - clock.nowMs();
-                    if (wait <= 0) {
+                    // retryAtMs is Long.MIN_VALUE when not backing off: don't subtract from it.
+                    long now = clock.nowMs();
+                    if (s.retryAtMs == Long.MIN_VALUE || now >= s.retryAtMs) {
                         findServer(s);
                         continue;
                     }
                     // Utterances meanwhile fail without a request (still in the backoff).
-                    j = s.jobs.poll(wait, TimeUnit.MILLISECONDS);
+                    j = s.jobs.poll(s.retryAtMs - now, TimeUnit.MILLISECONDS);
                     if (j == null) continue;
                 } else {
                     j = s.jobs.take();
@@ -421,6 +430,7 @@ public final class VoiceTypingEngine {
      * failed transcription and is shown as the server problem; success clears the problem.
      */
     private void findServer(Session s) {
+        s.outcomes.add(new Outcome(SEARCHING, null, finder.searchNote(), -1));
         try {
             finder.findServer();
             s.findServer = false;
@@ -479,7 +489,13 @@ public final class VoiceTypingEngine {
         boolean any = false;
         for (Outcome o; (o = s.outcomes.poll()) != null; ) {
             any = true;
+            if (o.seq == SEARCHING) {
+                s.serverNote = o.error;
+                publishStatus(s);
+                continue;
+            }
             if (o.seq == FIND_SERVER) {
+                s.serverNote = null;
                 s.serverProblem = o.error;
                 publishStatus(s);
                 continue;
@@ -512,12 +528,15 @@ public final class VoiceTypingEngine {
         if (s.serverProblem != null) {
             status = VoiceTypingState.Status.SERVER_PROBLEM;
             detail = s.serverProblem;
-        } else if (s.messageOpen) {
-            status = VoiceTypingState.Status.MESSAGE_OPEN;
-        } else if (s.serverTooOld) {
-            status = VoiceTypingState.Status.SERVER_TOO_OLD;
         } else {
-            status = VoiceTypingState.Status.LISTENING;
+            if (s.messageOpen) {
+                status = VoiceTypingState.Status.MESSAGE_OPEN;
+            } else if (s.serverTooOld) {
+                status = VoiceTypingState.Status.SERVER_TOO_OLD;
+            } else {
+                status = VoiceTypingState.Status.LISTENING;
+            }
+            detail = s.serverNote;
         }
         boolean problem = s.serverProblem != null;
         synchronized (lock) {
@@ -547,7 +566,7 @@ public final class VoiceTypingEngine {
         boolean work = true;
         while (work) {
             work = false;
-            if (s.findServer && clock.nowMs() >= s.retryAtMs) {
+            if (s.findServer && (s.retryAtMs == Long.MIN_VALUE || clock.nowMs() >= s.retryAtMs)) {
                 findServer(s);
                 work = true;
             }

@@ -1,13 +1,21 @@
 package com.limelight.voicetyping;
 
 import java.io.IOException;
+import java.net.ConnectException;
+import java.net.NoRouteToHostException;
+import java.net.PortUnreachableException;
+import java.net.SocketTimeoutException;
+import java.net.UnknownHostException;
+import java.util.Locale;
 
 import okhttp3.OkHttpClient;
 
 /**
- * Transcribes with the Whisper server found on the streamed PC by {@link WhisperDiscovery}. A
- * connection failure drops the server (and its cached port), so the engine finds it again; an
- * answer with an HTTP error keeps it. Used from the engine's transcription thread only.
+ * Transcribes with the Whisper server found on the streamed PC by {@link WhisperDiscovery}. The
+ * engine finds the server ({@link #findServer()}) before the first request and again whenever
+ * {@link #hasServer()} turns false. Only a failure to connect drops the server (and its cached
+ * port); an HTTP error or a timeout on an accepted connection keeps it. Used from the engine's
+ * transcription thread only.
  */
 public final class DiscoveringTranscriber implements VoiceTypingEngine.Transcriber,
         VoiceTypingEngine.ServerFinder {
@@ -41,21 +49,46 @@ public final class DiscoveringTranscriber implements VoiceTypingEngine.Transcrib
     }
 
     @Override
+    public String searchNote() {
+        return "Searching for the Whisper server on " + host + "…";
+    }
+
+    /**
+     * The engine only sends after {@link #findServer()} succeeded, so there is no lazy search
+     * here: finding belongs to the engine, which backs off and reports it.
+     */
+    @Override
     public TranscriptionResult transcribe(short[] pcm16k, String lang, String prompt)
             throws IOException {
-        if (client == null) findServer();
         WhisperClient c = client;
         String url = baseUrl;
+        if (c == null) throw new IOException("Whisper server not found on " + host);
         try {
             return c.transcribe(pcm16k, lang, prompt);
-        } catch (WhisperClient.BadResponseException e) {
-            throw new IOException(url + " (" + e.getMessage() + ")", e);
         } catch (IOException e) {
-            client = null;
-            // Interrupted means the run stopped: the server may well be fine, keep its port.
-            if (!Thread.currentThread().isInterrupted()) discovery.forget(host);
+            if (isConnectFailure(e)) {
+                client = null;
+                discovery.forget(host);
+            }
             String reason = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
             throw new IOException(url + " (" + reason + ")", e);
         }
+    }
+
+    /**
+     * True when the request never reached a server: refused, unreachable, unknown host, or a
+     * connect timeout (OkHttp reports that as a SocketTimeoutException mentioning "connect").
+     * A read or call timeout means the server accepted the connection: false.
+     */
+    static boolean isConnectFailure(IOException e) {
+        if (e instanceof ConnectException || e instanceof NoRouteToHostException
+                || e instanceof PortUnreachableException || e instanceof UnknownHostException) {
+            return true;
+        }
+        if (e instanceof SocketTimeoutException) {
+            String m = e.getMessage();
+            return m != null && m.toLowerCase(Locale.ROOT).contains("connect");
+        }
+        return false;
     }
 }

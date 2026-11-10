@@ -26,7 +26,10 @@ import okhttp3.Response;
 public final class WhisperDiscovery {
     public static final int FIRST_PORT = 8765;
     public static final int PORT_COUNT = 20;
+    /** Read timeout of one probe. */
     public static final int PROBE_TIMEOUT_MS = 400;
+    /** Connect timeout of one probe: the PC is on the LAN, so a live port answers well within it. */
+    public static final int PROBE_CONNECT_TIMEOUT_MS = 250;
 
     static final String KEY_PORT_PREFIX = "whisper_port_";
     private static final String KEY_LAST_HOST = "last_stream_host";
@@ -50,9 +53,9 @@ public final class WhisperDiscovery {
 
     WhisperDiscovery(OkHttpClient http, SharedPreferences prefs, int portCount, PortUrl portUrl) {
         this.probeHttp = http.newBuilder()
-                .connectTimeout(PROBE_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+                .connectTimeout(PROBE_CONNECT_TIMEOUT_MS, TimeUnit.MILLISECONDS)
                 .readTimeout(PROBE_TIMEOUT_MS, TimeUnit.MILLISECONDS)
-                .callTimeout(2L * PROBE_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+                .callTimeout(PROBE_CONNECT_TIMEOUT_MS + PROBE_TIMEOUT_MS, TimeUnit.MILLISECONDS)
                 .build();
         this.prefs = prefs;
         this.portCount = portCount;

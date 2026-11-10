@@ -47,7 +47,6 @@ import android.widget.Toast;
 
 import com.google.gson.Gson;
 import com.limelight.DebugInfoActivity;
-import com.limelight.Game;
 import com.limelight.BuildConfig;
 import com.limelight.GameMenu;
 import com.limelight.LimeLog;
@@ -63,6 +62,7 @@ import com.limelight.utils.PerformanceDataTracker;
 import com.limelight.utils.UiHelper;
 import com.limelight.voicetyping.TranscriptionResult;
 import com.limelight.voicetyping.VoiceTypingConfig;
+import com.limelight.voicetyping.VoiceTypingHttp;
 import com.limelight.voicetyping.WhisperClient;
 import com.limelight.voicetyping.WhisperDiscovery;
 import org.json.JSONObject;
@@ -1296,7 +1296,7 @@ public class StreamSettings extends AppCompatActivity {
             }
             Toast.makeText(app, R.string.voice_typing_test_running, Toast.LENGTH_SHORT).show();
             Handler main = new Handler(Looper.getMainLooper());
-            OkHttpClient http = Game.VOICE_TYPING_HTTP;
+            OkHttpClient http = VoiceTypingHttp.CLIENT;
             new Thread(() -> {
                 String message;
                 try {

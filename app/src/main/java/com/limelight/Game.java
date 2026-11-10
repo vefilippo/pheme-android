@@ -15,6 +15,7 @@ import com.limelight.voicetyping.DiscoveringTranscriber;
 import com.limelight.voicetyping.SpeechDetectors;
 import com.limelight.voicetyping.VoiceTypingConfig;
 import com.limelight.voicetyping.VoiceTypingEngine;
+import com.limelight.voicetyping.VoiceTypingHttp;
 import com.limelight.voicetyping.VoiceTypingOverlay;
 import com.limelight.voicetyping.VoiceTypingState;
 import com.limelight.voicetyping.WhisperClient;
@@ -152,7 +153,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 
-import okhttp3.OkHttpClient;
 
 import android.view.SurfaceView;
 import android.view.ViewGroup;
@@ -260,8 +260,6 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     /** Single thread so microphone start/stop/restart stay strictly ordered off the main thread. */
     private final ExecutorService microphoneExecutor =
             Executors.newSingleThreadExecutor(r -> new Thread(r, "MicControl"));
-    /** One HTTP client (connection pool, dispatcher) for voice typing: engines and the settings test. */
-    public static final OkHttpClient VOICE_TYPING_HTTP = new OkHttpClient();
     /** Process-wide voice typing switch; set in onCreate. */
     private VoiceTypingState voiceTypingState;
     private VoiceTypingOverlay voiceTypingOverlay;
@@ -3778,7 +3776,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         }
         final VoiceTypingEngine.Transcriber transcriber;
         if (config.hasOverride()) {
-            final WhisperClient client = new WhisperClient(VOICE_TYPING_HTTP, config.serverUrl, config.token);
+            final WhisperClient client = new WhisperClient(VoiceTypingHttp.CLIENT, config.serverUrl, config.token);
             final String server = config.serverUrl;
             transcriber = (pcm16k, lang, prompt) -> {
                 try {
@@ -3792,8 +3790,8 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         }
         else {
             // Found by the engine's transcription thread, never here or on the main thread.
-            transcriber = new DiscoveringTranscriber(VOICE_TYPING_HTTP,
-                    new WhisperDiscovery(VOICE_TYPING_HTTP, WhisperDiscovery.prefs(this)), host, config.token);
+            transcriber = new DiscoveringTranscriber(VoiceTypingHttp.CLIENT,
+                    new WhisperDiscovery(VoiceTypingHttp.CLIENT, WhisperDiscovery.prefs(this)), host, config.token);
         }
         voiceTypingEngine = new VoiceTypingEngine(SpeechDetectors.create(this), transcriber,
                 PhoneKeyboardHub.get()::type, voiceTypingState, voiceTypingOverlay,
