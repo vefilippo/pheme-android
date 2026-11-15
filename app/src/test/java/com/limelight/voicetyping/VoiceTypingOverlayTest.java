@@ -157,6 +157,54 @@ public class VoiceTypingOverlayTest {
         assertEquals("⚠ X", text());
     }
 
+    @Test public void hideWhenIdleHidesOnlyTheIdleBadge() {
+        overlay.setHideWhenIdle(true);
+        overlay.setShown(true);
+        show(OverlayState.Mode.IDLE, null, "", 0);
+        assertEquals(View.GONE, view.getVisibility());
+        show(OverlayState.Mode.OPEN, "it", "ciao", 0);
+        assertEquals(View.VISIBLE, view.getVisibility());
+        show(OverlayState.Mode.COUNTDOWN, "it", "ciao", 2);
+        assertEquals(View.VISIBLE, view.getVisibility());
+        overlay.showOverlay(new OverlayState(OverlayState.Mode.SENT, "it", "ciao", 0));
+        overlay.showOverlay(new OverlayState(OverlayState.Mode.IDLE, null, "", 0));
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(View.VISIBLE, view.getVisibility()); // the notice still shows
+        advance(1600);
+        assertEquals(View.GONE, view.getVisibility());
+    }
+
+    @Test public void hideWhenIdleStillShowsAProblem() {
+        overlay.setHideWhenIdle(true);
+        overlay.setShown(true);
+        show(OverlayState.Mode.IDLE, null, "", 0);
+        overlay.setProblem("⚠ X");
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(View.VISIBLE, view.getVisibility());
+        overlay.setProblem(null);
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(View.GONE, view.getVisibility());
+    }
+
+    @Test public void hideWhenIdleNeverShowsWhileSwitchedOff() {
+        overlay.setHideWhenIdle(true);
+        overlay.setShown(false);
+        show(OverlayState.Mode.OPEN, "it", "ciao", 0);
+        assertEquals(View.GONE, view.getVisibility());
+    }
+
+    @Test public void cornerMovesTheBadge() {
+        android.widget.FrameLayout parent = new android.widget.FrameLayout(view.getContext());
+        parent.addView(view, new android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
+                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT));
+        overlay.setCorner(BadgeCorner.BOTTOM_LEFT);
+        shadowOf(Looper.getMainLooper()).idle();
+        android.widget.FrameLayout.LayoutParams lp =
+                (android.widget.FrameLayout.LayoutParams) view.getLayoutParams();
+        assertEquals(android.view.Gravity.BOTTOM | android.view.Gravity.START, lp.gravity);
+    }
+
     @Test public void setShownTogglesVisibility() {
         overlay.setShown(true);
         shadowOf(Looper.getMainLooper()).idle();

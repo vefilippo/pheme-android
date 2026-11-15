@@ -308,6 +308,14 @@
     <string name="summary_voice_typing_server_token">Facoltativo. Solo se il server lo richiede.</string>
     <string name="title_voice_typing_enter_first">Premi Invio prima di scrivere</string>
     <string name="summary_voice_typing_enter_first">La scrittura vocale preme Invio per aprire prima la chat del gioco</string>
+    <string name="title_voice_typing_badge_corner">Posizione del badge microfono</string>
+    <string name="voice_typing_badge_top_right">In alto a destra</string>
+    <string name="voice_typing_badge_bottom_right">In basso a destra</string>
+    <string name="voice_typing_badge_bottom_left">In basso a sinistra</string>
+    <string name="voice_typing_badge_top_left">In alto a sinistra</string>
+    <string name="title_voice_typing_badge_hide_idle">Badge microfono solo mentre parli</string>
+    <string name="summary_voice_typing_badge_hide_idle">Nasconde il badge 🎙 mentre la scrittura vocale aspetta. Le tue parole, il conto alla rovescia, gli avvisi e i problemi restano visibili.</string>
+    <string name="game_menu_move_voice_badge">Sposta badge microfono (ora %1$s)</string>
     <string name="title_voice_typing_test">Prova il server Whisper</string>
     <string name="summary_voice_typing_test">Verifica che il server risponda e mostra il modello</string>
     <string name="voice_typing_test_running">Prova del server Whisper in corso…</string>
@@ -334,4 +342,4 @@
     <string name="phone_keyboard_none">Nessun telefono associato.</string>
     <string name="phone_keyboard_last_used">ultimo utilizzo %1$s</string>
     <string name="phone_keyboard_never_used">mai utilizzato</string>
-</resources>
+</resources>

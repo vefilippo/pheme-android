@@ -200,4 +200,18 @@
         <item>right</item>
     </string-array>
 
+    <!-- Keep in sync with BadgeCorner (clockwise order). -->
+    <string-array name="voice_typing_badge_corner_names">
+        <item>@string/voice_typing_badge_top_right</item>
+        <item>@string/voice_typing_badge_bottom_right</item>
+        <item>@string/voice_typing_badge_bottom_left</item>
+        <item>@string/voice_typing_badge_top_left</item>
+    </string-array>
+    <string-array name="voice_typing_badge_corner_values" translatable="false">
+        <item>top_right</item>
+        <item>bottom_right</item>
+        <item>bottom_left</item>
+        <item>top_left</item>
+    </string-array>
+
 </resources>

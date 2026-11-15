@@ -6,6 +6,8 @@ import android.content.res.Resources;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.TextView;
 
 import com.limelight.R;
@@ -21,10 +23,15 @@ import java.util.Locale;
  */
 public final class VoiceTypingOverlay implements DictationMachine.Output {
     static final long NOTICE_MS = 1500;
+    /** Must match the CheckBoxPreference in preferences.xml. */
+    public static final String HIDE_IDLE_PREF_KEY = "voice_typing_badge_hide_idle";
     /** Message characters shown; longer text shows its end (about three lines of the overlay). */
     static final int MAX_TEXT_CHARS = 100;
     private static final String MIC = "🎙";
     private static final String ELLIPSIS = "…";
+    private static final int SIDE_MARGIN_DP = 10;
+    private static final int TOP_MARGIN_DP = 56;
+    private static final int BOTTOM_MARGIN_DP = 24;
 
     private final TextView view;
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -42,6 +49,11 @@ public final class VoiceTypingOverlay implements DictationMachine.Output {
     private OverlayState lasting = new OverlayState(OverlayState.Mode.IDLE, null, "", 0);
     /** Replaces the idle badge while set. */
     private String problem;
+    /** Voice typing is on during a stream (setShown). */
+    private boolean shown;
+    private boolean hideWhenIdle;
+    /** The text on screen is the plain idle badge (no message, notice or problem). */
+    private boolean idleBadgeShowing;
 
     public VoiceTypingOverlay(TextView view) {
         this.view = view;
@@ -52,7 +64,7 @@ public final class VoiceTypingOverlay implements DictationMachine.Output {
         view.setFocusable(false);
         view.setFocusableInTouchMode(false);
         view.setClickable(false);
-        view.setText(appRes.getString(R.string.voice_typing_overlay_idle));
+        display(appRes.getString(R.string.voice_typing_overlay_idle), true);
     }
 
     @Override
@@ -73,19 +85,68 @@ public final class VoiceTypingOverlay implements DictationMachine.Output {
         main.post(() -> {
             problem = text;
             if (!noticeShowing && lasting.mode == OverlayState.Mode.IDLE) {
-                view.setText(lastingText(lasting));
+                showLasting(lasting);
             }
         });
     }
 
     /** Shows or hides (GONE) the overlay, e.g. while voice typing is switched off. */
     public void setShown(boolean shown) {
-        main.post(() -> view.setVisibility(shown ? View.VISIBLE : View.GONE));
+        main.post(() -> {
+            this.shown = shown;
+            updateVisibility();
+        });
+    }
+
+    /**
+     * true: the plain idle badge is hidden, so the overlay only appears while a message is open,
+     * for a countdown, a notice or a problem line.
+     */
+    public void setHideWhenIdle(boolean hide) {
+        main.post(() -> {
+            hideWhenIdle = hide;
+            updateVisibility();
+        });
+    }
+
+    /** Moves the overlay to a screen corner. Its parent must be a FrameLayout. */
+    public void setCorner(BadgeCorner corner) {
+        main.post(() -> {
+            ViewGroup.LayoutParams p = view.getLayoutParams();
+            if (!(p instanceof FrameLayout.LayoutParams)) return;
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) p;
+            float dp = view.getResources().getDisplayMetrics().density;
+            int side = Math.round(SIDE_MARGIN_DP * dp);
+            lp.gravity = corner.gravity();
+            lp.leftMargin = side;
+            lp.rightMargin = side;
+            lp.setMarginStart(side);
+            lp.setMarginEnd(side);
+            // Top corners stay below the notification line, bottom ones clear TV overscan.
+            lp.topMargin = corner.isTop() ? Math.round(TOP_MARGIN_DP * dp) : 0;
+            lp.bottomMargin = corner.isTop() ? 0 : Math.round(BOTTOM_MARGIN_DP * dp);
+            view.setLayoutParams(lp);
+        });
+    }
+
+    private void showLasting(OverlayState s) {
+        display(lastingText(s), s.mode == OverlayState.Mode.IDLE && problem == null);
+    }
+
+    private void display(String text, boolean idleBadge) {
+        view.setText(text);
+        idleBadgeShowing = idleBadge;
+        updateVisibility();
+    }
+
+    private void updateVisibility() {
+        boolean visible = shown && !(hideWhenIdle && idleBadgeShowing);
+        view.setVisibility(visible ? View.VISIBLE : View.GONE);
     }
 
     private void apply(OverlayState s) {
         if (isNotice(s.mode)) {
-            view.setText(noticeText(s));
+            display(noticeText(s), false);
             noticeShowing = true;
             followUpSeen = false;
             deferred = null;
@@ -109,13 +170,13 @@ public final class VoiceTypingOverlay implements DictationMachine.Output {
             deferred = null;
             main.removeCallbacks(endNotice);
         }
-        view.setText(lastingText(s));
+        showLasting(s);
     }
 
     private void endNotice() {
         noticeShowing = false;
         if (deferred != null) {
-            view.setText(lastingText(deferred));
+            showLasting(deferred);
             deferred = null;
         }
     }

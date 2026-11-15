@@ -11,6 +11,7 @@ import static com.limelight.utils.ServerHelper.getSecondaryDisplay;
 import com.limelight.binding.PlatformBinding;
 import com.limelight.phonekeyboard.ConnectionTypingSink;
 import com.limelight.phonekeyboard.PhoneKeyboardHub;
+import com.limelight.voicetyping.BadgeCorner;
 import com.limelight.voicetyping.DiscoveringTranscriber;
 import com.limelight.voicetyping.SpeechDetectors;
 import com.limelight.voicetyping.VoiceTypingConfig;
@@ -616,6 +617,10 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
         voiceTypingState = VoiceTypingState.get(this);
         voiceTypingOverlay = new VoiceTypingOverlay(findViewById(R.id.voiceTypingOverlay));
+        SharedPreferences voicePrefs = PreferenceManager.getDefaultSharedPreferences(this);
+        voiceTypingOverlay.setCorner(BadgeCorner.load(voicePrefs));
+        voiceTypingOverlay.setHideWhenIdle(
+                voicePrefs.getBoolean(VoiceTypingOverlay.HIDE_IDLE_PREF_KEY, false));
         voiceTypingState.addListener(voiceTypingListener);
 
         inputCaptureProvider = InputCaptureManager.getInputCaptureProvider(this, this);
@@ -4350,6 +4355,25 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
     public ArrayList<String> getServerCmds() {
         return serverCommands;
+    }
+
+    /** Voice typing is switched on, so its badge can be on screen. */
+    public boolean isVoiceTypingOn() {
+        return voiceTypingState != null && voiceTypingState.isEnabled();
+    }
+
+    /** The voice typing badge's corner, as saved. */
+    public BadgeCorner getVoiceBadgeCorner() {
+        return BadgeCorner.load(PreferenceManager.getDefaultSharedPreferences(this));
+    }
+
+    /** In-stream menu: moves the voice typing badge to the next corner and saves it. */
+    public void moveVoiceBadgeToNextCorner() {
+        BadgeCorner next = getVoiceBadgeCorner().next();
+        next.save(PreferenceManager.getDefaultSharedPreferences(this));
+        if (voiceTypingOverlay != null) {
+            voiceTypingOverlay.setCorner(next);
+        }
     }
 
     public boolean isZoomModeEnabled() {

@@ -782,6 +782,14 @@
     <string name="summary_voice_typing_server_token">Optional. Only if the server asks for one.</string>
     <string name="title_voice_typing_enter_first">Press Enter before typing</string>
     <string name="summary_voice_typing_enter_first">Voice typing presses Enter to open the game chat first</string>
+    <string name="title_voice_typing_badge_corner">Mic badge position</string>
+    <string name="voice_typing_badge_top_right">Top right</string>
+    <string name="voice_typing_badge_bottom_right">Bottom right</string>
+    <string name="voice_typing_badge_bottom_left">Bottom left</string>
+    <string name="voice_typing_badge_top_left">Top left</string>
+    <string name="title_voice_typing_badge_hide_idle">Mic badge only while speaking</string>
+    <string name="summary_voice_typing_badge_hide_idle">Hide the 🎙 badge while voice typing waits. Your words, the countdown, notices and problems still show.</string>
+    <string name="game_menu_move_voice_badge">Move mic badge (now %1$s)</string>
     <string name="title_voice_typing_test">Test Whisper server</string>
     <string name="summary_voice_typing_test">Check the server answers and show its model</string>
     <string name="voice_typing_test_running">Testing the Whisper server…</string>

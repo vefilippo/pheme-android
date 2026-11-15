@@ -25,6 +25,7 @@ import com.limelight.binding.input.KeyboardTranslator;
 import com.limelight.preferences.PreferenceConfiguration;
 import com.limelight.utils.KeyConfigHelper;
 import com.limelight.utils.KeyMapper;
+import com.limelight.voicetyping.BadgeCorner;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -78,6 +79,15 @@ public class GameMenu implements Game.GameMenuCallbacks {
 
     private String getString(int id) {
         return game.getResources().getString(id);
+    }
+
+    private String voiceBadgeCornerName(BadgeCorner corner) {
+        switch (corner) {
+            case BOTTOM_RIGHT: return getString(R.string.voice_typing_badge_bottom_right);
+            case BOTTOM_LEFT: return getString(R.string.voice_typing_badge_bottom_left);
+            case TOP_LEFT: return getString(R.string.voice_typing_badge_top_left);
+            default: return getString(R.string.voice_typing_badge_top_right);
+        }
     }
 
 
@@ -343,6 +353,13 @@ public class GameMenu implements Game.GameMenuCallbacks {
             options.add(new MenuOption(game.getResources().getString(R.string.usb_headset_volume,
                     UsbHeadsetVolumeKeys.percent(usbAudio.getGainLevel())), true,
                     () -> showHeadsetVolumeDialog(usbAudio)));
+        }
+
+        // Each pick moves the voice typing badge one corner on (clockwise)
+        if (game.isVoiceTypingOn()) {
+            options.add(new MenuOption(game.getResources().getString(R.string.game_menu_move_voice_badge,
+                    voiceBadgeCornerName(game.getVoiceBadgeCorner())), true,
+                    game::moveVoiceBadgeToNextCorner));
         }
 
         options.add(new MenuOption(getString(R.string.game_menu_advanced), true,

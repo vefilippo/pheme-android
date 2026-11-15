@@ -139,6 +139,14 @@ The idle indicator uses the app language.
   on.
 - Idle: a small 🎙 badge. Message open: the badge plus language plus the text so far, wrapped to
   a few lines, showing the end when the text is long.
+- **Position** (added 2026-11-12, user's request): any of the four corners. Set in Settings ("Mic
+  badge position") or during a stream from the in-stream menu: "Move mic badge (now …)" moves it
+  one corner on, clockwise, and saves the choice. The menu item shows only while voice typing is
+  on.
+- **Idle badge can be hidden** (added 2026-11-12, user's choice, off by default): "Mic badge only
+  while speaking" hides the plain idle badge. The words, the countdown, notices and problem lines
+  still show. With it on, the TV no longer shows that Pheme is listening while idle; the phone
+  page still does.
 - It must not steal focus or gamepad input from the stream.
 
 ### Settings (Pheme settings, under the existing phone keyboard / microphone area)

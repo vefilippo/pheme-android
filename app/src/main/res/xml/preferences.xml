@@ -272,6 +272,20 @@
             android:summary="@string/summary_voice_typing_enter_first"
             android:title="@string/title_voice_typing_enter_first"
             app:iconSpaceReserved="false" />
+        <ListPreference
+            android:defaultValue="top_right"
+            android:entries="@array/voice_typing_badge_corner_names"
+            android:entryValues="@array/voice_typing_badge_corner_values"
+            android:key="voice_typing_badge_corner"
+            android:title="@string/title_voice_typing_badge_corner"
+            app:iconSpaceReserved="false"
+            app:useSimpleSummaryProvider="true" />
+        <CheckBoxPreference
+            android:defaultValue="false"
+            android:key="voice_typing_badge_hide_idle"
+            android:summary="@string/summary_voice_typing_badge_hide_idle"
+            android:title="@string/title_voice_typing_badge_hide_idle"
+            app:iconSpaceReserved="false" />
         <Preference
             android:key="voice_typing_test"
             android:summary="@string/summary_voice_typing_test"
