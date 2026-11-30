@@ -73,6 +73,8 @@ public class MicrophoneCaptureManager {
     private static final int FRAME_SIZE = 960;
     private static final int DEFAULT_BITRATE = 24000;
     private static final int LEVEL_UPDATE_INTERVAL_MS = 50;
+    /** How often the capture loop logs its peak level (diagnostics for silent sources). */
+    private static final int LEVEL_LOG_INTERVAL_MS = 5000;
     private static final int SIGNAL_PEAK_THRESHOLD = 250;
     private static final double SIGNAL_RMS_THRESHOLD = 90.0;
     private static final double PREVIEW_RMS_FLOOR = 40.0;
@@ -358,6 +360,8 @@ public class MicrophoneCaptureManager {
         int pendingPeak = 0;
         double pendingRms = 0.0;
         long lastUpdateTime = SystemClock.elapsedRealtime();
+        long lastLevelLogTime = lastUpdateTime;
+        int logPeak = 0;
         boolean triedFallback = false;
 
         while (running) {
@@ -420,6 +424,16 @@ public class MicrophoneCaptureManager {
             }
 
             long now = SystemClock.elapsedRealtime();
+            if (signalStats.peak > logPeak) {
+                logPeak = signalStats.peak;
+            }
+            if (now - lastLevelLogTime >= LEVEL_LOG_INTERVAL_MS) {
+                // Shows in the log whether the source delivers sound or only silence
+                LimeLog.info("Microphone level: peak " + logPeak + " over the last "
+                        + (now - lastLevelLogTime) / 1000 + " s (" + current.getClass().getSimpleName() + ")");
+                logPeak = 0;
+                lastLevelLogTime = now;
+            }
             if (now - lastUpdateTime >= LEVEL_UPDATE_INTERVAL_MS) {
                 double instantaneousLevel = calculatePreviewLevel(pendingPeak, pendingRms);
                 double nextLevel = Math.max(instantaneousLevel, currentLevel * PREVIEW_DECAY_FACTOR);
