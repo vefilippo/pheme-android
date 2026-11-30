@@ -238,6 +238,12 @@
             app:iconSpaceReserved="false" />
         <CheckBoxPreference
             android:defaultValue="false"
+            android:key="usb_audio_sound_on_tv"
+            android:summary="@string/summary_usb_sound_on_tv"
+            android:title="@string/title_usb_sound_on_tv"
+            app:iconSpaceReserved="false" />
+        <CheckBoxPreference
+            android:defaultValue="false"
             android:key="checkbox_enable_microphone"
             android:summary="@string/summary_checkbox_enable_microphone"
             android:title="@string/title_checkbox_enable_microphone"

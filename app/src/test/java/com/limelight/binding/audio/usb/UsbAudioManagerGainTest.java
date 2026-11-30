@@ -45,6 +45,46 @@ public class UsbAudioManagerGainTest {
     }
 
     @Test
+    public void soundOnTvIsRememberedAndBumpsAvailability() {
+        UsbAudioManager m = new UsbAudioManager(context);
+        org.junit.Assert.assertFalse(m.isSoundOnTv());
+        int before = m.availabilityGeneration();
+
+        m.setSoundOnTv(true);
+        org.junit.Assert.assertTrue(m.isSoundOnTv());
+        org.junit.Assert.assertNotEquals(before, m.availabilityGeneration());
+        org.junit.Assert.assertFalse(m.isHeadsetReady());
+        org.junit.Assert.assertTrue(new UsbAudioManager(context).isSoundOnTv());
+
+        m.setSoundOnTv(false);
+        org.junit.Assert.assertFalse(new UsbAudioManager(context).isSoundOnTv());
+    }
+
+    @Test
+    public void settingsCheckboxMovesTheSound() {
+        UsbAudioManager m = new UsbAudioManager(context);
+        int before = m.availabilityGeneration();
+        android.content.SharedPreferences prefs =
+                androidx.preference.PreferenceManager.getDefaultSharedPreferences(context);
+
+        prefs.edit().putBoolean(UsbAudioManager.SOUND_ON_TV_PREF, true).commit();
+        org.junit.Assert.assertTrue(m.isSoundOnTv());
+        org.junit.Assert.assertNotEquals(before, m.availabilityGeneration());
+
+        prefs.edit().putBoolean(UsbAudioManager.SOUND_ON_TV_PREF, false).commit();
+        org.junit.Assert.assertFalse(m.isSoundOnTv());
+    }
+
+    @Test
+    public void wheelIsHeldOnlyOnTvDuringAStreamWithAReadyHeadset() {
+        org.junit.Assert.assertTrue(UsbAudioManager.shouldHoldForWheel(true, true, true, true));
+        org.junit.Assert.assertFalse(UsbAudioManager.shouldHoldForWheel(false, true, true, true));
+        org.junit.Assert.assertFalse(UsbAudioManager.shouldHoldForWheel(true, false, true, true));
+        org.junit.Assert.assertFalse(UsbAudioManager.shouldHoldForWheel(true, true, false, true));
+        org.junit.Assert.assertFalse(UsbAudioManager.shouldHoldForWheel(true, true, true, false));
+    }
+
+    @Test
     public void hardwareVolumeMakesSoftwareGainUnityAndReceivesLevels() {
         UsbAudioManager m = new UsbAudioManager(context);
         m.setGainLevel("046d:0adf", 4);

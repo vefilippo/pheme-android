@@ -347,9 +347,17 @@ public class GameMenu implements Game.GameMenuCallbacks {
                     game::rotateScreen));
         }
 
-        // Only while Artemis drives a USB headset: Android TV keeps its volume keys from the app
+        // Moves the game sound between the headset and the TV; the label shows where it is now
         final UsbAudioManager usbAudio = UsbAudioManager.getInstance(game);
-        if (usbAudio.isDrivingHeadset()) {
+        if (usbAudio.isHeadsetConnected()) {
+            options.add(new MenuOption(game.getResources().getString(R.string.game_menu_sound_output,
+                    getString(usbAudio.isSoundOnTv() ? R.string.usb_sound_tv : R.string.usb_sound_headset)),
+                    true, game::toggleSoundOutput));
+        }
+
+        // Only while Artemis drives a USB headset: Android TV keeps its volume keys from the app.
+        // With the sound on the TV the headset stays open (for the wheel) but has no volume to set.
+        if (usbAudio.isDrivingHeadset() && !usbAudio.isSoundOnTv()) {
             options.add(new MenuOption(game.getResources().getString(R.string.usb_headset_volume,
                     UsbHeadsetVolumeKeys.percent(usbAudio.getGainLevel())), true,
                     () -> showHeadsetVolumeDialog(usbAudio)));

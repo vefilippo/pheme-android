@@ -133,6 +133,9 @@ public class UsbAudioRenderer implements AudioRenderer {
 
     @Override
     public synchronized void playDecodedAudio(short[] audioData) {
+        if (output != null && !provider.isHeadsetReady()) {
+            switchToFallbackByChoice();
+        }
         if (output != null) {
             if (playUsb(audioData)) return;
             switchToFallback();
@@ -152,10 +155,16 @@ public class UsbAudioRenderer implements AudioRenderer {
      * a headset that becomes ready during silence is not taken over until the game makes a
      * sound. Call it off the main thread (an open does blocking USB control transfers) whenever
      * headset availability changes. A changed availability generation skips the retry delay;
-     * otherwise the backoff applies. No-op outside setup()..cleanup() and while on USB.
+     * otherwise the backoff applies. While on USB it only leaves a headset that is no longer
+     * ready (sound switched to the TV), so the switch is heard even during silence. No-op
+     * outside setup()..cleanup().
      */
     public synchronized void pollUsb() {
-        if (!setUp || output != null) return;
+        if (!setUp) return;
+        if (output != null) {
+            if (!provider.isHeadsetReady()) switchToFallbackByChoice();
+            return;
+        }
         maybeSwitchToUsb(true);
     }
 
@@ -308,6 +317,18 @@ public class UsbAudioRenderer implements AudioRenderer {
         closeOutput();
         lastCheckMs = clockMs.getAsLong();
         onUsbLost(lastCheckMs);
+        ensureFallback();
+    }
+
+    /**
+     * The headset is no longer ready while still playing: the sound was switched to the TV, or
+     * the unplug was seen before the output died. Not a failing headset, so the retry backoff
+     * is untouched.
+     */
+    private void switchToFallbackByChoice() {
+        LimeLog.info("UsbAudio: USB headset no longer ready (sound on TV or unplugged), using Android output");
+        closeOutput();
+        lastCheckMs = clockMs.getAsLong();
         ensureFallback();
     }
 

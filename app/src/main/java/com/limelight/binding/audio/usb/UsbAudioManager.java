@@ -20,6 +20,8 @@ import androidx.preference.PreferenceManager;
 import com.limelight.LimeLog;
 
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * Process-wide owner of the userspace USB headset: detection, the one-time permission prompt,
@@ -29,6 +31,8 @@ public final class UsbAudioManager implements UsbAudioRenderer.PlaybackProvider,
         UsbHeadsetPcmSource.Provider {
     static final String ACTION_USB_AUDIO_PERMISSION = "com.limelight.USB_AUDIO_PERMISSION";
     private static final String GAIN_PREF_PREFIX = "usb_audio_gain_";
+    /** In-stream menu choice: game sound on the TV (Android output) instead of the headset. */
+    static final String SOUND_ON_TV_PREF = "usb_audio_sound_on_tv";
 
     public interface Listener {
         void onHeadsetAvailabilityChanged(boolean available);
@@ -63,6 +67,12 @@ public final class UsbAudioManager implements UsbAudioRenderer.PlaybackProvider,
     private int refCount;
     /** A thread is inside UsbHeadset.open (outside the lock); acquirers wait on lock. */
     private boolean opening;
+    /**
+     * The last reference was dropped and the headset is closing (outside the lock); acquirers
+     * wait on lock. Without this a new open on the same device runs during the old close, whose
+     * interface resets then break the new streams (seen when switching the sound back from TV).
+     */
+    private boolean closing;
     private String pendingPromptKey;
     private volatile UsbHeadset active;
     private volatile boolean ready;
@@ -92,8 +102,25 @@ public final class UsbAudioManager implements UsbAudioRenderer.PlaybackProvider,
     /** Non-null while the active headset has a hardware volume; software gain is then 1.0. */
     private volatile HardwareVolumeBinding hardwareVolume;
 
+    /** Sound switched to the TV: playback and mic treat the headset as not ready. Persisted. */
+    private volatile boolean soundOnTv;
+    /** Between beginStream() and endStream(). */
+    private volatile boolean streamActive;
+    /**
+     * Android TV, sound on TV: a reference that keeps the headset open with no audio running, so
+     * its HID interface (the wheel) stays with Artemis and the wheel cannot reach the TV. Only
+     * touched on wheelHoldExecutor (acquire may block on USB transfers).
+     */
+    private UsbHeadset wheelHold;
+    private final ExecutorService wheelHoldExecutor = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "UsbAudioWheelHold");
+        t.setDaemon(true);
+        return t;
+    });
+
     /** Steps the volume level from the HID wheel (reader thread) and tells the volume listeners. */
     private final UsbHidVolumeReader.Sink hidVolumeSink = delta -> {
+        if (this.soundOnTv) return; // the wheel does nothing while the sound is on the TV
         int level;
         synchronized (gainLock) { // read-modify-write; setGainLevel re-enters the same monitor
             level = UsbHeadsetVolumeKeys.stepLevel(getGainLevel(), delta);
@@ -119,6 +146,83 @@ public final class UsbAudioManager implements UsbAudioRenderer.PlaybackProvider,
         context = app != null ? app : c;
         usbManager = (UsbManager) context.getSystemService(Context.USB_SERVICE);
         prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        soundOnTv = prefs.getBoolean(SOUND_ON_TV_PREF, false);
+        prefs.registerOnSharedPreferenceChangeListener(soundOnTvPrefListener);
+    }
+
+    /**
+     * The Settings checkbox writes the same preference as the in-stream menu; follow it. Held in
+     * a field: SharedPreferences keeps its listeners only weakly.
+     */
+    private final SharedPreferences.OnSharedPreferenceChangeListener soundOnTvPrefListener =
+            (p, key) -> {
+                if (SOUND_ON_TV_PREF.equals(key)) {
+                    setSoundOnTv(p.getBoolean(SOUND_ON_TV_PREF, false));
+                }
+            };
+
+    // ---- Sound on headset or TV ----
+
+    /** The saved in-stream menu choice: game sound on the TV instead of the headset. */
+    public boolean isSoundOnTv() {
+        return soundOnTv;
+    }
+
+    /**
+     * Switches game sound (and the headset mic) between the headset and the TV, live, and
+     * saves the choice. Listeners hear the new availability, as on a plug or unplug.
+     */
+    public void setSoundOnTv(boolean onTv) {
+        prefs.edit().putBoolean(SOUND_ON_TV_PREF, onTv).apply();
+        synchronized (lock) {
+            if (soundOnTv == onTv) return;
+            soundOnTv = onTv;
+            generation++;
+            notifyListeners(isHeadsetReady());
+        }
+        LimeLog.info("UsbAudio: sound now on " + (onTv ? "TV" : "headset"));
+        updateWheelHold();
+    }
+
+    /** A headset Artemis can drive is plugged in and permitted, wherever the sound goes. */
+    public boolean isHeadsetConnected() {
+        return ready;
+    }
+
+    /** A stream started: from now on the wheel is held while the sound is on the TV. */
+    public void beginStream() {
+        streamActive = true;
+        updateWheelHold();
+    }
+
+    /** The stream ended: lets go of the wheel hold. */
+    public void endStream() {
+        streamActive = false;
+        updateWheelHold();
+    }
+
+    static boolean shouldHoldForWheel(boolean streamActive, boolean soundOnTv, boolean headsetReady,
+                                      boolean leanback) {
+        return streamActive && soundOnTv && headsetReady && leanback;
+    }
+
+    /** Takes or drops the wheel hold to match the current state; runs off the caller's thread. */
+    private void updateWheelHold() {
+        try {
+            wheelHoldExecutor.execute(() -> {
+                boolean want = shouldHoldForWheel(streamActive, soundOnTv, ready, isLeanback());
+                UsbHeadset h = wheelHold;
+                if (h != null && (!want || !h.isAlive())) {
+                    wheelHold = null;
+                    release(h);
+                }
+                if (want && wheelHold == null) {
+                    wheelHold = acquire(); // null while an unplugged headset is still referenced
+                }
+            });
+        } catch (RuntimeException e) {
+            LimeLog.warning("UsbAudio: wheel hold update failed: " + e);
+        }
     }
 
     /** Registers the USB broadcast receiver. Idempotent. */
@@ -241,10 +345,11 @@ public final class UsbAudioManager implements UsbAudioRenderer.PlaybackProvider,
             if (changed) {
                 ready = r;
                 generation++;
-                notifyListeners(r); // posted under the lock so notifications keep their order
+                notifyListeners(isHeadsetReady()); // posted under the lock so notifications keep their order
             }
         }
         if (changedOut != null) changedOut[0] = changed;
+        if (changed) updateWheelHold();
         UsbHeadset h = active;
         retargetGain(h != null ? h.deviceKey() : candidate != null ? keyOf(candidate) : null);
         return candidate;
@@ -321,10 +426,13 @@ public final class UsbAudioManager implements UsbAudioRenderer.PlaybackProvider,
         }
     }
 
-    /** A candidate exists and Artemis has permission for it. */
+    /**
+     * A candidate exists, Artemis has permission for it and the sound is not switched to the TV.
+     * Game audio and the mic use the headset only while this is true.
+     */
     @Override
     public boolean isHeadsetReady() {
-        return ready;
+        return ready && !soundOnTv;
     }
 
     /**
@@ -334,7 +442,7 @@ public final class UsbAudioManager implements UsbAudioRenderer.PlaybackProvider,
     UsbHeadset acquire() {
         synchronized (lock) {
             // Only one thread opens; others wait (releasing the lock) and then share its result.
-            while (opening) {
+            while (opening || closing) {
                 try {
                     lock.wait();
                 } catch (InterruptedException e) {
@@ -491,12 +599,20 @@ public final class UsbAudioManager implements UsbAudioRenderer.PlaybackProvider,
                 refCount = 0;
                 active = null;
                 toClose = h;
+                closing = true;
                 attachHardwareVolume(null, null);
             }
         }
         if (toClose != null) {
             // Outside the lock: close may wait for one in-flight readCapture timeout.
-            toClose.close();
+            try {
+                toClose.close();
+            } finally {
+                synchronized (lock) {
+                    closing = false;
+                    lock.notifyAll();
+                }
+            }
             refresh();
         }
     }

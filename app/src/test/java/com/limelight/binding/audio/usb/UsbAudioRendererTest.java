@@ -383,6 +383,66 @@ public class UsbAudioRendererTest {
     }
 
     @Test
+    public void switchToTvMidStreamMovesAudioWithoutAFrame() {
+        provider.ready = true;
+        renderer.setup(STEREO, 48000, 240);
+        renderer.start();
+        renderer.playDecodedAudio(new short[480]);
+        FakeOutput out = provider.output;
+
+        // Sound switched to the TV from the menu: the headset reads as not ready
+        provider.ready = false;
+        provider.generation++;
+        now += 100;
+        renderer.pollUsb();
+
+        assertEquals(1, out.closeCalls);
+        assertEquals(1, fallback.setupCalls);
+        assertEquals(1, fallback.startCalls);
+
+        renderer.playDecodedAudio(new short[480]);
+        assertEquals(1, fallback.plays);
+        assertEquals(960, out.bytes.size());
+    }
+
+    @Test
+    public void switchToTvIsAlsoNoticedOnTheNextFrame() {
+        provider.ready = true;
+        renderer.setup(STEREO, 48000, 240);
+        renderer.start();
+        FakeOutput out = provider.output;
+
+        provider.ready = false;
+        provider.generation++;
+        renderer.playDecodedAudio(new short[480]);
+
+        assertEquals(1, out.closeCalls);
+        assertEquals(1, fallback.plays);
+        assertEquals(0, out.bytes.size());
+    }
+
+    @Test
+    public void switchBackToHeadsetSoonAfterIsNotBackedOff() {
+        provider.ready = true;
+        renderer.setup(STEREO, 48000, 240);
+        renderer.start();
+
+        // To the TV 100 ms after opening: a choice, not a failed headset
+        provider.ready = false;
+        provider.generation++;
+        now += 100;
+        renderer.pollUsb();
+
+        // Back to the headset; the poll comes without a new generation (e.g. a later frame)
+        provider.ready = true;
+        now += UsbAudioRenderer.RECHECK_INTERVAL_MS;
+        renderer.playDecodedAudio(new short[480]);
+
+        assertEquals(2, provider.outputs);
+        assertEquals(960, provider.output.bytes.size());
+    }
+
+    @Test
     public void availabilityPollWithoutNewGenerationKeepsBackoff() {
         provider.ready = true;
         provider.startResult = false;

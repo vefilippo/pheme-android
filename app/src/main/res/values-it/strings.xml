@@ -260,6 +260,8 @@
     <string name="resolution_prefix_native_portrait">(Ritratto)</string>
     <string name="title_checkbox_enable_audiofx">Abilita il supporto per l\'equalizzatore di sistema</string>
     <string name="summary_checkbox_enable_audiofx">Consente agli effetti audio di funzionare durante lo streaming, ma può aumentare la latenza audio</string>
+    <string name="title_usb_sound_on_tv">Audio sulla TV invece che sulle cuffie USB</string>
+    <string name="summary_usb_sound_on_tv">L’audio del gioco va alla TV anche con le cuffie USB collegate. Nel frattempo il microfono delle cuffie è spento. Si può cambiare anche dal menu durante lo streaming.</string>
     <string name="title_checkbox_reduce_refresh_rate">Consenti riduzione della frequenza di aggiornamento</string>
     <string name="summary_full_range">Ciò causerà la perdita di dettagli in aree chiare e scure se il dispositivo non visualizza correttamente i contenuti video a gamma completa.</string>
     <string name="title_full_range">Forza video full range (sperimentale)</string>
@@ -336,6 +338,12 @@
     <string name="voice_typing_overlay_problem_unreachable">⚠ Server Whisper non raggiungibile</string>
     <string name="voice_typing_overlay_problem_not_configured">⚠ Server Whisper non configurato</string>
     <string name="voice_typing_overlay_problem_permission">⚠ Nessun permesso per il microfono</string>
+    <string name="voice_typing_overlay_problem_sound_on_tv">⚠ Microfono delle cuffie spento: l’audio è sulla TV</string>
+    <string name="game_menu_sound_output">Audio: %1$s</string>
+    <string name="usb_sound_headset">Cuffie</string>
+    <string name="usb_sound_tv">TV</string>
+    <string name="usb_sound_now_tv">Audio sulla TV. Il microfono delle cuffie è spento.</string>
+    <string name="usb_sound_now_headset">Audio sulle cuffie</string>
     <string name="voice_typing_overlay_problem_microphone">⚠ Microfono non disponibile</string>
     <string name="phone_keyboard_pair_new">Associa un nuovo telefono</string>
     <string name="phone_keyboard_remove_confirm">Rimuovere %1$s? Il suo link smetterà di funzionare.</string>

@@ -281,6 +281,24 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         if (deviceId != 0 && deviceId != MicrophoneCaptureManager.USB_HEADSET_DEVICE_ID) {
             return;
         }
+        UsbAudioRenderer renderer = Game.this.usbAudioRenderer;
+        if (available && renderer != null) {
+            // Game sound back on the headset first, then the mic, as at stream start: started
+            // the other way round, the G435 mic seemed to stay silent after switching back from the TV.
+            try {
+                Game.this.usbAudioPollExecutor.execute(() -> {
+                    renderer.pollUsb();
+                    runOnUiThread(() -> {
+                        LimeLog.info("UsbAudio: headset available, game sound moved; restarting microphone capture");
+                        updateMicrophoneCapture(false, true);
+                    });
+                });
+                return;
+            }
+            catch (RejectedExecutionException e) {
+                return; // Activity destroyed
+            }
+        }
         LimeLog.info("UsbAudio: headset availability changed (" + available + "); restarting microphone capture");
         updateMicrophoneCapture(false, true); // no toasts for background restarts
     };
@@ -307,7 +325,8 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
      */
     private final UsbAudioManager.Listener usbAudioRendererListener = available -> {
         UsbAudioRenderer renderer = usbAudioRenderer;
-        if (!available || renderer == null) {
+        // Also when the headset goes: switching the sound to the TV must be heard during silence
+        if (renderer == null) {
             return;
         }
         try {
@@ -977,7 +996,9 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                 // drives one, else (and live on unplug) to the regular Android output.
                 UsbAudioManager usbAudio = UsbAudioManager.getInstance(Game.this);
                 usbAudio.start();
+                // Asked even with the sound on the TV, so switching back mid-stream needs no prompt
                 usbAudio.requestAccessIfNeeded();
+                usbAudio.beginStream();
 
                 // Starten Sie die NvConnection
                 usbAudioRenderer = new UsbAudioRenderer(usbAudio,
@@ -1812,6 +1833,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         UsbAudioManager.getInstance(this).removeListener(usbHeadsetMicListener);
         UsbAudioManager.getInstance(this).removeListener(usbAudioRendererListener);
         UsbAudioManager.getInstance(this).removeVolumeListener(usbHeadsetVolumeListener);
+        UsbAudioManager.getInstance(this).endStream();
         usbAudioPollExecutor.shutdown();
         if (voiceTypingState != null) {
             voiceTypingState.removeListener(voiceTypingListener);
@@ -3675,13 +3697,21 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             }
         }
 
+        // Sound on the TV: the headset mic is quiet, no voice to the PC and none for voice typing
+        final boolean headsetMicOff =
+                headsetMicSwitchedOff(UsbAudioManager.getInstance(this), prefConfig.microphoneDeviceId);
+        if (headsetMicOff && streamToHost) {
+            LimeLog.info("Microphone streaming off: the sound is on the TV, so the headset mic is quiet");
+            streamToHost = false;
+        }
+
         boolean voiceOn = voiceTypingState.isEnabled();
         final VoiceTypingConfig voiceConfig =
                 VoiceTypingConfig.from(PreferenceManager.getDefaultSharedPreferences(this));
         // Without an override the server is found on the streamed PC; only a bad override is unusable.
         final boolean serverKnown = voiceConfig.hasOverride()
                 ? voiceConfig.isConfigured() : host != null && !host.isEmpty();
-        final boolean voiceListens = voiceOn && serverKnown && permission;
+        final boolean voiceListens = voiceOn && serverKnown && permission && !headsetMicOff;
         // What the page shows while voice typing does not listen.
         final VoiceTypingState.Status idleStatus;
         final String idleDetail;
@@ -3695,6 +3725,11 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             idleStatus = VoiceTypingState.Status.MIC_PROBLEM;
             idleDetail = "no permission";
             idleProblem = getString(R.string.voice_typing_overlay_problem_permission);
+        }
+        else if (voiceOn && headsetMicOff) {
+            idleStatus = VoiceTypingState.Status.MIC_PROBLEM;
+            idleDetail = "headset mic off, sound on TV";
+            idleProblem = getString(R.string.voice_typing_overlay_problem_sound_on_tv);
         }
         else {
             idleStatus = VoiceTypingState.Status.OFF;
@@ -4374,6 +4409,23 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         if (voiceTypingOverlay != null) {
             voiceTypingOverlay.setCorner(next);
         }
+    }
+
+    /**
+     * In-stream menu: moves game sound between the USB headset and the TV and saves the choice.
+     * The headset mic goes quiet with it (the mic listener restarts capture on the change).
+     */
+    public void toggleSoundOutput() {
+        UsbAudioManager usbAudio = UsbAudioManager.getInstance(this);
+        boolean onTv = !usbAudio.isSoundOnTv();
+        usbAudio.setSoundOnTv(onTv);
+        displayTransientMessage(getString(onTv ? R.string.usb_sound_now_tv : R.string.usb_sound_now_headset));
+    }
+
+    /** Sound is on the TV while a headset is plugged in: its mic is off, and nothing replaces it. */
+    private static boolean headsetMicSwitchedOff(UsbAudioManager usbAudio, int deviceId) {
+        return usbAudio.isSoundOnTv() && usbAudio.isHeadsetConnected()
+                && (deviceId == 0 || deviceId == MicrophoneCaptureManager.USB_HEADSET_DEVICE_ID);
     }
 
     public boolean isZoomModeEnabled() {

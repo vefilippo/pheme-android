@@ -48,6 +48,7 @@ public final class UsbHeadsetVolumeKeys {
                 h.vendorId(), h.productId())) {
             return false;
         }
+        if (m.isSoundOnTv()) return true; // the headset's volume keys do nothing while the sound is on the TV
         if (down) {
             int level = nextLevel(m.getGainLevel(), e.getKeyCode());
             m.setGainLevel(level);

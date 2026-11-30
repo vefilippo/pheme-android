@@ -218,12 +218,19 @@
     <string name="summary_audio_config_list">Enable 5.1 or 7.1 surround sound for home-theater systems</string>
     <string name="title_checkbox_enable_audiofx">Enable system equalizer support</string>
     <string name="summary_checkbox_enable_audiofx">Allows audio effects to function while streaming, but may increase audio latency</string>
+    <string name="title_usb_sound_on_tv">Play sound on the TV instead of the USB headset</string>
+    <string name="summary_usb_sound_on_tv">Game sound goes to the TV even with a USB headset plugged in. The headset mic is off meanwhile. Also switchable from the in-stream menu.</string>
     <string name="title_checkbox_enable_microphone">Enable microphone streaming</string>
     <string name="summary_checkbox_enable_microphone">Streams your microphone audio to the host PC when the host supports microphone passthrough.</string>
     <string name="title_microphone_device_list">Microphone input device</string>
     <string name="summary_microphone_device_list">Choose which local microphone Artemis captures. Leave this on the default option to follow your system input device.</string>
     <string name="microphone_device_default">Default system microphone</string>
     <string name="usb_headset_volume">Headset volume %1$d%%</string>
+    <string name="game_menu_sound_output">Sound: %1$s</string>
+    <string name="usb_sound_headset">Headset</string>
+    <string name="usb_sound_tv">TV</string>
+    <string name="usb_sound_now_tv">Sound on the TV. The headset mic is off.</string>
+    <string name="usb_sound_now_headset">Sound on the headset</string>
     <string name="game_menu_headset_volume">Headset volume</string>
     <string name="microphone_device_usb_headset">%1$s (USB headset)</string>
     <string name="title_microphone_preview">Microphone input preview</string>
@@ -811,6 +818,7 @@
     <string name="voice_typing_overlay_problem_unreachable">⚠ Whisper server unreachable</string>
     <string name="voice_typing_overlay_problem_not_configured">⚠ Whisper server not configured</string>
     <string name="voice_typing_overlay_problem_permission">⚠ No microphone permission</string>
+    <string name="voice_typing_overlay_problem_sound_on_tv">⚠ Headset mic off: the sound is on the TV</string>
     <string name="voice_typing_overlay_problem_microphone">⚠ Microphone unavailable</string>
     <string name="voice_typing_overlay_unclear" translatable="false">?</string>
     <string name="phone_keyboard_pair_new">Pair a new phone</string>
