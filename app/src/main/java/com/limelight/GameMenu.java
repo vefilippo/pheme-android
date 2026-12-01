@@ -342,6 +342,12 @@ public class GameMenu implements Game.GameMenuCallbacks {
         options.add(new MenuOption(getString(game.isZoomModeEnabled() ? R.string.game_menu_disable_zoom_mode : R.string.game_menu_enable_zoom_mode), true,
                 game::toggleZoomMode));
 
+        // Repaints a picture stuck with green blocks or smears without reconnecting
+        if (game.connected) {
+            options.add(new MenuOption(getString(R.string.game_menu_refresh_video), true,
+                    game::refreshVideo));
+        }
+
         if (dialogScreenContext == game) {
             options.add(new MenuOption(getString(R.string.game_menu_rotate_screen), true,
                     game::rotateScreen));

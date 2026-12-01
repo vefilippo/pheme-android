@@ -4445,6 +4445,15 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         }
     }
 
+    /** Asks the host for a fresh keyframe, which repaints the whole picture. */
+    public void refreshVideo() {
+        if (!connected) {
+            return;
+        }
+        LimeLog.info("Refresh video: requesting an IDR frame from the menu");
+        MoonBridge.requestIdrFrame();
+    }
+
     public void rotateScreen() {
         if (currentOrientation == Configuration.ORIENTATION_LANDSCAPE) {
             currentOrientation = Configuration.ORIENTATION_PORTRAIT;

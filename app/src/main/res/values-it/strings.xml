@@ -340,6 +340,7 @@
     <string name="voice_typing_overlay_problem_permission">⚠ Nessun permesso per il microfono</string>
     <string name="voice_typing_overlay_problem_sound_on_tv">⚠ Microfono delle cuffie spento: l’audio è sulla TV</string>
     <string name="game_menu_sound_output">Audio: %1$s</string>
+    <string name="game_menu_refresh_video">Aggiorna video</string>
     <string name="usb_sound_headset">Cuffie</string>
     <string name="usb_sound_tv">TV</string>
     <string name="usb_sound_now_tv">Audio sulla TV. Il microfono delle cuffie è spento.</string>

@@ -357,6 +357,9 @@ public class MoonBridge {
 
     public static native void sendExecServerCmd(int cmdId);
 
+    // Asks the host for a fresh keyframe (IDR), which repaints the whole picture
+    public static native void requestIdrFrame();
+
     public static native void sendEmptyPayload();
 
     public static native void sendMouseMove(short deltaX, short deltaY);
