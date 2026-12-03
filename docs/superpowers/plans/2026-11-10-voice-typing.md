@@ -22,11 +22,6 @@
 - Keywords: open IT `scrivi`, open EN `write`; send `invia`/`send`; discard `annulla`/`cancel`; undo `cancella ultima`/`undo`. Send, discard and undo work in both languages.
 - Timings and thresholds (tunable constants, one place each): countdown 2000 ms; silence discard 30 s; stale result 10 s; command speech 250–1500 ms; idle utterances sent only if speech ≤ 1500 ms; gates `no_speech_prob ≤ 0.5`, `avg_logprob ≥ −0.8`, `compression_ratio ≤ 2.4`; VAD start 0.5 / end 0.35; pre-roll 300 ms; post-pad 250 ms; end silence 700 ms; min utterance 250 ms; max utterance 20 s.
 - Voice typing **enabled** is persisted and stays on until switched off on the page: across streams, app restarts and reboots. Listening happens only while a stream runs.
-- Commits end with:
-  ```
-  Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-  Claude-Session: https://claude.ai/code/session_0192gToVeM4vaNwhWeHZoVxy
-  ```
   Artemis work is on branch `voice-typing`. meetingCoPilot work goes on a new branch `pheme-voice` from `main`. Push only when the user asks, and Artemis only to the `fork` remote.
 
 ## Review Focus

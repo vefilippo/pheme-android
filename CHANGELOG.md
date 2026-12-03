@@ -19,6 +19,20 @@ Next version: 1.1.0
   right-click, two fingers to scroll, and hold-able Left/Middle/Right buttons for dragging.
   Manage or remove phones in *Settings → Paired phones*. Phone and
   TV must be on the same network.
+- **Voice typing** — dictate a game chat message with the headset microphone, hands-free. Say
+  "scrivi" (Italian) or "write" (English), speak the message, then "invia" to type it on the PC
+  and press Enter, or "annulla" to drop it. A badge on the TV shows the words before they are
+  sent. Saying "slash <word>" at the start gives "/<word>" for chat commands. Speech is
+  transcribed by your own Whisper server on the streamed PC, found automatically. Switch it on
+  or off from the phone keyboard page; it stays on until you switch it off. The badge can sit in
+  any corner and can hide while idle (*Settings*, or step it round from the in-stream menu).
+- **Game sound on the TV or the USB headset** — switch from the in-stream menu ("Sound: …") or
+  with *Settings → Play sound on the TV instead of the USB headset*, also mid-stream. The headset
+  microphone is off while the sound is on the TV.
+- **Refresh video** in the in-stream menu asks the PC for a complete new picture. Use it when
+  the picture is stuck with green blocks: on the Chromecast with Google TV the decoder can now
+  and then reject every frame after one bad one, without any network loss, and only a new
+  keyframe repairs it. Before, only a reconnect did.
 
 ### Fixed
 
