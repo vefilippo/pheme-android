@@ -3,16 +3,18 @@
 > **About this fork** — personal build of [ClassicOldSong/moonlight-android](https://github.com/ClassicOldSong/moonlight-android) (Artemis) with **microphone streaming** (upstream PR #537) to an [Apollo host with mic passthrough](https://github.com/vefilippo/Apollo): use [vefilippo/Apollo v0.4.6-mic.1](https://github.com/vefilippo/Apollo/releases/tag/v0.4.6-mic.1) or later (Windows, AES-GCM mic packets). Upstream Apollo has no mic passthrough.
 >
 > - Streaming library: [vefilippo/moonlight-common-c](https://github.com/vefilippo/moonlight-common-c) — mic packets use **AES-GCM** (counter nonce, authenticated header) whenever the host offers it.
-> - Enable it in *Settings → Enable microphone streaming*. Installs as a separate app named **Pheme** — after the Greek goddess of voice, named in the same spirit as Artemis and Apollo.
+> - Enable the microphone in *Settings → Enable microphone streaming*. Installs as a separate app named **Pheme** — after the Greek goddess of voice, named in the same spirit as Artemis and Apollo.
 > - **USB headset driver** for devices without kernel USB audio (e.g. Chromecast with Google TV): game audio, headset mic, hardware volume and the volume wheel.
 > - **Phone keyboard**: type, send shortcuts (Win+Tab, Win+X…) and use a touchpad on the PC from your phone's browser (pair once with a QR code from the in-stream menu → Advanced Menu → Phone keyboard, then reopen the bookmarked page).
 > - **Voice typing**: say "scrivi"/"write", dictate, say "invia" — the message is typed into the game chat, transcribed by your own Whisper server on the PC. Switch it on from the phone keyboard page.
 > - **In-stream menu extras**: move game sound between the USB headset and the TV, and **Refresh video** to clear a picture stuck with green blocks without reconnecting.
 > - APK: see [Releases](https://github.com/vefilippo/pheme-android/releases). Each release has an `arm64-v8a` APK (phones) and an `armeabi-v7a` APK (Chromecast with Google TV and other 32-bit Android TV devices). Changes: [CHANGELOG.md](CHANGELOG.md).
 >
-> **Releasing (this fork).** Pheme uses its own semver (`VERSION`, tags `vX.Y.Z`). For a release: move `## Unreleased` in `CHANGELOG.md` to `## X.Y.Z — YYYY-MM-DD` and bump its "Next version" line; set `VERSION`, `versionName` and `versionCode` (+1) in `app/build.gradle`; run `./gradlew :app:testNonRoot_gameDebugUnitTest`; commit `release: vX.Y.Z` and tag it with `git tag -a vX.Y.Z`; build `assembleNonRoot_gameDebug` at the tag; attach `Pheme-vX.Y.Z-arm64-v8a-debug.apk` and `Pheme-vX.Y.Z-armeabi-v7a-debug.apk` to the GitHub release.
+> **Releasing (this fork).** Pheme uses its own semver (`VERSION`, tags `vX.Y.Z`). For a release: move `## Unreleased` in `CHANGELOG.md` to `## X.Y.Z — YYYY-MM-DD` and bump its "Next version" line; set `VERSION`, `versionName` and `versionCode` (+1) in `app/build.gradle`; run `./gradlew :app:testNonRoot_gameDebugUnitTest`; commit `release: vX.Y.Z` and tag it with `git tag -a vX.Y.Z`, then push the branch and the tag by name (`git push fork vX.Y.Z`, not `--follow-tags`, which also pushes upstream's tags); build `assembleNonRoot_gameDebug` at the tag; attach `Pheme-vX.Y.Z-arm64-v8a-debug.apk` and `Pheme-vX.Y.Z-armeabi-v7a-debug.apk` to the GitHub release.
 
-Previously named Artemis-mic, and before that Moonlight Noir
+Pheme was previously named Artemis-mic. It is a fork of Artemis, which was previously named Moonlight Noir.
+
+*The rest of this page is upstream Artemis's README, kept as is.*
 
 An open source client for [Apollo](https://github.com/ClassicOldSong/Apollo)/[Sunshine](https://github.com/LizardByte/Sunshine).
 
@@ -76,13 +78,14 @@ The main repo had stayed silent for 5 months, with nobody actually responding to
 **Update**: They have contacted me and apologized for this incident, but the fact it **happened** still motivated me to start my own fork.
 
 ## Downloads
-* [Download APK directly](https://github.com/ClassicOldSong/moonlight-android/releases)
-* [Use Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.limelight.noir%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FClassicOldSong%2Fmoonlight-android%22%2C%22author%22%3A%22ClassicOldSong%22%2C%22name%22%3A%22Artemis%22%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%5C%22nonRoot%5C%22%2C%5C%22matchGroutToUse%5C%22%3A%5C%22%241%5C%22%2C%5C%22versionExtractionRegEx%5C%22%3A%5C%22v(.%2B)%5C%22%7D%22%7D) (recommended)
+* **Pheme:** [Releases](https://github.com/vefilippo/pheme-android/releases)
+* Upstream Artemis (not Pheme): [Download APK directly](https://github.com/ClassicOldSong/moonlight-android/releases)
+* Upstream Artemis via [Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.limelight.noir%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FClassicOldSong%2Fmoonlight-android%22%2C%22author%22%3A%22ClassicOldSong%22%2C%22name%22%3A%22Artemis%22%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%5C%22nonRoot%5C%22%2C%5C%22matchGroutToUse%5C%22%3A%5C%22%241%5C%22%2C%5C%22versionExtractionRegEx%5C%22%3A%5C%22v(.%2B)%5C%22%7D%22%7D)
 
 ## Building
 * Install Android Studio and the Android NDK
-* Run ‘git submodule update --init --recursive’ from within moonlight-android/
-* In moonlight-android/, create a file called ‘local.properties’. Add an ‘ndk.dir=’ property to the local.properties file and set it equal to your NDK directory.
+* Run ‘git submodule update --init --recursive’ from within the cloned folder (pheme-android/)
+* In that folder, create a file called ‘local.properties’. Add an ‘ndk.dir=’ property to the local.properties file and set it equal to your NDK directory.
 * Build the APK using Android Studio or gradle
 
 ## Authors
