@@ -8,6 +8,11 @@ with microphone streaming and a USB headset driver. Versions follow
 
 Next version: 1.2.0
 
+### Added
+
+- **Right Alt as Command (Mac)** from upstream Artemis: an option that maps Right Alt to the
+  Command key when streaming from a Mac, so Right Alt+C/V copy and paste. Off by default.
+
 ## 1.1.0 — 2026-12-03
 
 ### Added
