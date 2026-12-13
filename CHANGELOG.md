@@ -6,7 +6,9 @@ with microphone streaming and a USB headset driver. Versions follow
 
 ## Unreleased
 
-Next version: 1.2.0
+Next version: 1.3.0
+
+## 1.2.0 — 2026-12-13
 
 ### Added
 
