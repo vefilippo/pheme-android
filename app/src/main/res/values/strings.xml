@@ -821,7 +821,6 @@
     <string name="voice_typing_overlay_problem_unreachable">⚠ Whisper server unreachable</string>
     <string name="voice_typing_overlay_problem_not_configured">⚠ Whisper server not configured</string>
     <string name="voice_typing_overlay_problem_permission">⚠ No microphone permission</string>
-    <string name="voice_typing_overlay_problem_sound_on_tv">⚠ Headset mic off: the sound is on the TV</string>
     <string name="voice_typing_overlay_problem_microphone">⚠ Microphone unavailable</string>
     <string name="voice_typing_overlay_unclear" translatable="false">?</string>
     <string name="phone_keyboard_pair_new">Pair a new phone</string>

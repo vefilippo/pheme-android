@@ -3,6 +3,7 @@ package com.limelight.voicetyping;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.content.res.Resources;
+import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
@@ -29,9 +30,10 @@ public final class VoiceTypingOverlay implements DictationMachine.Output {
     static final int MAX_TEXT_CHARS = 100;
     private static final String MIC = "🎙";
     private static final String ELLIPSIS = "…";
-    private static final int SIDE_MARGIN_DP = 10;
-    private static final int TOP_MARGIN_DP = 56;
-    private static final int BOTTOM_MARGIN_DP = 24;
+    /** Close to the screen corner; the same on every side. */
+    private static final int EDGE_MARGIN_DP = 8;
+    /** Background of an alert problem (e.g. the red mic: headset mic off, sound on the TV). */
+    static final int ALERT_BACKGROUND = 0xE6E53935;
 
     private final TextView view;
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -39,6 +41,7 @@ public final class VoiceTypingOverlay implements DictationMachine.Output {
     private final Resources itRes;
     private final Resources enRes;
     private final Runnable endNotice = this::endNotice;
+    private final Drawable normalBackground;
 
     // Main thread only.
     private boolean noticeShowing;
@@ -49,6 +52,8 @@ public final class VoiceTypingOverlay implements DictationMachine.Output {
     private OverlayState lasting = new OverlayState(OverlayState.Mode.IDLE, null, "", 0);
     /** Replaces the idle badge while set. */
     private String problem;
+    /** The problem shows on the red alert background. */
+    private boolean problemAlert;
     /** Voice typing is on during a stream (setShown). */
     private boolean shown;
     private boolean hideWhenIdle;
@@ -61,10 +66,11 @@ public final class VoiceTypingOverlay implements DictationMachine.Output {
         appRes = c.getResources();
         itRes = localized(c, "it");
         enRes = localized(c, "en");
+        normalBackground = view.getBackground();
         view.setFocusable(false);
         view.setFocusableInTouchMode(false);
         view.setClickable(false);
-        display(appRes.getString(R.string.voice_typing_overlay_idle), true);
+        display(appRes.getString(R.string.voice_typing_overlay_idle), true, false);
     }
 
     @Override
@@ -82,8 +88,14 @@ public final class VoiceTypingOverlay implements DictationMachine.Output {
      * null clears it. An open message still takes the overlay; the line returns when idle.
      */
     public void setProblem(String text) {
+        setProblem(text, false);
+    }
+
+    /** As {@link #setProblem(String)}; alert shows the line on a red background. */
+    public void setProblem(String text, boolean alert) {
         main.post(() -> {
             problem = text;
+            problemAlert = text != null && alert;
             if (!noticeShowing && lasting.mode == OverlayState.Mode.IDLE) {
                 showLasting(lasting);
             }
@@ -116,25 +128,30 @@ public final class VoiceTypingOverlay implements DictationMachine.Output {
             if (!(p instanceof FrameLayout.LayoutParams)) return;
             FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) p;
             float dp = view.getResources().getDisplayMetrics().density;
-            int side = Math.round(SIDE_MARGIN_DP * dp);
+            int edge = Math.round(EDGE_MARGIN_DP * dp);
             lp.gravity = corner.gravity();
-            lp.leftMargin = side;
-            lp.rightMargin = side;
-            lp.setMarginStart(side);
-            lp.setMarginEnd(side);
-            // Top corners stay below the notification line, bottom ones clear TV overscan.
-            lp.topMargin = corner.isTop() ? Math.round(TOP_MARGIN_DP * dp) : 0;
-            lp.bottomMargin = corner.isTop() ? 0 : Math.round(BOTTOM_MARGIN_DP * dp);
+            lp.leftMargin = edge;
+            lp.rightMargin = edge;
+            lp.setMarginStart(edge);
+            lp.setMarginEnd(edge);
+            lp.topMargin = corner.isTop() ? edge : 0;
+            lp.bottomMargin = corner.isTop() ? 0 : edge;
             view.setLayoutParams(lp);
         });
     }
 
     private void showLasting(OverlayState s) {
-        display(lastingText(s), s.mode == OverlayState.Mode.IDLE && problem == null);
+        boolean idle = s.mode == OverlayState.Mode.IDLE;
+        display(lastingText(s), idle && problem == null, idle && problemAlert);
     }
 
-    private void display(String text, boolean idleBadge) {
+    private void display(String text, boolean idleBadge, boolean alert) {
         view.setText(text);
+        if (alert) {
+            view.setBackgroundColor(ALERT_BACKGROUND);
+        } else {
+            view.setBackground(normalBackground);
+        }
         idleBadgeShowing = idleBadge;
         updateVisibility();
     }
@@ -146,7 +163,7 @@ public final class VoiceTypingOverlay implements DictationMachine.Output {
 
     private void apply(OverlayState s) {
         if (isNotice(s.mode)) {
-            display(noticeText(s), false);
+            display(noticeText(s), false, false);
             noticeShowing = true;
             followUpSeen = false;
             deferred = null;

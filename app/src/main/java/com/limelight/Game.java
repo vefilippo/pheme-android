@@ -3731,6 +3731,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         final VoiceTypingState.Status idleStatus;
         final String idleDetail;
         final String idleProblem;
+        boolean idleProblemAlert = false;
         if (voiceOn && !serverKnown) {
             idleStatus = VoiceTypingState.Status.NOT_CONFIGURED;
             idleDetail = null;
@@ -3744,7 +3745,9 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         else if (voiceOn && headsetMicOff) {
             idleStatus = VoiceTypingState.Status.MIC_PROBLEM;
             idleDetail = "headset mic off, sound on TV";
-            idleProblem = getString(R.string.voice_typing_overlay_problem_sound_on_tv);
+            // Just the mic, on red: the badge stays small in its corner
+            idleProblem = getString(R.string.voice_typing_overlay_idle);
+            idleProblemAlert = true;
         }
         else {
             idleStatus = VoiceTypingState.Status.OFF;
@@ -3753,6 +3756,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         }
         voiceTypingOverlay.setShown(voiceOn);
 
+        final boolean problemAlert = idleProblemAlert;
         final boolean toHost = streamToHost;
         final int deviceId = prefConfig.microphoneDeviceId;
         final String startFailedMessage =
@@ -3762,7 +3766,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                 startVoiceTyping(voiceConfig);
             }
             else {
-                stopVoiceTyping(idleStatus, idleDetail, idleProblem);
+                stopVoiceTyping(idleStatus, idleDetail, idleProblem, problemAlert);
             }
             applyMicrophoneCapture(toHost, deviceId, restart, startFailedMessage);
         });
@@ -3865,13 +3869,19 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
      * the overlay problem line (null clears it).
      */
     private void stopVoiceTyping(VoiceTypingState.Status status, String detail, String problem) {
+        stopVoiceTyping(status, detail, problem, false);
+    }
+
+    /** As above; problemAlert shows the problem on the red alert background. */
+    private void stopVoiceTyping(VoiceTypingState.Status status, String detail, String problem,
+                                 boolean problemAlert) {
         if (voiceTypingEngine != null) {
             voiceTypingEngine.stop();
             voiceTypingEngine = null;
             LimeLog.info("Voice typing stopped");
         }
         if (voiceTypingOverlay != null) {
-            voiceTypingOverlay.setProblem(problem);
+            voiceTypingOverlay.setProblem(problem, problemAlert);
         }
         if (voiceTypingState != null) {
             voiceTypingState.setStatus(status, detail);

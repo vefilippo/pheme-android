@@ -13,6 +13,11 @@ Next version: 1.2.0
 - **Right Alt as Command (Mac)** from upstream Artemis: an option that maps Right Alt to the
   Command key when streaming from a Mac, so Right Alt+C/V copy and paste. Off by default.
 
+### Changed
+
+- **Voice typing badge**: with the sound on the TV (headset mic off) the badge is now just the
+  🎙 on red instead of a long warning line, and the badge sits closer to its screen corner.
+
 ## 1.1.0 — 2026-12-03
 
 ### Added

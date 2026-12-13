@@ -136,6 +136,25 @@ public class VoiceTypingOverlayTest {
         assertEquals("🎙", text());
     }
 
+    @Test public void alertProblemIsTheMicOnRedOnlyWhileIdle() {
+        show(OverlayState.Mode.IDLE, null, "", 0);
+        overlay.setProblem("🎙", true);
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("🎙", text());
+        assertEquals(VoiceTypingOverlay.ALERT_BACKGROUND,
+                ((android.graphics.drawable.ColorDrawable) view.getBackground()).getColor());
+        show(OverlayState.Mode.OPEN, "it", "ciao", 0);
+        assertFalse(view.getBackground() instanceof android.graphics.drawable.ColorDrawable
+                && ((android.graphics.drawable.ColorDrawable) view.getBackground()).getColor()
+                        == VoiceTypingOverlay.ALERT_BACKGROUND);
+        show(OverlayState.Mode.IDLE, null, "", 0);
+        overlay.setProblem(null);
+        shadowOf(Looper.getMainLooper()).idle();
+        assertFalse(view.getBackground() instanceof android.graphics.drawable.ColorDrawable
+                && ((android.graphics.drawable.ColorDrawable) view.getBackground()).getColor()
+                        == VoiceTypingOverlay.ALERT_BACKGROUND);
+    }
+
     @Test public void openMessageTakesOverlayAndProblemReturnsWhenIdle() {
         overlay.setProblem("⚠ X");
         show(OverlayState.Mode.OPEN, "it", "ciao", 0);
