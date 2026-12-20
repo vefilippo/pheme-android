@@ -413,7 +413,7 @@
     <string name="summary_share_performance_logs">Поделиться данными о производительности с друзьями/сообществом</string>
     <string name="title_share_performance_logs_button">Поделиться логами производительности</string>
     <string name="title_software_update">Обновление ПО</string>
-    <string name="summary_software_update">Artemis Nior от ClassicOldSong — смотрите релизы на GitHub для последней версии</string>
+    <string name="summary_software_update">Pheme %1$s — на основе Artemis от ClassicOldSong. Смотрите релизы на GitHub для последней версии</string>
     <string name="title_follow_update">Следить за обновлениями</string>
     <string name="summary_follow_update">Следите за обновлениями Artemis через Obtainium</string>
     <string name="title_special_key_layout">Раскладка спец-клавиш</string>
@@ -523,6 +523,7 @@
     <string name="keyboard_layout_set_4">Профиль 4</string>
     <string name="keyboard_layout_set_5">Профиль 5</string>
     <string name="toggle_local_mouse_cursor">Переключить локальный курсор (нужна физ. мышь)</string>
+    <string name="debug_info_app_version">Версия приложения:</string>
     <string name="debug_info_android_version">Версия Android:</string>
     <string name="debug_info_api_version">Версия API:</string>
     <string name="debug_info_kernel_version">Версия ядра:</string>

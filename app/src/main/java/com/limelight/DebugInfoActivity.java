@@ -52,7 +52,9 @@ public class DebugInfoActivity extends AppCompatActivity implements View.OnClick
 
         String kernelVersion = System.getProperty("os.version");
         StringBuffer sb = new StringBuffer();
-        sb.append(getString(R.string.debug_info_android_version) + DeviceUtils.getSDKVersionName());
+        sb.append(getString(R.string.debug_info_app_version) + getString(R.string.app_label) + " "
+                + BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ")");
+        sb.append("\n" + getString(R.string.debug_info_android_version) + DeviceUtils.getSDKVersionName());
         sb.append("\t" + getString(R.string.debug_info_api_version) + Build.VERSION.SDK_INT);
         sb.append("\n" + getString(R.string.debug_info_kernel_version) + kernelVersion);
         sb.append("\n" + getString(R.string.debug_info_brand_model) + DeviceUtils.getManufacturer() + "\t-\t" + DeviceUtils.getModel());

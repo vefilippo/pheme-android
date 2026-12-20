@@ -906,6 +906,11 @@ public class StreamSettings extends AppCompatActivity {
                 });
             }
 
+            Preference releasePref = findPreference("option_software_release");
+            if (releasePref != null) {
+                releasePref.setSummary(getString(R.string.summary_software_update, BuildConfig.VERSION_NAME));
+            }
+
             _pref = findPreference("pref_debug_info");
             if (_pref != null) {
                 _pref.setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
