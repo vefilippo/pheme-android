@@ -8,6 +8,33 @@ with microphone streaming and a USB headset driver. Versions follow
 
 Next version: 1.3.0
 
+### Fixed
+
+- **Chromecast with Google TV rebooting after a stream**: leaving a stream ran a misplaced decoder
+  "watchdog" (inherited from upstream Artemis) that flushed the decoder just before closing it.
+  On the dongle's Amlogic driver that could corrupt kernel memory and crash the device (kernel
+  panic in `amvdec_ports`, seen as a freeze followed by a reboot). The watchdog is removed; it never
+  ran during a stream, only at its end.
+- **Green, frozen picture repairs itself**: when the decoder keeps receiving frames but outputs
+  none for 500 ms (the Amlogic decoder stuck on a corrupted reference picture), Pheme asks the PC
+  for a fresh IDR frame, as the "Refresh video" menu entry does. The menu entry stays.
+- **Keyframe request storm (moonlight-common-c)**: while frames were being lost, Pheme asked the
+  PC for a new keyframe on every lost frame (~20 per second). At high bitrates those keyframes
+  overflow the Chromecast's receive buffer and get lost too, so the stream never recovered and
+  the app could freeze until Android closed it ("app not responding"). Requests within 500 ms of
+  the last one are now merged into one; the first still goes out at once.
+
+### Changed
+
+- **Version shown in the app**: Settings → Help → "Software Update" now reads "Pheme 1.x.y —
+  based on Artemis by ClassicOldSong" and opens Pheme's GitHub releases instead of upstream
+  Artemis's. Debug Info now lists the Pheme version and build number first.
+
+### Removed
+
+- **"Follow Update" (Obtainium)** in Settings → Help: it tracked upstream Artemis, so following
+  it would have installed Artemis builds instead of Pheme.
+
 ## 1.2.0 — 2026-12-13
 
 ### Added

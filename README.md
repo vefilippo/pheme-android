@@ -8,7 +8,9 @@
 > - **Phone keyboard**: type, send shortcuts (Win+Tab, Win+X…) and use a touchpad on the PC from your phone's browser (pair once with a QR code from the in-stream menu → Advanced Menu → Phone keyboard, then reopen the bookmarked page).
 > - **Voice typing**: say "scrivi"/"write", dictate, say "invia" — the message is typed into the game chat, transcribed by your own Whisper server on the PC. Switch it on from the phone keyboard page.
 > - **In-stream menu extras**: move game sound between the USB headset and the TV, and **Refresh video** to clear a picture stuck with green blocks without reconnecting.
-> - APK: see [Releases](https://github.com/vefilippo/pheme-android/releases). Each release has an `arm64-v8a` APK (phones) and an `armeabi-v7a` APK (Chromecast with Google TV and other 32-bit Android TV devices). Changes: [CHANGELOG.md](CHANGELOG.md).
+> - **Chromecast with Google TV fixes**: a picture stuck with green blocks now repairs itself within about half a second (Pheme asks the PC for a fresh frame when the decoder stops producing pictures), and leaving a stream no longer risks crashing and rebooting the dongle. Details: [docs/investigations/2026-12-20-chromecast-green-and-reboots.md](docs/investigations/2026-12-20-chromecast-green-and-reboots.md).
+> - The installed version is shown in Settings → Help → Software Update and at the top of Debug Info.
+> - APK: see [Releases](https://github.com/vefilippo/pheme-android/releases). Each release has an `arm64-v8a` APK (phones) and an `armeabi-v7a` APK (Chromecast with Google TV and other 32-bit Android TV devices). Changes: [CHANGELOG.md](CHANGELOG.md), plans: [TODO.md](TODO.md).
 >
 > **Releasing (this fork).** Pheme uses its own semver (`VERSION`, tags `vX.Y.Z`). For a release: move `## Unreleased` in `CHANGELOG.md` to `## X.Y.Z — YYYY-MM-DD` and bump its "Next version" line; set `VERSION`, `versionName` and `versionCode` (+1) in `app/build.gradle`; run `./gradlew :app:testNonRoot_gameDebugUnitTest`; commit `release: vX.Y.Z` and tag it with `git tag -a vX.Y.Z`, then push the branch and the tag by name (`git push fork vX.Y.Z`, not `--follow-tags`, which also pushes upstream's tags); build `assembleNonRoot_gameDebug` at the tag; attach `Pheme-vX.Y.Z-arm64-v8a-debug.apk` and `Pheme-vX.Y.Z-armeabi-v7a-debug.apk` to the GitHub release.
 
@@ -44,7 +46,7 @@ If you switch back to the main stream version, you'll be missing the following a
 13. Display on top mode, useful for foldable phones.
 14. [Virtual touchpad space and sensitivity adjustment](https://github.com/moonlight-stream/moonlight-android/issues/1348#issuecomment-2236344729) for playing right-click view games, such as Warcraft.
 15. Force use device's own vibration motor (in case your gamepad's vibration is not effective).
-16. Gamepad debugging page to view gamepad vibration and gyroscope information, as well as Android kernel version information.
+16. Gamepad debugging page to view gamepad vibration and gyroscope information, as well as the app, Android and kernel version information.
 17. Trackpad tap/scrolling support
 18. Natural track pad mode with touch screen
 19. Non-QWERTY keyboard layout support
