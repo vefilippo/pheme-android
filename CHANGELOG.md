@@ -8,6 +8,8 @@ with microphone streaming and a USB headset driver. Versions follow
 
 Next version: 1.3.0
 
+## 1.2.1 — 2026-12-20
+
 ### Fixed
 
 - **Chromecast with Google TV rebooting after a stream**: leaving a stream ran a misplaced decoder
