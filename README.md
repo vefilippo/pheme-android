@@ -1,19 +1,34 @@
+<p align="center">
+  <img src="fastlane/metadata/android/en-US/images/featureGraphic.png" width="640" alt="opossum.play">
+</p>
+
 # Opossum Play for Android
 
-Play your PC's games on your TV, phone or tablet. Opossum Play streams the picture and sound from your
-PC, and sends back your controller, mouse, keyboard and voice. It is made for the TV first:
-everything works with the remote's arrows, OK and Back.
+Play your PC's games on your TV, phone or tablet. The PC runs the game; Opossum Play shows the picture, plays
+the sound, and sends back your controller, mouse, keyboard and voice.
 
-It was called **Pheme** up to version 1.2.1.
+It is made for the TV first: everything works with the remote's arrows, OK and Back. In English and Italian.
+
+![The home screen on a TV: your PCs at the top, the selected PC's games below](docs/images/tv-home.png)
+
+**Contents:** [What you need](#what-you-need) · [Install](#install) · [First game](#first-game) ·
+[During a game](#during-a-game) · [What it adds](#what-it-adds) · [If something goes wrong](#if-something-goes-wrong) ·
+[Where it comes from](#where-it-comes-from) · [Build it yourself](#build-it-yourself)
 
 ## What you need
 
-- A PC with [Apollo](https://github.com/ClassicOldSong/Apollo) (Windows) or
-  [Sunshine](https://github.com/LizardByte/Sunshine) (Windows, Linux or macOS).
-- To use your microphone on the PC, install this version of Apollo:
-  [vefilippo/Apollo v0.4.6-mic.1](https://github.com/vefilippo/Apollo/releases/tag/v0.4.6-mic.1) or later.
-  The original Apollo can't receive a microphone.
-- Android 5.0 or later, and a good network. Connect the PC by cable if you can.
+- **A PC with streaming software.** One of these:
+
+  | On the PC | Systems | Your microphone on the PC |
+  |---|---|---|
+  | [Apollo for opossum.play](https://github.com/vefilippo/Apollo/releases/latest) (recommended) | Windows 10 and 11 | Yes, encrypted. Needs Steam installed, for its microphone driver |
+  | [Apollo](https://github.com/ClassicOldSong/Apollo) | Windows | No |
+  | [Sunshine](https://github.com/SunshineStream/Sunshine) | Windows, Linux, macOS | No |
+
+- **A device with Android 5.0 or later**: Android TV, Google TV, Fire TV, phone or tablet.
+  Some newer Fire TV sticks run Vega OS instead of Fire OS and can't install it: the Stick 4K Select, the 2026 Stick HD and
+  the third-generation Stick 4K. *Settings → My Fire TV → About* on the stick shows which one it has.
+- **A good network.** Connect the PC to the router by cable if you can, and use 5 GHz Wi-Fi for the device.
 
 ## Install
 
@@ -22,63 +37,144 @@ It was called **Pheme** up to version 1.2.1.
    | Device | File |
    |---|---|
    | Phones and tablets | `OpossumPlay-vX.Y.Z-arm64-v8a.apk` |
-   | Chromecast with Google TV, Fire TV and other 32-bit TV devices | `OpossumPlay-vX.Y.Z-armeabi-v7a.apk` |
+   | Chromecast with Google TV, most Fire TV devices and other 32-bit TV devices | `OpossumPlay-vX.Y.Z-armeabi-v7a.apk` |
 
-   Versions up to 1.2.1 are named `Pheme-v…`.
-2. On a phone, open the file and allow the installation when Android asks.
-   On a TV, first allow apps from unknown sources in its settings. Then open the file's address with an app
-   such as Downloader, or install it from a PC with `adb install -r <file>`.
-3. Open Opossum Play. PCs on your network appear by themselves. Select yours and type the PIN on the PC.
+   If your device refuses one file, try the other.
+2. Install it:
+   - **Phone or tablet:** open the file, and allow the installation when Android asks.
+   - **TV:** allow apps from unknown sources in the TV's settings. Then type the file's address in an app such as
+     Downloader, or install it from a computer with `adb install -r <file>`.
 
-**Coming from Pheme?** Install Opossum Play over it. Your PCs, pairings, settings, profiles and paired phones stay.
-Don't uninstall Pheme first: that deletes them.
+**Coming from Pheme?** Opossum Play is its new name, from version 2.0.0. Install it over Pheme: your PCs, pairings,
+settings, profiles and paired phones stay. Don't uninstall Pheme first, because that deletes them.
+
+## First game
+
+1. **Open Opossum Play.** PCs on your network appear by themselves. If yours doesn't, choose *Add a console* (the app
+   calls your PCs consoles) and type its address.
+2. **Pair it, once.** Select the PC and a PIN appears. On the PC, open `https://localhost:47990`, the page of Apollo or
+   Sunshine. If the browser warns about its certificate, go on anyway: the page is on your own PC. Sign in with the name and
+   password you chose when you set it up, open *PIN* and type the PIN there.
+3. **Choose a game.** *Desktop* shows the PC's whole screen.
+
+Hold OK on a PC or a game, or press the remote's Menu button, to see what else you can do with it: wake the PC when it's off,
+hide a game, or start it on a virtual display (with Apollo).
+
+## During a game
+
+Open the menu over the game with:
+
+| You have | Do this |
+|---|---|
+| A remote, or a phone | Press or swipe Back (*Settings → App → Back opens the menu* turns this off) |
+| A controller | Press Start twice quickly, hold the second press for a second, then let go |
+
+![The menu over a game, with More open](docs/images/tv-menu.png)
+
+- **Fix picture** asks the PC for a new picture, if it's stuck.
+- **Stats** shows frame rate, delay and other numbers.
+- **Phone** turns your phone into the keyboard.
+- **Leave** closes the stream and keeps the game open on the PC, so you can come back to it.
+- **More** has the clipboard, keys to send, mouse modes and PC commands. *Quit game* is here too: it closes the game on the PC.
+
+With a USB headset plugged in, **Sound** moves the sound between the TV and the headset. While it is on the TV, the
+headset's microphone is off.
+
+These work without opening the menu:
+
+| Do this | What happens |
+|---|---|
+| Hold Start on the controller for a second, then let go | Switches between controller and mouse |
+| Start + Select + L1 + R1 | Leaves the stream |
+| Ctrl + Alt + Shift + Q | Leaves the stream |
+| Ctrl + Alt + Shift + Z | Gives the mouse and keyboard to the PC, or takes them back |
+| Ctrl + Alt + Shift + C | Shows or hides the mouse pointer |
 
 ## What it adds
 
-- **Your microphone on the PC.** Turn it on in *Settings → Sound and microphone*. The sound is encrypted only
-  if the PC supports it, as the Apollo version above does. Otherwise it is sent unencrypted.
-- **USB headsets on devices that can't use them**, such as the Chromecast with Google TV: game sound, microphone,
-  volume and the volume wheel.
-- **Your phone as a keyboard and touchpad.** During a game open the menu, choose *Phone* and scan the QR code once.
-  Then reopen the saved page whenever you play. It has shortcuts such as Win+Tab too.
-- **Voice typing.** Say "write" (or "scrivi"), dictate, then say "send" (or "invia"): the message is typed in the game's chat. Your own
-  Whisper server on the PC does the transcription. Turn it on from the phone keyboard page.
-- **A menu over the game**: move the sound between the TV and the headset, fix a stuck picture, show statistics,
-  use the phone as a keyboard, or leave. The rest is under *More*.
-- **Fixes for the Chromecast with Google TV**: a picture stuck with green blocks repairs itself, and leaving a game no longer
-  risks restarting the device ([details](docs/investigations/2026-12-20-chromecast-green-and-reboots.md)).
-- **English and Italian.**
+These are the things you won't find in Artemis or Moonlight for Android:
+
+- **Your microphone on the PC**, for voice chat and calls. Turn it on in *Settings → Sound and microphone*, where you can
+  test it too. Apollo for opossum.play receives it encrypted. A PC that takes no microphone gets nothing. Other software that takes one
+  may receive it unencrypted.
+- **USB headsets on devices that can't use them**, such as the Chromecast with Google TV: game sound, microphone, volume and
+  the volume wheel.
+- **Your phone as a keyboard and touchpad.** Choose *Phone* in the menu and scan the QR code with your phone. There is no app to
+  install: save the page and open it again whenever you play. Phone and TV must be on the same network.
+- **Voice typing in the game's chat.** Say "write", dictate, then say "send". In Italian: "scrivi" and "invia". Turn it on
+  from the phone keyboard page. It listens through the microphone of the device you play on, or its USB headset, and needs your
+  own Whisper server, usually on the PC
+  ([what it must support](#whisper-server)).
+- **A picture that repairs itself** when the Chromecast with Google TV gets stuck on green blocks. Leaving a game no longer
+  risks restarting that device ([details](docs/investigations/2026-12-20-chromecast-green-and-reboots.md)).
+- **A home screen, settings and menu made for the sofa**, with readable text and an amber outline that always shows where you are.
+
+![Settings on a TV: groups on the left, their settings on the right](docs/images/tv-settings.png)
+
+**From Artemis and Moonlight** it keeps HDR, H.264, HEVC and AV1 video, surround sound, custom resolutions and bitrates,
+settings profiles, on-screen gamepad and keys, several mouse and touch modes, controller vibration and motion sensors, and
+picture-in-picture. With Apollo on the PC it also keeps clipboard sync, virtual displays, PC commands and pairing with a one-time password.
 
 What changed in each version: [CHANGELOG.md](CHANGELOG.md). Ideas for later: [TODO.md](TODO.md).
 
+## If something goes wrong
+
+| Problem | Try this |
+|---|---|
+| The PC doesn't appear | Check that it's on, that Apollo or Sunshine is running, and that both are on the same network. Then add it by address |
+| The picture stutters or freezes | In *Settings → Picture*, lower the bitrate first, then the resolution |
+| The picture is stuck or green | Choose *Fix picture* in the menu |
+| The PC doesn't hear you | Install Apollo for opossum.play and Steam on the PC. In the game or voice app there, choose *Microphone (Steam Streaming Microphone)*. With a USB headset, set *Sound* to the headset. *Settings → Sound and microphone* tests the microphone itself |
+| A second device can't start games, or its controller or mouse does nothing | Apollo gives full rights only to the first device you pair. On its *PIN* page, allow the others to launch apps and use input |
+| The phone types nothing | On Apollo's page, allow keyboard input for this device |
+| The saved phone page stopped working | The TV's address changed. Scan the QR code again, or give the TV a fixed address in your router |
+
+**Away from home**, the PC must be reachable from outside. A VPN between the two is the safest way. Never open port 47990,
+Apollo's and Sunshine's settings page, to the internet. *Test the network* in the PC's menu tells you whether the network
+you are on blocks the ports for this. It doesn't test the PC.
+
+### Whisper server
+
+Voice typing works with a server that offers `/v1/audio/transcriptions` in OpenAI's style and answers
+`/health` with JSON such as `{"status": "ok", "model": "<name>"}`.
+The app looks for it on the PC you play from, on ports 8765 to 8784. For another address, or a token, use
+*Settings → Voice and phone*. You can test it there too.
+
 ## Where it comes from
 
-Opossum Play is a fork of [Artemis](https://github.com/ClassicOldSong/moonlight-android) by ClassicOldSong (once called Moonlight
-Noir), which is a fork of [Moonlight for Android](https://github.com/moonlight-stream/moonlight-android). Most of what it does is their work: thank you.
+Opossum Play is a fork of [Artemis](https://github.com/ClassicOldSong/moonlight-android) by
+[ClassicOldSong](https://github.com/ClassicOldSong), who also makes Apollo. Artemis is a fork of
+[Moonlight for Android](https://github.com/moonlight-stream/moonlight-android), started by
+[Cameron Gutman](https://github.com/cgutman), [Diego Waxemberg](https://github.com/dwaxemberg),
+Aaron Neyer and [Andrew Hennessy](https://github.com/yetanothername) at Case Western Reserve University.
+Most of what the app does is their work: thank you.
+
 The streaming library is [vefilippo/moonlight-common-c](https://github.com/vefilippo/moonlight-common-c), a fork of
-Moonlight's with the encrypted microphone added.
+Moonlight's. Microphone streaming, there and in the app, started from the work of [logabell](https://github.com/logabell). This
+project added its encryption, USB headsets, the phone keyboard and voice typing.
 
-The licence is the GNU General Public License, version 3: see [LICENSE.txt](LICENSE.txt).
+Opossum Play is independent: the projects above don't support it, so please don't send them its problems.
+For Windows and Mac there is [Opossum Play for desktop](https://github.com/vefilippo/opossum-play-desktop).
 
-The original authors of Moonlight for Android:
-
-* [Cameron Gutman](https://github.com/cgutman)
-* [Diego Waxemberg](https://github.com/dwaxemberg)
-* [Aaron Neyer](https://github.com/Aaronneyer)
-* [Andrew Hennessy](https://github.com/yetanothername)
-
-Moonlight is the work of students at [Case Western](http://case.edu) and was
-started as a project at [MHacks](http://mhacks.org).
+Licence: GNU General Public License, version 3. See [LICENSE.txt](LICENSE.txt).
 
 ## Build it yourself
 
-1. Install JDK 17, Android Studio and the Android NDK.
-2. In the cloned folder run `git submodule update --init --recursive`.
-3. Create a file called `local.properties` there, with an `ndk.dir=` line that points to your NDK.
-4. Run `./gradlew :app:assembleNonRoot_gameDebug`. This build type is the published app: it is called "debug" but isn't debuggable.
+You need JDK 17, the Android SDK and NDK 27.0.12077973.
 
-The icons, the TV banner and the store pictures are made from the SVGs in `scripts/brand/svg` with
-`python scripts/brand/make_brand.py`.
+```bash
+git clone --recursive https://github.com/vefilippo/pheme-android.git
+cd pheme-android
+./gradlew :app:assembleNonRoot_gameDebug
+```
+
+- If Gradle can't find the SDK, create a file called `local.properties` with a `sdk.dir=` line that points to it.
+- The files are in `app/build/outputs/apk/nonRoot_game/debug`. This build type is the published app: it is called "debug" but
+  isn't debuggable.
+- Your build is signed with your own key, so it can't be installed over the published app.
+- Run the tests with `./gradlew :app:testNonRoot_gameDebugUnitTest`.
+- The icons, the TV banner and the store pictures are made from the SVGs in `scripts/brand/svg` with
+  `python scripts/brand/make_brand.py`.
 
 ### Making a release
 
@@ -86,79 +182,8 @@ Versions follow semantic versioning (`VERSION`, tags `vX.Y.Z`).
 
 1. In `CHANGELOG.md` move `## Unreleased` to `## X.Y.Z — YYYY-MM-DD` and raise its "Next version" line.
 2. Set `VERSION`, and `versionName` and `versionCode` (+1) in `app/build.gradle`.
-3. Run `./gradlew :app:testNonRoot_gameDebugUnitTest`.
-4. Commit `release: vX.Y.Z` and tag it with `git tag -a vX.Y.Z`. Push the branch, then the tag by name (`git push fork vX.Y.Z`).
-   Don't use `--follow-tags`: it also pushes the tags of the projects this one comes from.
-5. Build `assembleNonRoot_gameDebug` at the tag. Gradle names the files its own way, in `app/build/outputs/apk/nonRoot_game/debug`:
-   rename the arm64-v8a one to `OpossumPlay-vX.Y.Z-arm64-v8a.apk` and the armeabi-v7a one to
-   `OpossumPlay-vX.Y.Z-armeabi-v7a.apk`. Attach both to the GitHub release.
-
-## Artemis's own README
-
-*From here on, the text is by the author of Artemis, about Artemis. It is kept as written.*
-
-An open source client for [Apollo](https://github.com/ClassicOldSong/Apollo)/[Sunshine](https://github.com/LizardByte/Sunshine).
-
-Artemis Android will allow you to stream your collection of games from your Windows PC to your Android device,
-whether in your own home or over the internet.
-
-Artemis is currently the best fork of Moonlight with loads of optimizations for office usage.
-
-A more seamless experience with virtual display will be Artemis paired with [Apollo](https://github.com/ClassicOldSong/Apollo).
-
-### Features
-
-If you switch back to the main stream version, you'll be missing the following awesome features which are very unlikely to be added there:
-
-1. Custom virtual buttons with import and export support.
-2. [Custom resolutions](https://github.com/moonlight-stream/moonlight-android/pull/1349).
-3. Custom bitrates.
-4. [Multiple mouse mode switching](https://github.com/moonlight-stream/moonlight-android/pull/1304) (normal mouse, [multi-touch](https://github.com/moonlight-stream/moonlight-android/pull/1364), touchpad, disabled, local cursor mode).
-5. Optimized virtual gamepad skins and free joystick.
-6. External monitor mode.
-7. Joycon D-pad support.
-8. Simplified performance information display.
-9. [Game back menu](https://github.com/moonlight-stream/moonlight-android/pull/1171).
-10. Custom shortcut commands.
-11. Easy soft keyboard switching.
-12. Portrait mode.
-13. Display on top mode, useful for foldable phones.
-14. [Virtual touchpad space and sensitivity adjustment](https://github.com/moonlight-stream/moonlight-android/issues/1348#issuecomment-2236344729) for playing right-click view games, such as Warcraft.
-15. Force use device's own vibration motor (in case your gamepad's vibration is not effective).
-16. Gamepad debugging page to view gamepad vibration and gyroscope information, as well as the app, Android and kernel version information.
-17. Trackpad tap/scrolling support
-18. Natural track pad mode with touch screen
-19. Non-QWERTY keyboard layout support
-20. Quick Meta key with physical BACK button
-21. Frame rate lock fix for some devices
-22. Video scale mode: Fit/Fill/Stretch
-23. View pan/zoom support
-24. Rotate screen in-game
-25. Add option to quit app directly
-26. Samsung DeX scrolling support
-27. Proper click/scroll/right-click for trackpad on generic Android tablet when using local cursor
-28. Virtual Display integration with [Apollo](https://github.com/ClassicOldSong/Apollo)
-29. Server Command integration with [Apollo](https://github.com/ClassicOldSong/Apollo)
-30. Clipboard sync (requires Apollo)
-31. SBS 3D for external Displays (Using AI MiDaS v2 Lite)
-
-### Disclaimer
-
-This is the `go away` version of Moonlight Android.
-
-I got kicked from Moonlight and Sunshine's Discord server literally for helping people out.
-
-This is what I got for finding a bug, opened an issue, getting no response, troubleshoot myself, fixed the issue myself, shared it by PR to the main repo hoping my efforts can help someone else during the maintainance gap.
-
-Yes, I'm going away. Fixes and improvements on this fork are not necessarily be merged to the main repo either. I have also started [a fork of Sunshine called Apollo](https://github.com/ClassicOldSong/Apollo) and will add useful features that will never get merged by the main repo shortly. [Apollo](https://github.com/ClassicOldSong/Apollo) and [Moonlight Noir](https://github.com/ClassicOldSong/moonlight-android) will no longer be compatible with OG Sunshine and OG Moonlight eventually, but they'll work even better with much more carefully designed features.
-
-The main repo had stayed silent for 5 months, with nobody actually responding to issues, and people are getting totally no help besides the limited FAQ in their Discord server. I tried to answer issues and questions, solve problems within my ablilty but I got kicked out just for helping others.
-
-**PRs for feature improvements are welcomed here unlike the main repo, your ideas are more likely to be appreciated and your efforts are actually being respected. We welcome people who can and willing to share their efforts, helping yourselves and other people in need.**
-
-**Update**: They have contacted me and apologized for this incident, but the fact it **happened** still motivated me to start my own fork.
-
-### Downloads of Artemis
-
-* [Download APK directly](https://github.com/ClassicOldSong/moonlight-android/releases)
-* With [Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.limelight.noir%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FClassicOldSong%2Fmoonlight-android%22%2C%22author%22%3A%22ClassicOldSong%22%2C%22name%22%3A%22Artemis%22%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%5C%22nonRoot%5C%22%2C%5C%22matchGroutToUse%5C%22%3A%5C%22%241%5C%22%2C%5C%22versionExtractionRegEx%5C%22%3A%5C%22v(.%2B)%5C%22%7D%22%7D)
+3. Run the tests.
+4. Commit `release: vX.Y.Z` and tag it with `git tag -a vX.Y.Z`. Push the branch, then the tag by name
+   (`git push origin vX.Y.Z`). Don't use `--follow-tags`: it also pushes the tags of the projects this one comes from.
+5. Build at the tag. Rename the arm64-v8a file to `OpossumPlay-vX.Y.Z-arm64-v8a.apk` and the armeabi-v7a one to
+   `OpossumPlay-vX.Y.Z-armeabi-v7a.apk`, and attach both to the GitHub release.
