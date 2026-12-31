@@ -54,4 +54,31 @@ public class PhoneKeyboardPageTest {
         }
         assertTrue(html.contains("mic_problem: 'Microphone unavailable'"));
     }
+
+    /** The name of the old app is only left in what the app and a paired phone have agreed on. */
+    @Test public void pageHasTheNewName() throws Exception {
+        String html = readAsset("phone_keyboard/index.html");
+        assertTrue(html.contains("<title>Opossum Play keyboard</title>"));
+        String rest = html.replace("X-Pheme-Key", "").replaceAll("'pheme-(pw|tab|speed)'", "").replace("name=\"pheme-text\"", "");
+        assertFalse(rest.toLowerCase(Locale.ROOT).contains("pheme"));
+        // What a phone has saved must stay readable
+        for (String key : new String[]{"pheme-pw", "pheme-tab", "pheme-speed"}) assertTrue(key, html.contains("getItem('" + key + "')"));
+    }
+
+    /** Every text that is marked for it has its Italian one, and none is left over. */
+    @Test public void pageHasEveryTextInItalianToo() throws Exception {
+        String html = readAsset("phone_keyboard/index.html");
+        String italian = html.substring(html.indexOf("var IT = {"), html.indexOf("if (ITALIAN) {"));
+        java.util.Set<String> used = new java.util.TreeSet<>(), there = new java.util.TreeSet<>();
+        java.util.regex.Matcher marks = java.util.regex.Pattern.compile("data-[tlp]=\"(\\w+)\"").matcher(html);
+        while (marks.find()) used.add(marks.group(1));
+        used.add("title");
+        java.util.regex.Matcher texts = java.util.regex.Pattern.compile("(\\w+): '").matcher(italian);
+        while (texts.find()) there.add(texts.group(1));
+        org.junit.Assert.assertEquals(used, there);
+        // Twice each: once per language
+        for (VoiceTypingState.Status s : VoiceTypingState.Status.values()) {
+            org.junit.Assert.assertEquals(s.name(), 3, html.split("    " + s.name().toLowerCase(Locale.ROOT) + ": ", -1).length);
+        }
+    }
 }

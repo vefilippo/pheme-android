@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The window is as wide as the screen and as tall as the card with its margins: ScreenMargins -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/op_menu_outside"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <com.limelight.ui.kit.SheetCard
+        android:id="@+id/op_menu_card"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp">
+
+        <!-- The card cuts what scrolls out of its part. So each part keeps the room for its own focus outlines. -->
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/stream_menu_padding"
+            android:paddingTop="8dp"
+            android:paddingBottom="@dimen/op_focus_room"
+            android:paddingEnd="@dimen/stream_menu_padding">
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/op_menu_title"
+                style="@style/Opossum.Heading"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1" />
+
+            <View
+                android:id="@+id/op_menu_dot"
+                android:layout_width="8dp"
+                android:layout_height="8dp"
+                android:layout_marginStart="14dp"
+                android:layout_marginEnd="7dp"
+                android:background="@drawable/op_menu_dot" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/op_menu_pc"
+                style="@style/Opossum.Muted"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/op_menu_back"
+                style="@style/Opossum.Pill"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/stream_menu_back"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <com.limelight.ui.kit.OutlineScrollView
+            android:id="@+id/op_menu_scroll"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_weight="1">
+
+            <FrameLayout
+                android:id="@+id/op_menu_panel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:paddingStart="@dimen/stream_menu_padding_less_row"
+                android:paddingTop="@dimen/op_focus_room"
+                android:paddingEnd="@dimen/stream_menu_padding_less_row"
+                android:paddingBottom="@dimen/op_focus_room" />
+        </com.limelight.ui.kit.OutlineScrollView>
+
+        <View
+            android:id="@+id/op_menu_divider"
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginStart="@dimen/stream_menu_padding"
+            android:layout_marginTop="4dp"
+            android:layout_marginEnd="@dimen/stream_menu_padding"
+            android:background="@color/op_border" />
+
+        <com.limelight.streammenu.ColumnsLayout
+            android:id="@+id/op_menu_tiles"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:paddingStart="@dimen/stream_menu_padding"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp"
+            android:paddingEnd="@dimen/stream_menu_padding" />
+    </com.limelight.ui.kit.SheetCard>
+</FrameLayout>

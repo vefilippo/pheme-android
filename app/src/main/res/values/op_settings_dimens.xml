@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Both with the room of the focus outline -->
+    <dimen name="op_settings_groups_width">242dp</dimen>
+    <dimen name="op_settings_gap">20dp</dimen>
+    <!-- For a finger. On a TV all nine fit without scrolling: see values-television. -->
+    <dimen name="op_settings_group_height">48dp</dimen>
+    <dimen name="op_settings_row_gap">10dp</dimen>
+</resources>

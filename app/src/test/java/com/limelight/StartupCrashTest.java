@@ -6,6 +6,7 @@ import android.content.SharedPreferences;
 
 import androidx.test.core.app.ApplicationProvider;
 
+import com.limelight.home.HomeContract;
 import com.limelight.preferences.PreferenceConfiguration;
 import com.limelight.profiles.ProfilesManager;
 import com.limelight.utils.UiHelper;
@@ -137,15 +138,15 @@ public class StartupCrashTest {
 
     @Test
     public void testMissingRequiredIntentExtras() {
-        // Test AppView with missing required intent extras
+        // Test the home screen without the extras that name a PC
+        knowGlRenderer();
         Intent intent = new Intent();
         // Missing NAME_EXTRA and UUID_EXTRA
 
         try {
-            AppView activity = Robolectric.buildActivity(AppView.class, intent).create().get();
-            // Should either handle gracefully or finish cleanly
-            assertTrue("Activity should either work or finish cleanly",
-                      activity != null && (!activity.isFinishing() || activity.isFinishing()));
+            PcView activity = Robolectric.buildActivity(PcView.class, intent).setup().get();
+            assertNotNull("The home screen should be there", activity.findViewById(R.id.op_home_page));
+            assertFalse("Activity should not be finishing", activity.isFinishing());
         } catch (Exception e) {
             fail("Missing intent extras should be handled gracefully: " + e.getMessage());
         }
@@ -153,14 +154,16 @@ public class StartupCrashTest {
 
     @Test
     public void testInvalidUuidInIntent() {
-        // Test AppView with invalid UUID
+        // Test the home screen with an invalid UUID
+        knowGlRenderer();
         Intent intent = new Intent();
-        intent.putExtra(AppView.NAME_EXTRA, "Test Computer");
-        intent.putExtra(AppView.UUID_EXTRA, "invalid-uuid");
+        intent.putExtra(HomeContract.NAME_EXTRA, "Test Computer");
+        intent.putExtra(HomeContract.UUID_EXTRA, "invalid-uuid");
 
         try {
-            AppView activity = Robolectric.buildActivity(AppView.class, intent).create().get();
-            assertNotNull("Should handle invalid UUID", activity);
+            PcView activity = Robolectric.buildActivity(PcView.class, intent).setup().get();
+            assertNotNull("The home screen should be there", activity.findViewById(R.id.op_home_page));
+            assertFalse("Activity should not be finishing", activity.isFinishing());
         } catch (Exception e) {
             fail("Invalid UUID should be handled gracefully: " + e.getMessage());
         }
@@ -226,6 +229,7 @@ public class StartupCrashTest {
     @Test
     public void testActivityLifecycleTransitions() {
         // Test rapid activity lifecycle transitions that might cause crashes
+        knowGlRenderer();
         try {
             PcView activity = Robolectric.buildActivity(PcView.class)
                 .create()
@@ -271,6 +275,14 @@ public class StartupCrashTest {
         } catch (Exception e) {
             fail("Network unavailability should not crash startup: " + e.getMessage());
         }
+    }
+
+    /** The GL renderer is known, so the home screen itself comes up, and not only the view that asks for the renderer. */
+    private void knowGlRenderer() {
+        context.getSharedPreferences("GlPreferences", 0).edit()
+                .putString("Renderer", "TestRenderer")
+                .putString("Fingerprint", android.os.Build.FINGERPRINT)
+                .commit();
     }
 
     private void deleteRecursively(File f) {

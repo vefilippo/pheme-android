@@ -45,9 +45,11 @@ import com.limelight.binding.video.MediaCodecDecoderRenderer;
 import com.limelight.binding.video.MediaCodecHelper;
 import com.limelight.binding.video.PerfOverlayListener;
 import com.limelight.phonekeyboard.TextSplitter;
+import com.limelight.home.PendingQuits;
 import com.limelight.nvstream.NvConnection;
 import com.limelight.nvstream.NvConnectionListener;
 import com.limelight.nvstream.StreamConfiguration;
+import com.limelight.nvstream.StreamProblem;
 import com.limelight.nvstream.http.ComputerDetails;
 import com.limelight.nvstream.http.NvApp;
 import com.limelight.nvstream.http.NvHTTP;
@@ -60,9 +62,11 @@ import com.limelight.profiles.ProfilesManager;
 import com.limelight.ui.ExternalControllerView;
 import com.limelight.ui.GameGestures;
 import com.limelight.ui.StreamContainer;
+import com.limelight.ui.kit.ShortMessage;
 import com.limelight.utils.Dialog;
 import com.limelight.utils.ExternalDisplayControlActivity;
 import com.limelight.utils.MouseModeOption;
+import com.limelight.utils.NetworkErrors;
 import com.limelight.utils.PanZoomHandler;
 import com.limelight.utils.PerformanceDataTracker;
 import com.limelight.utils.ServerHelper;
@@ -72,7 +76,6 @@ import com.limelight.utils.UiHelper;
 
 import android.annotation.SuppressLint;
 import android.annotation.TargetApi;
-import android.app.AlertDialog;
 import android.app.PictureInPictureParams;
 import android.app.Service;
 import android.content.ClipData;
@@ -122,14 +125,15 @@ import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.TextView;
-import android.widget.Toast;
 import android.widget.ImageButton;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.preference.PreferenceManager;
 
 import android.os.Looper;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -208,7 +212,8 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
     public NvConnection conn;
     private ConnectionTypingSink phoneKeyboardSink;
-    private SpinnerDialog spinner;
+    /** Set and cleared on the main thread. */
+    private volatile SpinnerDialog spinner;
     private boolean displayedFailureDialog = false;
     private boolean connecting = false;
     public boolean connected = false;
@@ -242,7 +247,12 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     private float lastAbsTouchUpX, lastAbsTouchUpY;
     private float lastAbsTouchDownX, lastAbsTouchDownY;
 
-    private boolean quitOnStop = false;
+    private volatile boolean quitOnStop = false;
+    private final StreamEnd streamEnd = new StreamEnd();
+    /** How long quitting a game waits for the end of its stream. Usually that takes a few tenths of a second. */
+    private static final long LONGEST_STOP_BEFORE_QUIT_MS = 5000;
+    /** From the moment the user quits until the PC has answered. */
+    private volatile PendingQuits.Quit pendingQuit;
     private boolean isHidingOverlays;
     private boolean floatingButtonShown;
     private boolean overlayToggleZoomButtonShown;
@@ -372,6 +382,8 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     public static final String EXTRA_APP_HDR = "HDR";
     public static final String EXTRA_SERVER_CERT = "ServerCert";
     public static final String EXTRA_VDISPLAY = "VirtualDisplay";
+    /** The id of the running game that the user has agreed to quit for this one. Without it none is quit. */
+    public static final String EXTRA_AGREED_TO_QUIT = "AgreedToQuit";
     public static final String EXTRA_SERVER_COMMANDS = "ServerCommands";
     public static final String EXTRA_DISPLAY_ID = "DisplayID";
 
@@ -397,13 +409,23 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         void showMenu(GameInputDevice devic);
         void hideMenu();
         boolean isMenuOpen();
+        /** A key that reached the game's window while the menu is open. False if it's for Android, such as the volume. */
+        boolean handleKey(KeyEvent event);
     }
 
     public GameMenuCallbacks gameMenuCallbacks;
 
     public boolean isInputOnly = true;
     public boolean allowChangeMouseMode = true;
+    private int mouseMode;
     private boolean onExternelDisplay = false;
+    /** Long enough to read an error. */
+    private static final long ERROR_ON_OTHER_DISPLAY_MS = 10_000;
+    /** The reason for the current step's failure, for the error at the end. The steps can be tried again. */
+    @Nullable
+    private volatile String whyItFailed;
+    /** What has been said about the stream that starts. Only for the thread that connects. */
+    private final Set<StreamProblem> startWarnings = EnumSet.noneOf(StreamProblem.class);
     private ImageButton floatingMenuButton;
     private ImageButton overlayToggleButton;
     private float floatingButtonDX, floatingButtonDY;
@@ -444,6 +466,13 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         }
     };
 
+    /** The language belongs to the activity itself, so that no change of the device takes it away. */
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        applyOverrideConfiguration(UiHelper.languageOverride(newBase));
+        super.attachBaseContext(newBase);
+    }
+
     @SuppressLint({"MissingInflatedId", "ClickableViewAccessibility"})
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -452,8 +481,6 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         instance = this;
         com.limelight.phonekeyboard.PhoneKeyboardService.get(this).refresh();
         timerHandler = new Handler(Looper.getMainLooper());
-
-        UiHelper.setLocale(this);
 
         // We don't want a title bar
         requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -491,8 +518,8 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         clipboardManager = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
 
         // Start the spinner
-        spinner = SpinnerDialog.displayDialog(this, getResources().getString(R.string.conn_establishing_title),
-                getResources().getString(R.string.conn_establishing_msg), true);
+        spinner = SpinnerDialog.displayDialog(this, getString(R.string.screens_stream_title),
+                getString(R.string.screens_stream_connecting), true);
 
 
         Display currentDisplay = null;
@@ -740,11 +767,11 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
                     if (!willStreamHdr) {
                         // Nope, no HDR for us :(
-                        Toast.makeText(this, "Display does not support HDR10", Toast.LENGTH_LONG).show();
+                        ShortMessage.show(this, R.string.screens_hdr_no_display, true);
                     }
                 }
                 else {
-                    Toast.makeText(this, "HDR requires Android 7.0 or later", Toast.LENGTH_LONG).show();
+                    ShortMessage.show(this, R.string.screens_hdr_old_android, true);
                 }
             }
         }
@@ -826,16 +853,16 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 // Don't stream HDR if the decoder can't support it
         if (willStreamHdr && !decoderRenderer.isHevcMain10Hdr10Supported() && !decoderRenderer.isAv1Main10Supported()) {
             willStreamHdr = false;
-            Toast.makeText(this, "Decoder does not support HDR10 profile", Toast.LENGTH_LONG).show();
+            ShortMessage.show(this, R.string.screens_hdr_no_decoder, true);
         }
         // Display a message to the user if HEVC was forced on but we still didn't find a decoder
         if (prefConfig.videoFormat == PreferenceConfiguration.FormatOption.FORCE_HEVC && !decoderRenderer.isHevcSupported()) {
-            Toast.makeText(this, "No HEVC decoder found", Toast.LENGTH_LONG).show();
+            ShortMessage.show(this, R.string.screens_no_hevc, true);
         }
 
         // Display a message to the user if AV1 was forced on but we still didn't find a decoder
         if (prefConfig.videoFormat == PreferenceConfiguration.FormatOption.FORCE_AV1 && !decoderRenderer.isAv1Supported()) {
-            Toast.makeText(this, "No AV1 decoder found", Toast.LENGTH_LONG).show();
+            ShortMessage.show(this, R.string.screens_no_av1, true);
         }
 
         // H.264 is always supported
@@ -926,6 +953,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                 new ComputerDetails.AddressTuple(host, port),
                 httpsPort, uniqueId, config,
                 PlatformBinding.getCryptoProvider(this), serverCert);
+        conn.setAgreedToQuit(getIntent().getIntExtra(EXTRA_AGREED_TO_QUIT, 0));
         controllerHandler = new ControllerHandler(this, conn, this, prefConfig);
         keyboardTranslator = new KeyboardTranslator(prefConfig);
 
@@ -977,7 +1005,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
             // If we can't find an AVC decoder, we can't proceed
             Dialog.displayDialog(this, getResources().getString(R.string.conn_error_title),
-                    "This device or ROM doesn't support hardware accelerated H.264 playback.", true);
+                    getString(R.string.screens_stream_no_h264), true);
             return;
         }
 
@@ -1002,7 +1030,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
                 // Starten Sie die NvConnection
                 usbAudioRenderer = new UsbAudioRenderer(usbAudio,
-                        new AndroidAudioRenderer(Game.this, prefConfig.playHostAudio),
+                        new AndroidAudioRenderer(Game.this, prefConfig.enableAudioFx),
                         SystemClock::elapsedRealtime);
                 conn.start(usbAudioRenderer, decoderRenderer, Game.this);
             }
@@ -1317,6 +1345,9 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     @Override
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
+
+        // Android doesn't make this screen again for another language of the device. "Default" follows it here.
+        UiHelper.setLocale(this);
 
         // Set requested orientation for possible new screen size
         setPreferredOrientationForActivity();
@@ -1903,7 +1934,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         super.onStop();
 
         SpinnerDialog.closeDialogs(this);
-        Dialog.closeDialogs();
+        Dialog.closeDialogs(this);
 
         if (virtualController != null) {
             virtualController.hide();
@@ -1962,7 +1993,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
             if (message != null) {
                 if (prefConfig.enableLatencyToast) {
-                    Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+                    ShortMessage.show(this, message, true);
                 }
             }
 
@@ -2188,6 +2219,10 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             return true;
         }
 
+        if (isGameMenuOpen()) {
+            return currentMenu().handleKey(event);
+        }
+
         // Pass-through virtual navigation keys
         if ((event.getFlags() & KeyEvent.FLAG_VIRTUAL_HARD_KEY) != 0) {
             return false;
@@ -2283,6 +2318,10 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             return true;
         }
 
+        if (isGameMenuOpen()) {
+            return currentMenu().handleKey(event);
+        }
+
         // Pass-through virtual navigation keys
         if ((event.getFlags() & KeyEvent.FLAG_VIRTUAL_HARD_KEY) != 0) {
             return false;
@@ -2367,7 +2406,9 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             return false;
         }
 
-        conn.sendUtf8Text(event.getCharacters());
+        if (!isGameMenuOpen()) {
+            conn.sendUtf8Text(event.getCharacters());
+        }
         return true;
     }
 
@@ -2478,17 +2519,17 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                     try {
                         if (!httpConn.sendClipboard(clipboardText)) {
                             if (prefConfig.smartClipboardSyncToast) {
-                                Game.this.runOnUiThread(() -> Toast.makeText(Game.this, getString(R.string.clipboard_sync_unsupported), Toast.LENGTH_SHORT).show());
+                                Game.this.runOnUiThread(() -> ShortMessage.show(Game.this, getString(R.string.clipboard_sync_unsupported), false));
                             }
                         } else {
                             if (prefConfig.smartClipboardSyncToast) {
-                                Game.this.runOnUiThread(() -> Toast.makeText(Game.this, getString(R.string.send_clipboard_success), Toast.LENGTH_SHORT).show());
+                                Game.this.runOnUiThread(() -> ShortMessage.show(Game.this, getString(R.string.send_clipboard_success), false));
                             }
                         }
                     } catch (Exception e) {
                         e.printStackTrace();
                         if (prefConfig.smartClipboardSyncToast) {
-                            Game.this.runOnUiThread(() -> Toast.makeText(Game.this, getString(R.string.send_clipboard_failed) + e.getMessage(), Toast.LENGTH_SHORT).show());
+                            Game.this.runOnUiThread(() -> ShortMessage.show(Game.this, getString(R.string.send_clipboard_failed) + NetworkErrors.explain(Game.this, "Sending the clipboard", e), false));
                         }
                     }
                 }
@@ -2506,7 +2547,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             return false;
         }
 
-        if (delay == 0 && gameMenuCallbacks != null && gameMenuCallbacks.isMenuOpen()) {
+        if (delay == 0 && isGameMenuOpen()) {
             return false;
         }
 
@@ -2537,12 +2578,12 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
                     clipboardManager.setPrimaryClip(clipData);
                     if (prefConfig.smartClipboardSyncToast) {
-                        Game.this.runOnUiThread(() -> Toast.makeText(Game.this, getString(R.string.get_clipboard_success), Toast.LENGTH_SHORT).show());
+                        Game.this.runOnUiThread(() -> ShortMessage.show(Game.this, getString(R.string.get_clipboard_success), false));
                     }
                 } catch (Exception e) {
                     e.printStackTrace();
                     if (prefConfig.smartClipboardSyncToast) {
-                        Game.this.runOnUiThread(() -> Toast.makeText(Game.this, getString(R.string.get_clipboard_failed) + e.getMessage(), Toast.LENGTH_SHORT).show());
+                        Game.this.runOnUiThread(() -> ShortMessage.show(Game.this, getString(R.string.get_clipboard_failed) + NetworkErrors.explain(Game.this, "Getting the clipboard", e), false));
                     }
                 }
                 clipboardSyncRunning = false;
@@ -2918,6 +2959,12 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     // Returns true if the event was consumed
     // NB: View is only present if called from a view callback
     public boolean handleMotionEvent(View view, MotionEvent event) {
+        // The rest of a gesture that began before the menu opened, or input for the game's window on another display.
+        // What was held is already released.
+        if (isGameMenuOpen()) {
+            return true;
+        }
+
         // Pass through mouse/touch/joystick input if we're not grabbing
         if (!grabbedInput) {
             return false;
@@ -3590,7 +3637,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             @Override
             public void run() {
                 if (spinner != null) {
-                    spinner.setMessage(getResources().getString(R.string.conn_starting) + " " + stage);
+                    spinner.setMessage(describe(stage));
                 }
             }
         });
@@ -3598,9 +3645,11 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
     @Override
     public void stageComplete(String stage) {
+        whyItFailed = null;
     }
 
     private void stopConnection() {
+        hideGameMenu();
         stopMicrophoneCapture();
 
         if (connecting || connected) {
@@ -3616,6 +3665,8 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             // Update GameManager state to indicate we're no longer in game
             UiHelper.notifyStreamEnded(this);
 
+            String pcUuid = getIntent().getStringExtra(EXTRA_PC_UUID);
+
             // Stop may take a few hundred ms to do some network I/O to tell
             // the server we're going away and clean up. Let it run in a separate
             // thread to keep things smooth for the UI. Inside moonlight-common,
@@ -3623,15 +3674,36 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             // during the process of stopping this one.
             new Thread() {
                 public void run() {
-                    conn.stop();
-                    if (httpConn != null && quitOnStop) {
-                        try {
-                            sleep(1000);
-                            httpConn.quitApp();
-                            Game.this.runOnUiThread(() -> Toast.makeText(Game.this, Game.this.getResources().getString(R.string.applist_quit_success) + " " + appName, Toast.LENGTH_LONG).show());
-                        } catch (Exception e) {
-                            Game.this.runOnUiThread(() -> Toast.makeText(Game.this, e.getMessage(), Toast.LENGTH_LONG).show());
+                    try {
+                        stopAndQuit();
+                    } finally {
+                        if (pendingQuit != null) {
+                            pendingQuit.end();
                         }
+                    }
+                }
+
+                private void stopAndQuit() {
+                    // With a PC that has gone silent this can take very long, or never end. The game is quit all the same.
+                    boolean stopped = streamEnd.stop(conn::stop, LONGEST_STOP_BEFORE_QUIT_MS);
+                    if (httpConn != null && quitOnStop) {
+                        if (pendingQuit == null) {
+                            // The connection was already ending when the user quit
+                            pendingQuit = PendingQuits.begin(pcUuid);
+                        }
+                        String message;
+                        try {
+                            if (stopped) {
+                                sleep(1000);
+                            }
+                            message = httpConn.quitApp()
+                                    ? ServerHelper.named(Game.this, appName, R.string.screens_quit_done, R.string.screens_quit_done_unnamed)
+                                    : ServerHelper.named(Game.this, appName, R.string.screens_quit_failed, R.string.screens_quit_failed_unnamed);
+                        } catch (Exception e) {
+                            message = NetworkErrors.explain(Game.this, "Quitting " + appName, e);
+                        }
+                        String result = message;
+                        runOnUiThread(() -> ShortMessage.show(Game.this, result, true));
                     }
                 }
             }.start();
@@ -3739,13 +3811,13 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         }
         else if (voiceOn && !permission) {
             idleStatus = VoiceTypingState.Status.MIC_PROBLEM;
-            idleDetail = "no permission";
+            idleDetail = getString(R.string.voice_status_no_permission);
             idleProblem = getString(R.string.voice_typing_overlay_problem_permission);
         }
         else if (voiceOn && headsetMicOff) {
             idleStatus = VoiceTypingState.Status.MIC_PROBLEM;
-            idleDetail = "headset mic off, sound on TV";
-            // Just the mic, on red: the badge stays small in its corner
+            idleDetail = getString(R.string.voice_status_sound_on_tv);
+            // Just the mic, on orange: the badge stays small in its corner
             idleProblem = getString(R.string.voice_typing_overlay_idle);
             idleProblemAlert = true;
         }
@@ -3813,7 +3885,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         if (!microphoneCaptureManager.startPreview(deviceId, null)) {
             LimeLog.warning("Voice typing: unable to start microphone capture");
             microphoneCaptureManager.setPcmTap(null);
-            stopVoiceTyping(VoiceTypingState.Status.MIC_PROBLEM, "capture failed to start",
+            stopVoiceTyping(VoiceTypingState.Status.MIC_PROBLEM, getString(R.string.voice_status_mic_failed),
                     getString(R.string.voice_typing_overlay_problem_microphone));
         }
     }
@@ -3850,7 +3922,8 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         else {
             // Found by the engine's transcription thread, never here or on the main thread.
             transcriber = new DiscoveringTranscriber(VoiceTypingHttp.CLIENT,
-                    new WhisperDiscovery(VoiceTypingHttp.CLIENT, WhisperDiscovery.prefs(this)), host, config.token);
+                    new WhisperDiscovery(VoiceTypingHttp.CLIENT, WhisperDiscovery.prefs(this)), host, config.token,
+                    getString(R.string.voice_status_searching, host));
         }
         VoiceTypingEngine.logShortPhraseText = BuildConfig.DEBUG; // keyword tuning
         voiceTypingEngine = new VoiceTypingEngine(SpeechDetectors.create(this), transcriber,
@@ -3872,7 +3945,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         stopVoiceTyping(status, detail, problem, false);
     }
 
-    /** As above; problemAlert shows the problem on the red alert background. */
+    /** As above; problemAlert shows the problem on the orange alert background. */
     private void stopVoiceTyping(VoiceTypingState.Status status, String detail, String problem,
                                  boolean problemAlert) {
         if (voiceTypingEngine != null) {
@@ -3895,10 +3968,15 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         final int portTestResult = MoonBridge.testClientConnectivity(ServerHelper.CONNECTION_TEST_SERVER, 443, portFlags);
 
         if (errorCode == 0 && portFlags != 0 && (portTestResult == MoonBridge.ML_TEST_RESULT_INCONCLUSIVE || portTestResult == 0)) {
-            spinner.setMessage(getResources().getString(R.string.unlocking_or_starting));
+            // On this thread the window may be on its way out already
+            SpinnerDialog waiting = spinner;
+            if (waiting != null) {
+                waiting.setMessage(getResources().getString(R.string.unlocking_or_starting));
+            }
             return true;
         }
 
+        final String why = whyItFailed;
         runOnUiThread(new Runnable() {
             @Override
             public void run() {
@@ -3914,12 +3992,15 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                     // If video initialization failed and the surface is still valid, display extra information for the user
                     Surface currentSurface = streamContainer.getSurface();
                     if (stage.contains("video") && currentSurface != null && currentSurface.isValid()) {
-                        Toast.makeText(Game.this, getResources().getText(R.string.video_decoder_init_failed), Toast.LENGTH_LONG).show();
+                        ShortMessage.show(Game.this, getResources().getText(R.string.video_decoder_init_failed), true);
                     }
 
-                    String dialogText = getResources().getString(R.string.conn_error_msg) + " " + stage +" (error "+errorCode+")";
+                    String dialogText = getString(R.string.screens_stream_failed,
+                            StreamStages.asPart(describe(stage)), errorCode);
 
-                    switch (errorCode) {
+                    if (why != null) {
+                        dialogText += "\n\n" + why;
+                    } else switch (errorCode) {
                         case 403: {
                             dialogText += "\n\n" + getResources().getString(R.string.error_msg_permission_denied) + " (" + getResources().getString(R.string.permission_launch_app) + ")";
                             break;
@@ -3951,16 +4032,10 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         return false;
     }
 
+    /** Nobody may have a remote for the other display, so its error goes by itself. Here it waits for OK. */
     private void finishSecondScreen() {
-        // Otherwise screen stays connected but not working with no way of quitting it
-        if (prefConfig.enableFullExDisplay) {
-            Handler h = new Handler();
-            h.postDelayed(new Runnable() {
-                @Override
-                public void run() {
-                    finish();
-                }
-            }, 2000);
+        if (prefConfig.enableFullExDisplay && onExternelDisplay) {
+            new Handler(Looper.getMainLooper()).postDelayed(this::finish, ERROR_ON_OTHER_DISPLAY_MS);
         }
     }
 
@@ -4150,26 +4225,37 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     }
 
     @Override
-    public void displayMessage(final String message) {
-        runOnUiThread(new Runnable() {
-            @Override
-            public void run() {
-                Toast.makeText(Game.this, message, Toast.LENGTH_LONG).show();
-            }
-        });
+    public void onProblem(StreamProblem problem) {
+        LimeLog.warning("Before the stream: " + problem);
+        String text = StreamStages.explain(this, problem);
+        if (problem != StreamProblem.NO_HDR && problem != StreamProblem.NO_4K) {
+            whyItFailed = text;
+        } else if (startWarnings.add(problem)) {
+            displayTransientMessage(text);
+        }
+    }
+
+    @Override
+    public void onError(Exception e) {
+        whyItFailed = NetworkErrors.explain(this, "Starting the stream", e);
+    }
+
+    /** The game's name stands for the step in which the PC starts it. A shortcut may not know the name. */
+    private String describe(String stage) {
+        return appName == null && app != null && stage.equals(app.getAppName())
+                ? getString(R.string.screens_stage_open) : StreamStages.describe(this, stage);
     }
 
     private void showHeadsetVolume(int percent) {
         displayTransientMessage(getString(R.string.usb_headset_volume, percent));
     }
 
-    @Override
-    public void displayTransientMessage(final String message) {
+    private void displayTransientMessage(final String message) {
         if (!prefConfig.disableWarnings) {
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
-                    Toast.makeText(Game.this, message, Toast.LENGTH_LONG).show();
+                    ShortMessage.show(Game.this, message, true);
                 }
             });
         }
@@ -4277,11 +4363,17 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
     @Override
     public void mouseMove(int deltaX, int deltaY) {
+        if (isGameMenuOpen()) {
+            return;
+        }
         conn.sendMouseMove((short) deltaX, (short) deltaY);
     }
 
     @Override
     public void mouseButtonEvent(int buttonId, boolean down) {
+        if (isGameMenuOpen()) {
+            return;
+        }
         byte buttonIndex;
 
         switch (buttonId)
@@ -4316,16 +4408,25 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
     @Override
     public void mouseVScroll(byte amount) {
+        if (isGameMenuOpen()) {
+            return;
+        }
         conn.sendMouseScroll(amount);
     }
 
     @Override
     public void mouseHScroll(byte amount) {
+        if (isGameMenuOpen()) {
+            return;
+        }
         conn.sendMouseHScroll(amount);
     }
 
     @Override
     public void keyboardEvent(boolean buttonDown, short keyCode) {
+        if (isGameMenuOpen()) {
+            return;
+        }
         short keyMap = keyboardTranslator.translate(keyCode, 0, -1);
         if (keyMap != 0) {
             // handleSpecialKeys() takes the Android keycode
@@ -4459,9 +4560,9 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     public void toggleZoomMode() {
         this.isPanZoomMode = !this.isPanZoomMode;
         if (this.isPanZoomMode) {
-            Toast.makeText(this, getString(R.string.pan_zoom_mode_enabled), Toast.LENGTH_SHORT).show();
+            ShortMessage.show(this, getString(R.string.pan_zoom_mode_enabled), false);
         } else {
-            Toast.makeText(this, getString(R.string.pan_zoom_mode_disabled), Toast.LENGTH_SHORT).show();
+            ShortMessage.show(this, getString(R.string.pan_zoom_mode_disabled), false);
         }
         updateZoomButtonAppearance();
 
@@ -4550,7 +4651,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     }
 
     /**
-     * Displays a dialog allowing the user to select a mouse input mode.
+     * The mouse input modes to choose from in the menu.
      *
      * Behavior:
      * - On regular displays, all available mouse modes are shown.
@@ -4558,13 +4659,9 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
      *   "Trackpad Natural", "Trackpad Gaming", and "Disabled".
      * - An additional option to toggle the local mouse cursor is always included.
      *
-     * When the user selects a mode:
-     * - If it's the toggle option, the local mouse cursor mode is toggled.
-     * - Otherwise, the selected mode is applied and saved to shared preferences.
-     *
-     * @param context The context to use to decide where to show the dialog.
+     * Hand the index of the chosen one to {@link #setMouseMode}.
      */
-    public void selectMouseMode(Context context){
+    public List<MouseModeOption> getMouseModes() {
         String[] allModes = getResources().getStringArray(R.array.mouse_mode_names);
 
         Set<String> allowedLabels = new HashSet<>(Arrays.asList(
@@ -4584,32 +4681,25 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         }
 
         options.add(new MouseModeOption(-1, getString(R.string.toggle_local_mouse_cursor)));
+        return options;
+    }
 
-        String[] labels = new String[options.size()];
-        for (int i = 0; i < options.size(); i++) {
-            labels[i] = options.get(i).label;
+    /**
+     * Applies one of {@link #getMouseModes}, and saves it if the user wants it remembered. -1 shows or hides the local
+     * mouse cursor instead.
+     */
+    public void setMouseMode(int index) {
+        if (index == -1) {
+            toggleMouseLocalCursor();
+            return;
         }
-        final MouseModeOption[] optionArray = options.toArray(new MouseModeOption[0]);
-
-        new AlertDialog.Builder(context)
-                .setTitle(getString(R.string.game_menu_select_mouse_mode))
-                .setItems(labels, (dialog, which) -> {
-                    dialog.dismiss();
-                    MouseModeOption selected = optionArray[which];
-                    if (selected.index == -1) {
-                        toggleMouseLocalCursor();
-                    } else {
-                        applyMouseMode(selected.index);
-                        if (prefConfig.rememberMouseMode) {
-                            ProfilesManager.getInstance().getOverlayingSharedPreferences(this)
-                                    .edit()
-                                    .putString("mouse_mode_list", String.valueOf(selected.index))
-                                    .apply();
-                        }
-                    }
-                })
-                .create()
-                .show();
+        applyMouseMode(index);
+        if (prefConfig.rememberMouseMode) {
+            ProfilesManager.getInstance().getOverlayingSharedPreferences(this)
+                    .edit()
+                    .putString("mouse_mode_list", String.valueOf(index))
+                    .apply();
+        }
     }
 
     //本地鼠标光标切换
@@ -4626,7 +4716,13 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         }
     }
 
+    /** The index of the one in use among all mouse modes, see {@link MouseModeOption#index}. */
+    public int getMouseMode() {
+        return mouseMode;
+    }
+
     private void applyMouseMode(int mode) {
+        mouseMode = mode;
         switch (mode) {
             case 0: // Multi-touch
                 prefConfig.enableMultiTouchScreen = true;
@@ -4668,6 +4764,18 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         updateZoomButtonAppearance();
     }
 
+    public String getGameName() {
+        return appName;
+    }
+
+    public String getPcName() {
+        return pcName;
+    }
+
+    public boolean isStatsOn() {
+        return prefConfig.enablePerfOverlay;
+    }
+
     public void toggleHUD() {
         prefConfig.enablePerfOverlay = !prefConfig.enablePerfOverlay;
         if (prefConfig.enablePerfOverlay) {
@@ -4694,33 +4802,61 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         finish();
     }
 
+    /** Leaves the stream and closes the game on the PC. The menu has already asked. */
     public void quit() {
-        Context context;
-        if (isOnExternalDisplay() && ExternalDisplayControlActivity.instance != null) {
-            context = ExternalDisplayControlActivity.instance;
-        } else {
-            context = this;
+        quitOnStop = true;
+        if (httpConn != null) {
+            streamEnd.hurry();
         }
-        AlertDialog.Builder builder = new AlertDialog.Builder(context);
-        builder.setTitle(R.string.game_dialog_title_quit_confirm);
-        builder.setMessage(R.string.game_dialog_message_quit_confirm);
+        if ((connecting || connected) && httpConn != null && pendingQuit == null) {
+            // stopConnection() will do it, when the home screen is already back
+            pendingQuit = PendingQuits.begin(getIntent().getStringExtra(EXTRA_PC_UUID));
+        }
+        finish();
+    }
 
-        builder.setPositiveButton(getString(R.string.yes), (dialog, which) -> {
-            quitOnStop = true;
-            dialog.dismiss();
-            finish();
-        });
+    /** The menu that is, or would be, on screen. */
+    private GameMenuCallbacks currentMenu() {
+        GameMenuCallbacks onPhone = isOnExternalDisplay() ? ExternalDisplayControlActivity.getGameMenu() : null;
+        return onPhone != null ? onPhone : gameMenuCallbacks;
+    }
 
-        builder.setNegativeButton(getString(R.string.no), (dialog, which) -> dialog.dismiss());
+    private boolean isGameMenuOpen() {
+        GameMenuCallbacks menu = currentMenu();
+        return menu != null && menu.isMenuOpen();
+    }
 
-        AlertDialog dialog = builder.create();
-        dialog.show();
+    /** Lets go of everything held on the PC: its release goes to the menu's window, or is dropped. */
+    public void onMenuOpened() {
+        for (TouchContext[] contexts : new TouchContext[][]{touchContextMap, trackpadContextMap}) {
+            for (TouchContext context : contexts) {
+                if (context != null) {
+                    context.cancelTouch();
+                    context.setPointerCount(0);
+                }
+            }
+        }
+        if (prefConfig.enableMultiTouchScreen) {
+            conn.sendTouchEvent(MoonBridge.LI_TOUCH_EVENT_CANCEL_ALL, 0, 0, 0, 0, 0, 0, MoonBridge.LI_ROT_UNKNOWN);
+        }
+        controllerHandler.onMenuOpened();
+        conn.releaseHeldInputs();
+
+        modifierFlags = 0;
+        specialKeyCode = KeyEvent.KEYCODE_UNKNOWN;
+        waitingForAllModifiersUp = false;
+        lastButtonState = 0;
+        pendingDrag = isDragging = synthClickPending = pointerSwiping = false;
+    }
+
+    public void onMenuClosed() {
+        controllerHandler.onMenuClosed();
     }
 
     @Override
     public void showGameMenu(GameInputDevice device) {
         if(isOnExternalDisplay()) {
-            ExternalDisplayControlActivity.toggleGameMenu();
+            ExternalDisplayControlActivity.showGameMenu(device);
         } else {
             if (gameMenuCallbacks != null) {
                 gameMenuCallbacks.showMenu(device);
@@ -4729,8 +4865,9 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     }
 
     public void hideGameMenu() {
-        if (gameMenuCallbacks != null) {
-            gameMenuCallbacks.hideMenu();
+        GameMenuCallbacks menu = currentMenu();
+        if (menu != null) {
+            menu.hideMenu();
         }
     }
 

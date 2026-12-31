@@ -1,6 +1,7 @@
 package com.limelight.voicetyping;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.drawable.Drawable;
@@ -10,6 +11,8 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.TextView;
+
+import androidx.core.content.ContextCompat;
 
 import com.limelight.R;
 
@@ -32,8 +35,6 @@ public final class VoiceTypingOverlay implements DictationMachine.Output {
     private static final String ELLIPSIS = "…";
     /** Close to the screen corner; the same on every side. */
     private static final int EDGE_MARGIN_DP = 8;
-    /** Background of an alert problem (e.g. the red mic: headset mic off, sound on the TV). */
-    static final int ALERT_BACKGROUND = 0xE6E53935;
 
     private final TextView view;
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -42,6 +43,9 @@ public final class VoiceTypingOverlay implements DictationMachine.Output {
     private final Resources enRes;
     private final Runnable endNotice = this::endNotice;
     private final Drawable normalBackground;
+    private final ColorStateList normalText;
+    /** An alert problem (e.g. the crossed-out mic: headset mic off, sound on the TV) is on screen. */
+    private boolean alertShowing;
 
     // Main thread only.
     private boolean noticeShowing;
@@ -52,7 +56,7 @@ public final class VoiceTypingOverlay implements DictationMachine.Output {
     private OverlayState lasting = new OverlayState(OverlayState.Mode.IDLE, null, "", 0);
     /** Replaces the idle badge while set. */
     private String problem;
-    /** The problem shows on the red alert background. */
+    /** The problem stands out. */
     private boolean problemAlert;
     /** Voice typing is on during a stream (setShown). */
     private boolean shown;
@@ -67,6 +71,7 @@ public final class VoiceTypingOverlay implements DictationMachine.Output {
         itRes = localized(c, "it");
         enRes = localized(c, "en");
         normalBackground = view.getBackground();
+        normalText = view.getTextColors();
         view.setFocusable(false);
         view.setFocusableInTouchMode(false);
         view.setClickable(false);
@@ -91,7 +96,7 @@ public final class VoiceTypingOverlay implements DictationMachine.Output {
         setProblem(text, false);
     }
 
-    /** As {@link #setProblem(String)}; alert shows the line on a red background. */
+    /** As {@link #setProblem(String)}; alert makes the line stand out. */
     public void setProblem(String text, boolean alert) {
         main.post(() -> {
             problem = text;
@@ -147,10 +152,18 @@ public final class VoiceTypingOverlay implements DictationMachine.Output {
 
     private void display(String text, boolean idleBadge, boolean alert) {
         view.setText(text);
-        if (alert) {
-            view.setBackgroundColor(ALERT_BACKGROUND);
-        } else {
-            view.setBackground(normalBackground);
+        if (alert != alertShowing) {
+            alertShowing = alert;
+            // A new background brings its own padding, which is none
+            int left = view.getPaddingLeft(), top = view.getPaddingTop(), right = view.getPaddingRight(), bottom = view.getPaddingBottom();
+            if (alert) {
+                view.setBackgroundResource(R.drawable.op_overlay_alert);
+                view.setTextColor(ContextCompat.getColor(view.getContext(), R.color.op_on_accent));
+            } else {
+                view.setBackground(normalBackground);
+                view.setTextColor(normalText);
+            }
+            view.setPadding(left, top, right, bottom);
         }
         idleBadgeShowing = idleBadge;
         updateVisibility();

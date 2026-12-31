@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The whole item has the focus; the outline is around the cover. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:clickable="true"
+    android:clipChildren="false"
+    android:clipToPadding="false"
+    android:focusable="true"
+    android:orientation="vertical"
+    android:paddingLeft="@dimen/op_home_game_half_gap"
+    android:paddingTop="@dimen/op_focus_room"
+    android:paddingRight="@dimen/op_home_game_half_gap"
+    android:paddingBottom="12dp">
+
+    <com.limelight.home.CoverFrame
+        android:id="@+id/op_game_cover"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:duplicateParentState="true">
+
+        <!-- Apart from the outline, so that a hidden game can be dimmed without it -->
+        <FrameLayout
+            android:id="@+id/op_game_cover_content"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/op_tile"
+            android:duplicateParentState="true">
+
+            <!-- Seen when there is no art -->
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/op_game_cover_name"
+                style="@style/Opossum.Body.Strong"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:importantForAccessibility="no"
+                android:maxLines="5"
+                android:padding="10dp" />
+
+            <com.limelight.home.ArtView
+                android:id="@+id/op_game_art"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:importantForAccessibility="no"
+                android:scaleType="centerCrop" />
+        </FrameLayout>
+    </com.limelight.home.CoverFrame>
+
+    <androidx.appcompat.widget.AppCompatTextView
+        android:id="@+id/op_game_name"
+        style="@style/Opossum.Body.Strong"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="9dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textSize="@dimen/op_text_muted_size" />
+
+    <androidx.appcompat.widget.AppCompatTextView
+        android:id="@+id/op_game_running"
+        style="@style/Opossum.Body.Strong"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:background="@drawable/op_home_running"
+        android:paddingLeft="12dp"
+        android:paddingTop="3dp"
+        android:paddingRight="12dp"
+        android:paddingBottom="3dp"
+        android:text="@string/home_running"
+        android:textColor="@color/op_on_accent"
+        android:textSize="13sp" />
+</LinearLayout>

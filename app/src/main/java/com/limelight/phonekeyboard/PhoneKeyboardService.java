@@ -11,6 +11,8 @@ import android.os.Handler;
 import android.os.Looper;
 
 import com.limelight.LimeLog;
+import com.limelight.R;
+import com.limelight.utils.UiHelper;
 import com.limelight.voicetyping.VoiceTypingState;
 
 import java.io.ByteArrayOutputStream;
@@ -24,9 +26,6 @@ import java.net.InetAddress;
  * paired or a pairing code is active.
  */
 public final class PhoneKeyboardService {
-    private static final String FALLBACK_HTML =
-            "<!doctype html><title>Pheme</title><p>Keyboard page missing.</p>";
-
     private static PhoneKeyboardService instance;
 
     private final Context context;
@@ -52,7 +51,12 @@ public final class PhoneKeyboardService {
         this.store = new PairedPhoneStore(prefs, clock);
         this.codes = new PairingCodes(clock);
         this.api = new PhoneKeyboardApi(store, codes, PhoneKeyboardHub.get(), loadPage(appContext),
-                this::dispatchPaired, VoiceTypingState.get(appContext));
+                this::dispatchPaired, VoiceTypingState.get(appContext), resource -> text(appContext, resource));
+    }
+
+    /** In the language chosen in the settings, which may have changed since the server started. */
+    private static String text(Context c, int resource) {
+        return c.createConfigurationContext(UiHelper.languageOverride(c)).getString(resource);
     }
 
     private static String loadPage(Context c) {
@@ -63,7 +67,8 @@ public final class PhoneKeyboardService {
             while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
             return out.toString("UTF-8");
         } catch (IOException e) {
-            return FALLBACK_HTML;
+            return "<!doctype html><meta charset=\"utf-8\"><title>" + c.getString(R.string.app_label) + "</title><p>"
+                    + text(c, R.string.phone_page_missing) + "</p>";
         }
     }
 

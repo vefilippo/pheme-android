@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The focus outline around a shape with 12 dp corners. Put it on with FocusOutline.apply(). -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true">
+        <layer-list>
+            <item
+                android:bottom="@dimen/op_focus_outset"
+                android:left="@dimen/op_focus_outset"
+                android:right="@dimen/op_focus_outset"
+                android:top="@dimen/op_focus_outset">
+                <shape android:shape="rectangle">
+                    <corners android:radius="@dimen/op_focus_radius_control" />
+                    <stroke
+                        android:width="@dimen/op_focus_width"
+                        android:color="@color/op_accent" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+    <item android:drawable="@android:color/transparent" />
+</selector>

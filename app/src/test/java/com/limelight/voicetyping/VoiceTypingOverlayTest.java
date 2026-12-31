@@ -12,6 +12,8 @@ import android.widget.TextView;
 
 import androidx.test.core.app.ApplicationProvider;
 
+import com.limelight.R;
+
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -28,6 +30,8 @@ public class VoiceTypingOverlayTest {
 
     @Before public void setUp() {
         view = new TextView((Context) ApplicationProvider.getApplicationContext());
+        view.setBackgroundResource(R.drawable.op_overlay);
+        view.setPadding(10, 6, 10, 6);
         overlay = new VoiceTypingOverlay(view);
     }
 
@@ -136,23 +140,28 @@ public class VoiceTypingOverlayTest {
         assertEquals("🎙", text());
     }
 
-    @Test public void alertProblemIsTheMicOnRedOnlyWhileIdle() {
+    @Test public void alertProblemStandsOutOnlyWhileIdle() {
+        android.graphics.drawable.Drawable normal = view.getBackground();
+        android.content.res.ColorStateList text = view.getTextColors();
+        int padding = view.getPaddingLeft();
+        assertTrue(padding > 0);
         show(OverlayState.Mode.IDLE, null, "", 0);
         overlay.setProblem("🎙", true);
         shadowOf(Looper.getMainLooper()).idle();
         assertEquals("🎙", text());
-        assertEquals(VoiceTypingOverlay.ALERT_BACKGROUND,
-                ((android.graphics.drawable.ColorDrawable) view.getBackground()).getColor());
+        assertEquals(R.drawable.op_overlay_alert, shadowOf(view.getBackground()).getCreatedFromResId());
+        assertEquals(view.getContext().getColor(R.color.op_on_accent), view.getCurrentTextColor());
+        assertEquals("The badge has lost its padding", padding, view.getPaddingLeft());
         show(OverlayState.Mode.OPEN, "it", "ciao", 0);
-        assertFalse(view.getBackground() instanceof android.graphics.drawable.ColorDrawable
-                && ((android.graphics.drawable.ColorDrawable) view.getBackground()).getColor()
-                        == VoiceTypingOverlay.ALERT_BACKGROUND);
+        assertEquals(normal, view.getBackground());
+        assertEquals(text, view.getTextColors());
+        assertEquals(padding, view.getPaddingLeft());
         show(OverlayState.Mode.IDLE, null, "", 0);
         overlay.setProblem(null);
         shadowOf(Looper.getMainLooper()).idle();
-        assertFalse(view.getBackground() instanceof android.graphics.drawable.ColorDrawable
-                && ((android.graphics.drawable.ColorDrawable) view.getBackground()).getColor()
-                        == VoiceTypingOverlay.ALERT_BACKGROUND);
+        assertEquals(normal, view.getBackground());
+        assertEquals(text, view.getTextColors());
+        assertEquals(padding, view.getPaddingLeft());
     }
 
     @Test public void openMessageTakesOverlayAndProblemReturnsWhenIdle() {

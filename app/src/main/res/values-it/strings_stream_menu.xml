@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Il menu sopra il gioco -->
+<resources>
+    <!-- Riquadri -->
+    <string name="stream_menu_sound">Audio</string>
+    <string name="stream_menu_sound_tv">TV</string>
+    <string name="stream_menu_sound_headset">Cuffie</string>
+    <string name="stream_menu_fix_picture">Ripara video</string>
+    <string name="stream_menu_fix_picture_hint">Se è bloccato</string>
+    <string name="stream_menu_stats">Statistiche</string>
+    <string name="stream_menu_phone">Telefono</string>
+    <string name="stream_menu_phone_hint">Usalo per scrivere</string>
+    <string name="stream_menu_more">Altro</string>
+    <string name="stream_menu_more_hint">Appunti, tasti…</string>
+    <string name="stream_menu_less">Meno</string>
+    <string name="stream_menu_less_hint">Torna a una riga</string>
+    <string name="stream_menu_leave">Esci</string>
+    <string name="stream_menu_leave_hint">Il gioco continua</string>
+    <string name="stream_menu_on">On</string>
+    <string name="stream_menu_off">Off</string>
+    <string name="stream_menu_back">Indietro</string>
+
+    <!-- Sezioni di Altro -->
+    <string name="stream_menu_section_clipboard">Appunti</string>
+    <string name="stream_menu_section_sound">Audio</string>
+    <string name="stream_menu_section_voice">Voce</string>
+    <string name="stream_menu_section_sound_voice">Audio e voce</string>
+    <string name="stream_menu_section_picture">Immagine</string>
+    <string name="stream_menu_section_keyboard">Tastiera e mouse</string>
+    <string name="stream_menu_section_touch">Touch</string>
+    <string name="stream_menu_section_pc">PC</string>
+
+    <!-- Azioni di Altro -->
+    <string name="stream_menu_clipboard_get">Copia dal PC</string>
+    <string name="stream_menu_clipboard_send">Invia i miei al PC</string>
+    <string name="stream_menu_headset_volume">Volume cuffie</string>
+    <string name="stream_menu_voice_badge">Sposta l’indicatore vocale</string>
+    <string name="stream_menu_zoom">Zoom</string>
+    <string name="stream_menu_rotate">Ruota schermo</string>
+    <string name="stream_menu_send_keys">Invia tasti…</string>
+    <string name="stream_menu_mouse_mode">Modalità mouse…</string>
+    <string name="stream_menu_show_keyboard">Mostra tastiera</string>
+    <string name="stream_menu_full_keyboard">Tastiera completa</string>
+    <string name="stream_menu_task_manager">Gestione attività</string>
+    <string name="stream_menu_controller_mouse">Mouse col controller</string>
+    <string name="stream_menu_controller_mouse_is_on">Mouse col controller: attivo</string>
+    <string name="stream_menu_controller_mouse_is_off">Mouse col controller: disattivato</string>
+    <string name="stream_menu_gamepad">Gamepad a schermo</string>
+    <string name="stream_menu_virtual_keys">Tasti virtuali</string>
+    <string name="stream_menu_floating_button">Pulsante mobile</string>
+    <string name="stream_menu_touch_sensitivity">Sensibilità touch</string>
+    <string name="stream_menu_pc_commands">Comandi del PC…</string>
+    <string name="stream_menu_quit">Chiudi il gioco</string>
+
+    <!-- Elenchi e domande -->
+    <string name="stream_menu_send_keys_title">Invia tasti</string>
+    <string name="stream_menu_mouse_mode_title">Modalità mouse</string>
+    <string name="stream_menu_pc_commands_title">Comandi del PC</string>
+    <string name="stream_menu_percent">%1$d%%</string>
+    <string name="stream_menu_no_keys">Non ci sono tasti da inviare. Importane qualcuno, o riattiva quelli già pronti, nelle Impostazioni.</string>
+    <string name="stream_menu_no_commands">Questo PC non ha comandi per questo dispositivo. Servono Apollo sul PC e il suo permesso per i comandi del server.</string>
+    <string name="stream_menu_some_keys_skipped">Alcuni dei tuoi tasti personalizzati non erano leggibili e sono stati saltati.</string>
+    <string name="stream_menu_keys_win_alt_b">Win + Alt + B (accende o spegne l’HDR)</string>
+    <string name="stream_menu_quit_title">Chiudere %1$s?</string>
+    <string name="stream_menu_quit_title_no_name">Chiudere il gioco?</string>
+    <string name="stream_menu_quit_message">Si chiude sul PC, e perdi i progressi non salvati.</string>
+    <string name="stream_menu_quit_yes">Chiudi il gioco</string>
+    <string name="stream_menu_command_title">Eseguire “%1$s”?</string>
+    <string name="stream_menu_command_message">Parte subito sul PC.</string>
+    <string name="stream_menu_command_yes">Esegui</string>
+</resources>

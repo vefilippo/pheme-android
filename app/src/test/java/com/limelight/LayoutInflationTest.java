@@ -26,7 +26,7 @@ public class LayoutInflationTest {
     public void allLayoutsInflateSuccessfully() throws IllegalAccessException {
         Context base = ApplicationProvider.getApplicationContext();
         Context context = new androidx.appcompat.view.ContextThemeWrapper(base,
-                R.style.AppTheme);
+                R.style.Theme_Opossum);
         for (int layoutId : getAllLayoutResourceIds()) {
             try {
                 LayoutInflater.from(context).inflate(layoutId, null);

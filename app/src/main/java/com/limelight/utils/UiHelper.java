@@ -1,34 +1,31 @@
 package com.limelight.utils;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.app.GameManager;
 import android.app.GameState;
 import android.app.LocaleManager;
 import android.app.UiModeManager;
 import android.content.Context;
-import android.content.DialogInterface;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
+import android.content.res.Resources;
 import android.graphics.Insets;
 import android.os.Build;
 import android.os.LocaleList;
-import android.text.Html;
-import android.text.method.LinkMovementMethod;
 import android.util.TypedValue;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowManager;
-import android.widget.TextView;
-import android.widget.Toast;
 
-import com.limelight.AppView;
 import com.limelight.Game;
 import com.limelight.LimeLog;
 import com.limelight.R;
-import com.limelight.nvstream.http.ComputerDetails;
 import com.limelight.preferences.PreferenceConfiguration;
+import com.limelight.ui.kit.Device;
+import com.limelight.ui.kit.Question;
 
+import java.text.DateFormat;
+import java.util.Date;
 import java.util.Locale;
 
 public class UiHelper {
@@ -74,9 +71,55 @@ public class UiHelper {
         setGameModeStatus(context, false, false);
     }
 
+    /**
+     * What an activity has to override to be in the app's language. Give it to applyOverrideConfiguration() in
+     * attachBaseContext(): then Android keeps it through everything. A language put into an activity's resources later,
+     * as {@link #setLocale} does, is lost without a word whenever Android gives the activity other resources, or fills
+     * them again. It does so when a new window's first layout differs in anything from what the activity was launched
+     * with, and it only tells the activity what differs from the device's last configuration.
+     */
+    public static Configuration languageOverride(Context context) {
+        Configuration override = new Configuration();
+        // 1 would switch the user's text size off
+        override.fontScale = 0;
+
+        String language = PreferenceConfiguration.readLanguage(context);
+        if (!language.equals(PreferenceConfiguration.DEFAULT_LANGUAGE)) {
+            override.setLocale(localeOf(language));
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            LocaleList languages = Device.forServices(context).getSystemService(LocaleManager.class).getSystemLocales();
+            if (!languages.isEmpty()) {
+                override.setLocales(languages);
+            }
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            override.setLocales(Resources.getSystem().getConfiguration().getLocales());
+        } else {
+            override.setLocale(Resources.getSystem().getConfiguration().locale);
+        }
+        return override;
+    }
+
+    /** Some devices can't read "pt-BR" by themselves. */
+    private static Locale localeOf(String language) {
+        int dash = language.indexOf('-');
+        return dash < 0 ? new Locale(language) : new Locale(language.substring(0, dash), language.substring(dash + 1));
+    }
+
+    /**
+     * For what isn't an activity: the same context with its texts in the app's language. The language is the one of
+     * now, so don't keep the context for longer than what shows its texts.
+     */
+    public static Context inAppLanguage(Context context) {
+        return context.createConfigurationContext(languageOverride(context));
+    }
+
+    /**
+     * Only for onConfigurationChanged() of an activity that Android doesn't make again when the device's language
+     * changes. It has its language from {@link #languageOverride}, and "default" was another one then.
+     */
     public static void setLocale(Activity activity)
     {
-        String locale = PreferenceConfiguration.readPreferences(activity).language;
+        String locale = PreferenceConfiguration.readLanguage(activity);
         Configuration config = new Configuration(activity.getResources().getConfiguration());
         if (locale.equals(PreferenceConfiguration.DEFAULT_LANGUAGE)) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -86,20 +129,12 @@ public class UiHelper {
                 if (!systemLocales.isEmpty()) {
                     config.locale = systemLocales.get(0);
                 }
+            } else {
+                // Not what the activity has: one made again can still get the language that was set here before
+                config.locale = Resources.getSystem().getConfiguration().locale;
             }
         } else {
-            // We're handling some nasty non-standard devices which cannot set locale using system config correctly
-            // Some locales include both language and country which must be separated
-            // before calling the Locale constructor.
-            if (locale.contains("-"))
-            {
-                config.locale = new Locale(locale.substring(0, locale.indexOf('-')),
-                        locale.substring(locale.indexOf('-') + 1));
-            }
-            else
-            {
-                config.locale = new Locale(locale);
-            }
+            config.locale = localeOf(locale);
         }
 
         activity.getResources().updateConfiguration(config, activity.getResources().getDisplayMetrics());
@@ -119,6 +154,19 @@ public class UiHelper {
                 }
             });
             view.requestApplyInsets();
+        }
+    }
+
+    /** In the app's language. Android's own "2 hours ago" is in the device's. */
+    public static String dateAndTime(Context context, long ms) {
+        return DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, context.getResources().getConfiguration().locale).format(new Date(ms));
+    }
+
+    /** For a page of ours, which has the whole of a TV's margins by itself. */
+    public static void notifyOpossumPage(Activity activity) {
+        notifyNewRootView(activity);
+        if (Device.isTv(activity)) {
+            activity.findViewById(android.R.id.content).setPadding(0, 0, 0, 0);
         }
     }
 
@@ -217,76 +265,10 @@ public class UiHelper {
         }
     }
 
-    public static <T> void displayConfirmationDialog(Activity parent, String title, String message, String btnYesText, String btnNoText, final Runnable onYes, final Runnable onNo) {
-        DialogInterface.OnClickListener dialogClickListener = (dialog, which) -> {
-            switch (which){
-                case DialogInterface.BUTTON_POSITIVE:
-                    if (onYes != null) {
-                        onYes.run();
-                    }
-                    break;
-
-                case DialogInterface.BUTTON_NEGATIVE:
-                    if (onNo != null) {
-                        onNo.run();
-                    }
-                    break;
-            }
-        };
-
-        AlertDialog.Builder builder = new AlertDialog.Builder(parent);
-        builder.setMessage(Html.fromHtml(message));
-        if (title != null) {
-            builder.setTitle(title);
-        }
-        if (btnYesText != null) {
-            builder.setPositiveButton(btnYesText, dialogClickListener);
-        }
-        if (btnNoText != null) {
-            builder.setNegativeButton(btnNoText, dialogClickListener);
-        }
-        AlertDialog dialog = builder.create();
-        dialog.show();
-        ((TextView)dialog.findViewById(android.R.id.message)).setMovementMethod(LinkMovementMethod.getInstance());
-    }
-
-    public static void displayVdisplayConfirmationDialog(Activity parent, ComputerDetails computer, final Runnable onYes, final Runnable onNo) {
-        String message = computer.vDisplaySupported ?
-                parent.getResources().getString(R.string.vdisplay_not_ready) :
-                parent.getResources().getString(R.string.vdisplay_not_supported);
-        UiHelper.displayConfirmationDialog(
-                parent,
-                null,
-                message,
-                parent.getResources().getString(R.string.proceed),
-                parent.getResources().getString(R.string.cancel),
-                onYes,
-                onNo
-        );
-    }
-
-    public static void displayQuitConfirmationDialog(Activity parent, final Runnable onYes, final Runnable onNo) {
-        displayConfirmationDialog(
-                parent,
-                null,
-                parent.getResources().getString(R.string.applist_quit_confirmation),
-                parent.getResources().getString(R.string.yes),
-                parent.getResources().getString(R.string.no),
-                onYes,
-                onNo
-        );
-    }
-
-    public static void displayDeletePcConfirmationDialog(Activity parent, ComputerDetails computer, final Runnable onYes, final Runnable onNo) {
-        displayConfirmationDialog(
-                parent,
-                computer.name,
-                parent.getResources().getString(R.string.delete_pc_msg),
-                parent.getResources().getString(R.string.yes),
-                parent.getResources().getString(R.string.no),
-                onYes,
-                onNo
-        );
+    /** Asks before another game is started on a PC that runs one. If the activity ends first, neither runs. */
+    public static void askQuitAndStart(Activity activity, Runnable onYes, Runnable onNo) {
+        Question.show(activity, activity.getString(R.string.home_quit_title_unnamed), activity.getString(R.string.home_quit_message),
+                activity.getString(R.string.home_quit_start), true, onYes, onNo);
     }
 
     public static float dpToPx(Context context, float dp) {

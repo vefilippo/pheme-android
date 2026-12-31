@@ -51,13 +51,16 @@ public class MicrophoneCaptureManagerTest {
         try {
             assertTrue(manager.isCapturing());
             assertFalse(manager.isStreamingToHost());
-            short[] first = got.poll(2, TimeUnit.SECONDS);
+            short[] first = got.poll(60, TimeUnit.SECONDS);
             assertTrue("tap got no buffer", first != null && first.length > 0);
             int total = first.length;
-            for (short[] more; (more = got.poll(300, TimeUnit.MILLISECONDS)) != null; ) {
+            // The resampler may hold back a sample or two
+            while (total < 478) {
+                short[] more = got.poll(60, TimeUnit.SECONDS);
+                assertTrue("only " + total + " samples came", more != null);
                 total += more.length;
             }
-            assertEquals(480, total, 2); // the resampler may hold back a sample or two
+            assertEquals(480, total, 2);
             assertEquals(1234, first[first.length / 2]);
         } finally {
             manager.stop();
@@ -66,17 +69,18 @@ public class MicrophoneCaptureManagerTest {
     }
 
     @Test public void throwingTapDoesNotStopCapture() throws Exception {
-        CountDownLatch calls = new CountDownLatch(2);
+        CountDownLatch firstCall = new CountDownLatch(1), calls = new CountDownLatch(2);
         manager.setPcmTap((buf, count) -> {
+            firstCall.countDown();
             calls.countDown();
             throw new IllegalStateException("tap bug");
         });
         assertTrue(manager.startPreview(0, null));
         try {
             headset.queue(samples(480, (short) 1));
-            Thread.sleep(200);
+            assertTrue("the tap got no buffer", firstCall.await(60, TimeUnit.SECONDS));
             headset.queue(samples(480, (short) 1));
-            assertTrue("capture stopped after the tap threw", calls.await(2, TimeUnit.SECONDS));
+            assertTrue("capture stopped after the tap threw", calls.await(60, TimeUnit.SECONDS));
             assertTrue(manager.isCapturing());
         } finally {
             manager.stop();

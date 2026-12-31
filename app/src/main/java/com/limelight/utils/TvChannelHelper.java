@@ -8,7 +8,6 @@ import android.content.ContentValues;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
-import android.database.sqlite.SQLiteException;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.drawable.Drawable;
@@ -38,7 +37,31 @@ public class TvChannelHelper {
         this.context = context;
     }
 
+    /**
+     * The TV's home screen is an extra: whatever its provider refuses, the stream or the pairing goes on. The log gets
+     * only the kind of error, because its text can hold names and ids.
+     */
+    private void tryTo(String what, Runnable step) {
+        try {
+            step.run();
+        } catch (RuntimeException e) {
+            LimeLog.warning("Couldn't " + what + ": " + e.getClass().getSimpleName());
+        }
+    }
+
     void requestChannelOnHomeScreen(ComputerDetails computer) {
+        tryTo("ask for the TV channel", () -> requestChannel(computer));
+    }
+
+    void createTvChannel(ComputerDetails computer) {
+        tryTo("send the TV channel", () -> sendChannel(computer));
+    }
+
+    void addGameToChannel(ComputerDetails computer, NvApp app) {
+        tryTo("add the game to the TV channel", () -> sendGame(computer, app));
+    }
+
+    private void requestChannel(ComputerDetails computer) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             if (!isAndroidTV()) {
                 return;
@@ -62,7 +85,7 @@ public class TvChannelHelper {
         }
     }
 
-    void createTvChannel(ComputerDetails computer) {
+    private void sendChannel(ComputerDetails computer) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             if (!isAndroidTV()) {
                 return;
@@ -78,6 +101,8 @@ public class TvChannelHelper {
             if (channelId != null) {
                 context.getContentResolver().update(TvContract.buildChannelUri(channelId),
                         builder.toContentValues(), null, null);
+                // The TV keeps a copy of the logo: replace one from an earlier version
+                updateChannelIcon(channelId);
                 return;
             }
 
@@ -89,7 +114,7 @@ public class TvChannelHelper {
             } catch (IllegalArgumentException e) {
                 // This can happen on HarmonyOS devices which report to
                 // support Leanback APIs, yet don't implement this URI
-                e.printStackTrace();
+                LimeLog.warning("The TV takes no channels: " + e.getClass().getSimpleName());
                 return;
             }
 
@@ -106,11 +131,14 @@ public class TvChannelHelper {
         try {
             Uri localUri = TvContract.buildChannelLogoUri(channelId);
             try (OutputStream outputStream = context.getContentResolver().openOutputStream(localUri)) {
+                if (outputStream == null) {
+                    LimeLog.warning("The system content provider takes no logo.");
+                    return;
+                }
                 logo.compress(Bitmap.CompressFormat.PNG, 100, outputStream);
                 outputStream.flush();
-            } catch (SQLiteException | IOException e) {
-                LimeLog.warning("Failed to store the logo to the system content provider.");
-                e.printStackTrace();
+            } catch (IOException e) {
+                LimeLog.warning("Failed to store the logo to the system content provider: " + e.getClass().getSimpleName());
             }
         } finally {
             logo.recycle();
@@ -128,7 +156,7 @@ public class TvChannelHelper {
         return bitmap;
     }
 
-    void addGameToChannel(ComputerDetails computer, NvApp app) {
+    private void sendGame(ComputerDetails computer, NvApp app) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             if (!isAndroidTV()) {
                 return;
@@ -164,7 +192,7 @@ public class TvChannelHelper {
             } catch (IllegalArgumentException e) {
                 // This can happen on HarmonyOS devices which report to
                 // support Leanback APIs, yet don't implement this URI
-                e.printStackTrace();
+                LimeLog.warning("The TV takes no channels: " + e.getClass().getSimpleName());
                 return;
             }
 
@@ -173,6 +201,14 @@ public class TvChannelHelper {
     }
 
     void deleteChannel(ComputerDetails computer) {
+        tryTo("delete the TV channel", () -> removeChannel(computer));
+    }
+
+    void deleteProgram(ComputerDetails computer, NvApp app) {
+        tryTo("delete the game from the TV channel", () -> removeGame(computer, app));
+    }
+
+    private void removeChannel(ComputerDetails computer) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             if (!isAndroidTV()) {
                 return;
@@ -187,7 +223,7 @@ public class TvChannelHelper {
         }
     }
 
-    void deleteProgram(ComputerDetails computer, NvApp app) {
+    private void removeGame(ComputerDetails computer, NvApp app) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             if (!isAndroidTV()) {
                 return;
@@ -249,12 +285,15 @@ public class TvChannelHelper {
                     if (browsable != 0) {
                         return id;
                     } else {
-                        int countDeleted = context.getContentResolver().delete(TvContract.buildPreviewProgramUri(id), null, null);
-                        if (countDeleted > 0) {
-                            LimeLog.info("Preview program has been deleted");
-                        } else {
-                            LimeLog.warning("Preview program has not been deleted");
-                        }
+                        // Refused or not, the game can still be sent again
+                        tryTo("delete the hidden game from the TV channel", () -> {
+                            int countDeleted = context.getContentResolver().delete(TvContract.buildPreviewProgramUri(id), null, null);
+                            if (countDeleted > 0) {
+                                LimeLog.info("Preview program has been deleted");
+                            } else {
+                                LimeLog.warning("Preview program has not been deleted");
+                            }
+                        });
                     }
                 }
             }

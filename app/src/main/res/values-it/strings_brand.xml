@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Names that Android itself shows, such as in its list of running services. -->
+<resources>
+    <string name="service_discovery">Cerca i PC nella tua rete</string>
+    <string name="service_computers">Controlla se i tuoi PC sono accesi</string>
+    <string name="service_usb">Gestisce controller e cuffie USB</string>
+</resources>

@@ -1,5 +1,6 @@
 package com.limelight.phonekeyboard;
 
+import com.limelight.R;
 import com.limelight.nvstream.input.MouseButtonPacket;
 import com.limelight.voicetyping.VoiceTypingState;
 
@@ -30,21 +31,28 @@ public final class PhoneKeyboardApi {
     private static final String HTML = "text/html";
     private static final String JSON = "application/json";
 
+    /** Finds the words that a phone shows. */
+    public interface Texts {
+        String get(int resource);
+    }
+
     private final PairedPhoneStore store;
     private final PairingCodes codes;
     private final PhoneKeyboardHub hub;
     private final String pageHtml;
     private final Runnable onPaired;
     private final VoiceTypingState voice;
+    private final Texts texts;
 
     public PhoneKeyboardApi(PairedPhoneStore store, PairingCodes codes, PhoneKeyboardHub hub,
-                            String pageHtml, Runnable onPaired, VoiceTypingState voice) {
+                            String pageHtml, Runnable onPaired, VoiceTypingState voice, Texts texts) {
         this.store = store;
         this.codes = codes;
         this.hub = hub;
         this.pageHtml = pageHtml;
         this.onPaired = onPaired;
         this.voice = voice;
+        this.texts = texts;
     }
 
     public ApiResponse handle(String method, String path, Map<String, String> headers, String body) {
@@ -104,7 +112,7 @@ public final class PhoneKeyboardApi {
 
     private ApiResponse pair(String code, Map<String, String> headers) {
         if (!codes.consume(code)) {
-            return html(410, "This pairing link has expired. Show the QR code on the TV again.");
+            return html(410, texts.get(R.string.phone_link_expired));
         }
         PairedPhone phone = store.addPhone(labelFor(headers == null ? null : headers.get("user-agent")));
         if (onPaired != null) onPaired.run();
@@ -115,7 +123,7 @@ public final class PhoneKeyboardApi {
 
     private ApiResponse page(String secret) {
         if (store.findBySecret(secret) == null) {
-            return html(403, "This phone isn't paired (or was removed). Pair it again from Pheme on the TV.");
+            return html(403, texts.get(R.string.phone_link_invalid));
         }
         return html(200, pageHtml);
     }
@@ -261,12 +269,12 @@ public final class PhoneKeyboardApi {
         }
     }
 
-    private static String labelFor(String userAgent) {
-        if (userAgent == null) return "Phone";
+    private String labelFor(String userAgent) {
+        if (userAgent == null) return texts.get(R.string.phone_other);
         if (userAgent.contains("iPhone")) return "iPhone";
         if (userAgent.contains("iPad")) return "iPad";
-        if (userAgent.contains("Android")) return "Android phone";
-        return "Phone";
+        if (userAgent.contains("Android")) return texts.get(R.string.phone_android);
+        return texts.get(R.string.phone_other);
     }
 
     private static String single(String name, Object value) {
@@ -285,8 +293,8 @@ public final class PhoneKeyboardApi {
         return single("ok", true);
     }
 
-    private static ApiResponse notFound() {
-        return html(404, "Not found");
+    private ApiResponse notFound() {
+        return html(404, texts.get(R.string.phone_no_page));
     }
 
     private static ApiResponse html(int status, String body) {

@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:paddingLeft="@dimen/op_margin_horizontal"
+    android:paddingTop="@dimen/op_margin_vertical"
+    android:paddingRight="@dimen/op_margin_horizontal"
+    android:paddingBottom="@dimen/op_margin_vertical">
+
+    <com.limelight.ui.kit.SheetCard
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        app:opMaxWidth="@dimen/op_sheet_width">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="24dp">
+
+            <ProgressBar
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginEnd="20dp"
+                android:importantForAccessibility="no"
+                android:indeterminate="true"
+                android:indeterminateTint="@color/op_accent" />
+
+            <com.limelight.ui.kit.OutlineScrollView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:id="@+id/op_progress_title"
+                        style="@style/Opossum.Heading"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:accessibilityHeading="true"
+                        android:ellipsize="end"
+                        android:maxLines="3" />
+
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:id="@+id/op_progress_text"
+                        style="@style/Opossum.Muted"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:accessibilityLiveRegion="polite" />
+                </LinearLayout>
+            </com.limelight.ui.kit.OutlineScrollView>
+        </LinearLayout>
+    </com.limelight.ui.kit.SheetCard>
+</FrameLayout>

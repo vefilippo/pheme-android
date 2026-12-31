@@ -4,7 +4,6 @@
 
 package com.limelight.binding.input.virtual_controller.keyboard;
 
-import android.app.AlertDialog;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.Point;
@@ -22,12 +21,14 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.widget.Button;
 import android.widget.FrameLayout;
-import android.widget.Toast;
 
 import com.limelight.Game;
 import com.limelight.GameMenu;
 import com.limelight.LimeLog;
 import com.limelight.R;
+import com.limelight.ui.kit.Question;
+import com.limelight.ui.kit.ShortMessage;
+import com.limelight.ui.kit.TickWindow;
 import com.limelight.binding.input.ControllerHandler;
 import com.limelight.nvstream.NvConnection;
 import com.limelight.preferences.PreferenceConfiguration;
@@ -95,7 +96,7 @@ public class KeyBoardController {
         buttonConfigure.setOnLongClickListener(new View.OnLongClickListener() {
             @Override
             public boolean onLongClick(View v) {
-                Toast.makeText(context, context.getString(R.string.keyboard_configure_movable), Toast.LENGTH_SHORT).show();
+                ShortMessage.show(context, context.getString(R.string.keyboard_configure_movable), false);
                 buttonConfigure.setTag("movable");
                 vibrator.vibrate(100); // Give haptic feedback
                 return true;
@@ -178,7 +179,7 @@ public class KeyBoardController {
                     message = context.getString(R.string.configuration_mode_exiting);
                 }
 
-                Toast.makeText(context, message, Toast.LENGTH_SHORT).show();
+                ShortMessage.show(context, message, false);
 
                 buttonConfigure.invalidate();
 
@@ -195,10 +196,8 @@ public class KeyBoardController {
         buttonClearAll.setAlpha(0.7f);
         buttonClearAll.setVisibility(View.GONE);
         buttonClearAll.setOnClickListener(v -> {
-            AlertDialog.Builder builder = new AlertDialog.Builder(context);
-            builder.setTitle(context.getString(R.string.keyboard_clear_all_confirm_title));
-            builder.setMessage(context.getString(R.string.keyboard_clear_all_confirm_message));
-            builder.setPositiveButton(context.getString(R.string.yes), (dialog, which) -> {
+            Question.show(context, context.getString(R.string.keyboard_clear_all_confirm_title),
+                    context.getString(R.string.keyboard_clear_all_confirm_message), context.getString(R.string.keyboard_clear_all), true, () -> {
                 // Instead of removing elements, mark them as hidden
                 for (keyBoardVirtualControllerElement element : elements) {
                     element.hidden = true;
@@ -207,9 +206,7 @@ public class KeyBoardController {
                 // Save the new state
                 KeyBoardControllerConfigurationLoader.saveProfile(KeyBoardController.this, context);
                 vibrate(KeyEvent.ACTION_DOWN);
-            });
-            builder.setNegativeButton(context.getString(R.string.no), null);
-            builder.show();
+            }, null);
         });
 
         // Add Keys button
@@ -495,20 +492,11 @@ public class KeyBoardController {
                     }
                 } catch (Exception e) {
                     e.printStackTrace();
-                    Toast.makeText(context, "Error loading custom keys: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                    ShortMessage.show(context, context.getString(R.string.wrong_import_format), false);
                 }
             }
 
-            String[] keyNames = keyNamesList.toArray(new String[0]);
-            boolean[] checkedItems = new boolean[keyNames.length];
-
-            AlertDialog.Builder builder = new AlertDialog.Builder(context);
-            builder.setTitle(context.getString(R.string.keyboard_select_keys));
-            builder.setMultiChoiceItems(keyNames, checkedItems, (dialog, which, isChecked) -> {
-                checkedItems[which] = isChecked;
-            });
-
-            builder.setPositiveButton(context.getString(R.string.keyboard_add), (dialog, which) -> {
+            TickWindow.show(context, context.getString(R.string.keyboard_select_keys), keyNamesList, context.getString(R.string.keyboard_add), checkedItems -> {
                 DisplayMetrics screen = context.getResources().getDisplayMetrics();
                 int height = screen.heightPixels;
                 
@@ -686,17 +674,14 @@ public class KeyBoardController {
                 }
 
                 if (feedback.length() > 0) {
-                    Toast.makeText(context, feedback.toString(), Toast.LENGTH_LONG).show();
+                    ShortMessage.show(context, feedback.toString(), true);
                 }
             });
-
-            builder.setNegativeButton(context.getString(R.string.cancel), null);
-            builder.show();
 
         } catch (Exception e) {
             LimeLog.warning("Error loading keyboard configuration: " + e.getMessage());
             e.printStackTrace();
-            Toast.makeText(context, context.getString(R.string.keyboard_load_error, e.getMessage()), Toast.LENGTH_SHORT).show();
+            ShortMessage.show(context, context.getString(R.string.keyboard_load_error, e.getMessage()), false);
         }
     }
 

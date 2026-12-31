@@ -9,8 +9,9 @@ public interface NvConnectionListener {
     void connectionTerminated(int errorCode);
     void connectionStatusUpdate(int connectionStatus);
     
-    void displayMessage(String message);
-    void displayTransientMessage(String message);
+    /** Before stageFailed(), which follows unless the stream starts all the same. Again on each try. */
+    void onProblem(StreamProblem problem);
+    void onError(Exception e);
 
     void rumble(short controllerNumber, short lowFreqMotor, short highFreqMotor);
     void rumbleTriggers(short controllerNumber, short leftTrigger, short rightTrigger);

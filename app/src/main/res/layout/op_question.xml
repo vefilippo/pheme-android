@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The margins around the card: ScreenMargins -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <com.limelight.ui.kit.TextCard
+        android:id="@+id/op_sheet"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        app:opMaxWidth="@dimen/op_sheet_width"
+        app:opTitle="@+id/op_question_title">
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/op_question_title"
+            style="@style/Opossum.Heading"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="3"
+            android:paddingLeft="24dp"
+            android:paddingTop="22dp"
+            android:paddingRight="24dp" />
+
+        <!-- Only the message scrolls: what the question is about stays in sight if there is room, and both answers always -->
+        <com.limelight.ui.kit.OutlineScrollView
+            android:id="@+id/op_question_scroller"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:layout_weight="1">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/op_question_message"
+                    style="@style/Opossum.Muted"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingLeft="24dp"
+                    android:paddingRight="24dp" />
+            </LinearLayout>
+        </com.limelight.ui.kit.OutlineScrollView>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:baselineAligned="false"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:orientation="horizontal"
+            android:paddingLeft="24dp"
+            android:paddingTop="20dp"
+            android:paddingRight="24dp"
+            android:paddingBottom="22dp">
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/op_question_no"
+                style="@style/Opossum.Pill"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginEnd="16dp"
+                android:layout_weight="1"
+                android:text="@string/no" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/op_question_yes"
+                style="@style/Opossum.Pill.Primary"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1" />
+        </LinearLayout>
+    </com.limelight.ui.kit.TextCard>
+</FrameLayout>

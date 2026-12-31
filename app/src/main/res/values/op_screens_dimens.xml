@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Messages can be long, so their card is wider than a menu's -->
+    <dimen name="op_window_width">560dp</dimen>
+    <!-- Not in sp: it is large enough as it is, and four digits have to fit on a phone -->
+    <dimen name="op_code_size">60dp</dimen>
+    <!-- A QR code beside its text. A phone has to read it from the sofa. -->
+    <dimen name="op_pair_width">720dp</dimen>
+    <dimen name="op_qr_size">280dp</dimen>
+    <!-- Less height than this, and a window lets its title scroll with the text -->
+    <dimen name="op_text_room">96dp</dimen>
+    <!-- Above and below a window while the keyboard is open -->
+    <dimen name="op_margin_with_keyboard">8dp</dimen>
+    <!-- For what stands over the picture -->
+    <dimen name="op_text_overlay">13sp</dimen>
+</resources>

@@ -6,29 +6,29 @@ import android.content.Intent;
 import android.hardware.display.DisplayManager;
 import android.os.Build;
 import android.view.Display;
-import android.widget.Toast;
 
+import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
+import androidx.annotation.StringRes;
 
-import com.limelight.AppView;
 import com.limelight.Game;
 import com.limelight.LimeLog;
 import com.limelight.R;
 import com.limelight.ShortcutTrampoline;
 import com.limelight.binding.PlatformBinding;
 import com.limelight.computers.ComputerManagerService;
+import com.limelight.home.HomeContract;
+import com.limelight.home.PendingQuits;
 import com.limelight.nvstream.http.ComputerDetails;
-import com.limelight.nvstream.http.HostHttpResponseException;
 import com.limelight.nvstream.http.NvApp;
 import com.limelight.nvstream.http.NvHTTP;
 import com.limelight.nvstream.jni.MoonBridge;
 import com.limelight.preferences.PreferenceConfiguration;
+import com.limelight.ui.kit.ShortMessage;
 
 import org.xmlpull.v1.XmlPullParserException;
 
-import java.io.FileNotFoundException;
 import java.io.IOException;
-import java.net.UnknownHostException;
 import java.security.cert.CertificateEncodingException;
 import java.util.ArrayList;
 
@@ -44,16 +44,16 @@ public class ServerHelper {
 
     public static Intent createPcShortcutIntent(Activity parent, ComputerDetails computer) {
         Intent i = new Intent(parent, ShortcutTrampoline.class);
-        i.putExtra(AppView.NAME_EXTRA, computer.name);
-        i.putExtra(AppView.UUID_EXTRA, computer.uuid);
+        i.putExtra(HomeContract.NAME_EXTRA, computer.name);
+        i.putExtra(HomeContract.UUID_EXTRA, computer.uuid);
         i.setAction(Intent.ACTION_DEFAULT);
         return i;
     }
 
     public static Intent createAppShortcutIntent(Activity parent, ComputerDetails computer, NvApp app) {
         Intent i = new Intent(parent, ShortcutTrampoline.class);
-        i.putExtra(AppView.NAME_EXTRA, computer.name);
-        i.putExtra(AppView.UUID_EXTRA, computer.uuid);
+        i.putExtra(HomeContract.NAME_EXTRA, computer.name);
+        i.putExtra(HomeContract.UUID_EXTRA, computer.uuid);
         i.putExtra(Game.EXTRA_APP_NAME, app.getAppName());
         i.putExtra(Game.EXTRA_APP_UUID, app.getAppUUID());
         i.putExtra(Game.EXTRA_APP_ID, ""+app.getAppId());
@@ -93,6 +93,13 @@ public class ServerHelper {
     public static Intent createStartIntent(Activity parent, NvApp app, ComputerDetails computer,
                                            ComputerManagerService.ComputerManagerBinder managerBinder,
                                            boolean withVDisplay) {
+        return createStartIntent(parent, app, computer, managerBinder, withVDisplay, 0);
+    }
+
+    /** @param agreedToQuit the running game that the user has agreed to quit for this one, or 0 */
+    public static Intent createStartIntent(Activity parent, NvApp app, ComputerDetails computer,
+                                           ComputerManagerService.ComputerManagerBinder managerBinder,
+                                           boolean withVDisplay, int agreedToQuit) {
         Intent gameIntent = null;
         PreferenceConfiguration prefConfig = PreferenceConfiguration.readPreferences(parent);
         // Try to add secondary DisplayContext if supported and connected
@@ -113,6 +120,7 @@ public class ServerHelper {
         gameIntent.putExtra(Game.EXTRA_PC_UUID, computer.uuid);
         gameIntent.putExtra(Game.EXTRA_PC_NAME, computer.name);
         gameIntent.putExtra(Game.EXTRA_VDISPLAY, withVDisplay);
+        gameIntent.putExtra(Game.EXTRA_AGREED_TO_QUIT, agreedToQuit);
         gameIntent.putExtra(Game.EXTRA_SERVER_COMMANDS, (ArrayList<String>) computer.serverCommands);
 
         try {
@@ -143,14 +151,15 @@ public class ServerHelper {
             NvApp app,
             ComputerDetails computer,
             ComputerManagerService.ComputerManagerBinder managerBinder,
-            boolean withVDisplay
+            boolean withVDisplay,
+            int agreedToQuit
     ) {
         if (computer.state == ComputerDetails.State.OFFLINE || computer.activeAddress == null) {
-            Toast.makeText(parent, parent.getString(R.string.pair_pc_offline), Toast.LENGTH_SHORT).show();
+            ShortMessage.show(parent, R.string.pair_pc_offline, false);
             return;
         }
 
-        Intent intent = createStartIntent(parent, app, computer, managerBinder, withVDisplay);
+        Intent intent = createStartIntent(parent, app, computer, managerBinder, withVDisplay, agreedToQuit);
         parent.startActivity(intent);
     }
 
@@ -192,63 +201,45 @@ public class ServerHelper {
                               final Runnable onComplete,
                               final Runnable onFail
     ) {
-        parent.runOnUiThread(() -> Toast.makeText(parent, parent.getResources().getString(R.string.applist_quit_app) + " " + appName + "...", Toast.LENGTH_SHORT).show());
-        new Thread(new Runnable() {
-            @Override
-            public void run() {
-                String message;
-                boolean failed = false;
-                try {
-                    if (httpConn.quitApp()) {
-                        message = parent.getResources().getString(R.string.applist_quit_success) + " " + appName;
-                    } else {
-                        message = parent.getResources().getString(R.string.applist_quit_fail) + " " + appName;
-                    }
-                } catch (HostHttpResponseException e) {
-                    failed = true;
-                    if (e.getErrorCode() == 599) {
-                        message = "This session wasn't started by this device," +
-                                " so it cannot be quit. End streaming on the original " +
-                                "device or the PC itself. (Error code: "+e.getErrorCode()+")";
-                    }
-                    else {
-                        message = e.getMessage();
-                    }
-                } catch (UnknownHostException e) {
-                    failed = true;
-                    message = parent.getResources().getString(R.string.error_unknown_host);
-                } catch (FileNotFoundException e) {
-                    failed = true;
-                    message = parent.getResources().getString(R.string.error_404);
-                } catch (IOException | XmlPullParserException e) {
-                    failed = true;
-                    message = e.getMessage();
-                    e.printStackTrace();
-                } finally {
-                    if (failed) {
-                        if (onFail != null) {
-                            onFail.run();
-                        }
-                    } else {
-                        if (onComplete != null) {
-                            onComplete.run();
-                        }
-                    }
+        say(parent, named(parent, appName, R.string.screens_quitting, R.string.screens_quitting_unnamed), false);
+        new Thread(() -> {
+            String message;
+            boolean failed = false;
+            try {
+                message = httpConn.quitApp()
+                        ? named(parent, appName, R.string.screens_quit_done, R.string.screens_quit_done_unnamed)
+                        : named(parent, appName, R.string.screens_quit_failed, R.string.screens_quit_failed_unnamed);
+            } catch (IOException | XmlPullParserException e) {
+                failed = true;
+                message = NetworkErrors.explain(parent, "Quitting " + appName, e);
+            } finally {
+                Runnable then = failed ? onFail : onComplete;
+                if (then != null) {
+                    then.run();
                 }
-
-                final String toastMessage = message;
-                parent.runOnUiThread(() -> Toast.makeText(parent, toastMessage, Toast.LENGTH_LONG).show());
             }
+            say(parent, message, true);
         }).start();
-
     }
 
+    /** On any thread. */
+    private static void say(Activity activity, String message, boolean longer) {
+        activity.runOnUiThread(() -> ShortMessage.show(activity, message, longer));
+    }
+
+    /** A text about a game. Its name isn't always known. */
+    public static String named(Context context, @Nullable String name, @StringRes int text, @StringRes int unnamed) {
+        return name == null || name.isEmpty() ? context.getString(unnamed) : context.getString(text, name);
+    }
+
+    /** Until it has ended, the PC's reports don't count for starting a game: see {@link PendingQuits}. */
     public static void doQuit(final Activity parent,
                               final ComputerDetails computer,
                               final NvApp app,
                               final ComputerManagerService.ComputerManagerBinder managerBinder,
                               final Runnable onComplete
     ) {
+        PendingQuits.Quit quit = PendingQuits.begin(computer.uuid);
         try {
             NvHTTP httpConn = new NvHTTP(
                     ServerHelper.getCurrentAddressFromComputer(computer),
@@ -261,14 +252,17 @@ public class ServerHelper {
                     parent,
                     httpConn,
                     app.getAppName(),
-                    onComplete,
-                    null
+                    () -> {
+                        quit.end();
+                        if (onComplete != null) {
+                            onComplete.run();
+                        }
+                    },
+                    quit::end
             );
         } catch (Exception e) {
-            e.printStackTrace();
-
-            final String toastMessage = e.getMessage();
-            parent.runOnUiThread(() -> Toast.makeText(parent, toastMessage, Toast.LENGTH_LONG).show());
+            quit.end();
+            say(parent, NetworkErrors.explain(parent, "Quitting " + app.getAppName(), e), true);
         }
     }
 }

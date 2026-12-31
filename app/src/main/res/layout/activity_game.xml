@@ -23,36 +23,23 @@
     <requestFocus />
     </com.limelight.ui.StreamContainer>
 
-<!--    <com.limelight.ui.ApertureViewGroup-->
-<!--        android:layout_width="match_parent"-->
-<!--        android:layout_height="match_parent"-->
-<!--        app:aperture_color1="#5CF950"-->
-<!--        android:layout_gravity="center"-->
-<!--        android:padding="5dp"-->
-<!--        app:aperture_color2="#FC9595"-->
-<!--        app:aperture_border_width="10dp"-->
-<!--        app:aperture_border_angle="24dp"-->
-<!--        app:aperture_duration="6000"-->
-<!--        app:aperture_middle_color="#6CD2F8">-->
-<!--    </com.limelight.ui.ApertureViewGroup>-->
-
-    <TextView
+    <androidx.appcompat.widget.AppCompatTextView
         android:id="@+id/notificationOverlay"
+        style="@style/Opossum.Overlay"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginRight="10dp"
         android:layout_marginEnd="10dp"
         android:layout_marginTop="10dp"
         android:layout_gravity="right"
-        android:textAppearance="?android:attr/textAppearanceLarge"
         android:gravity="right"
-        android:background="#80000000"
         android:preferKeepClear="true"
         android:visibility="gone" />
 
     <!-- Voice typing state; shown only while voice typing listens. Never takes focus or input. -->
-    <TextView
+    <androidx.appcompat.widget.AppCompatTextView
         android:id="@+id/voiceTypingOverlay"
+        style="@style/Opossum.Overlay"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="top|end"
@@ -60,13 +47,6 @@
         android:layout_marginRight="8dp"
         android:layout_marginEnd="8dp"
         android:maxWidth="320dp"
-        android:paddingLeft="8dp"
-        android:paddingRight="8dp"
-        android:paddingTop="4dp"
-        android:paddingBottom="4dp"
-        android:background="#99000000"
-        android:textColor="#FFFFFFFF"
-        android:textSize="14sp"
         android:focusable="false"
         android:focusableInTouchMode="false"
         android:clickable="false"
@@ -79,32 +59,24 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
 
-        <TextView
+        <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/performanceOverlayBig"
+            style="@style/Opossum.Overlay"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginLeft="10dp"
             android:layout_marginStart="10dp"
             android:layout_marginTop="10dp"
             android:layout_gravity="left"
-            android:textAppearance="?android:attr/textAppearanceSmall"
             android:gravity="left"
-            android:background="#80000000"
             android:preferKeepClear="true"
             android:visibility="gone" />
 
-        <TextView
+        <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/performanceOverlayLite"
-            tools:text="延迟/解码：109ms/7ms 丢包率：69% FPS：60"
-            android:textSize="10sp"
+            style="@style/Opossum.Overlay"
             android:layout_marginTop="4dp"
-            android:background="@drawable/ic_hud_bg"
-            android:paddingLeft="5dp"
-            android:paddingRight="5dp"
-            android:paddingTop="2dp"
-            android:paddingBottom="2dp"
             android:visibility="gone"
-            android:textAppearance="?android:attr/textAppearanceLarge"
             android:layout_gravity="center_horizontal"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"/>
@@ -123,7 +95,8 @@
         android:src="@drawable/ic_menu"
         android:padding="6dp"
         android:visibility="gone"
-        android:elevation="9999dp" />
+        android:elevation="9999dp"
+        android:outlineProvider="none" />
 
     <ImageButton
         android:id="@+id/overlayToggleZoomButton"
@@ -137,6 +110,7 @@
         android:scaleType="fitCenter"
         android:contentDescription="@string/toggle_pan_zoom_mode"
         android:visibility="gone"
-        android:elevation="9999dp" />
+        android:elevation="9999dp"
+        android:outlineProvider="none" />
 
 </merge>

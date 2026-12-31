@@ -1,12 +1,57 @@
 # Changelog
 
-Pheme is a personal fork of [Artemis Android](https://github.com/ClassicOldSong/moonlight-android)
-with microphone streaming and a USB headset driver. Versions follow
+Opossum Play for Android, called Pheme up to version 1.2.1, is a fork of
+[Artemis Android](https://github.com/ClassicOldSong/moonlight-android) with microphone streaming and a
+USB headset driver. Older entries keep the name they were written with. Versions follow
 [semantic versioning](https://semver.org/) and are tagged `vX.Y.Z`.
 
 ## Unreleased
 
-Next version: 1.3.0
+Next version: 2.0.0
+
+**Pheme is now Opossum Play**, with the same name and look as the browser and desktop versions. Install it over
+Pheme: your PCs, pairings, settings, profiles and paired phones stay. After this version, going back to 1.2.1
+means uninstalling, which deletes them.
+
+### Added
+
+- **One home screen for PCs and games.** Your PCs are cards at the top, with the selected one's games below. Each card says whether
+  the PC is on, off, not paired or running a game. A running game comes first in the list.
+- **New menu during a game.** One row at the bottom with sound, fix picture, statistics, phone and leave.
+  Everything else is under *More*. The game stays visible behind it.
+- **New settings.** Nine groups on the left, their settings on the right, with a line of help. The profile editor
+  looks the same. Every setting of 1.2.1 is still there, with the value you chose.
+- **New windows** for adding a PC, pairing, profiles, help, messages and questions. Text and buttons are readable
+  from the sofa.
+- **English and Italian texts**, written for this app. Before, less than half was in Italian. Many settings have a plainer
+  name: "Stats", for example, was "Show performance stats while streaming".
+- **New icon, TV banner and shortcut icons.** On Android 13 and later the icon can follow your phone's colours.
+
+### Changed
+
+- **Faster.** The app is no longer built as a test ("debug") version, so Android can prepare it in advance and its
+  video and sound code is optimised. The app opens faster.
+- **Everything works with only arrows, OK and Back.** An amber outline always shows where you are.
+- "Quit game" is now under *More* in the menu, and asks first. *Leave* closes the stream and keeps the game open.
+- On devices without a touchscreen, the menu no longer lists the touch controls.
+- The other languages keep the translations that still fit. New and changed texts appear in English there.
+- Download files are called `OpossumPlay-vX.Y.Z-arm64-v8a.apk` (phones and tablets) and
+  `OpossumPlay-vX.Y.Z-armeabi-v7a.apk` (Chromecast with Google TV and other 32-bit TV devices).
+
+### Fixed
+
+- Starting another game could close the running one without asking, if the PC hadn't yet said what it was running.
+- Pairing again after closing the PIN window showed no PIN.
+- An old pairing attempt that ended late could undo a new one.
+- Settings and the profile editor crashed if Android had closed the app in the background.
+- With the app in a different language from the device, some texts changed language when the screen turned.
+- A PC that didn't answer could hold up quitting a game.
+- The five layouts of the virtual keys were all called "Profile 1".
+- The session key could appear in an error message and in Android's log. It no longer does.
+- "System equaliser" did nothing, and "Sound on the PC too" turned the sound effects on instead. Each now does only its
+  own job.
+- "Device vibration strength" had no effect with "Always vibrate this device" on.
+- "Remember the mouse mode" could only be changed with "Mouse with controller" on.
 
 ## 1.2.1 — 2026-12-20
 

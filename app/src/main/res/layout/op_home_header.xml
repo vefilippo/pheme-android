@@ -1,0 +1,194 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/op_home_header"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:clipChildren="false"
+    android:clipToPadding="false"
+    android:orientation="vertical">
+
+    <!-- On a narrow screen the buttons go under the logo, on two lines if the text is large: HomeHeader -->
+    <LinearLayout
+        android:id="@+id/op_home_top"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingLeft="@dimen/op_home_game_half_gap"
+        android:paddingRight="@dimen/op_home_game_half_gap">
+
+        <ImageView
+            android:id="@+id/op_home_logo"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:contentDescription="@string/home_name"
+            android:src="@drawable/op_logo" />
+
+        <LinearLayout
+            android:id="@+id/op_home_buttons"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:gravity="right"
+            android:orientation="horizontal">
+
+            <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/profilesButton"
+            style="@style/Opossum.Pill"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="@dimen/op_home_button_side_gap"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:maxWidth="@dimen/op_home_profile_max"
+            android:text="@string/home_profile_default" />
+
+            <LinearLayout
+                android:id="@+id/op_home_other_buttons"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:orientation="horizontal">
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/helpButton"
+                    style="@style/Opossum.Pill"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="@dimen/op_home_button_side_gap"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="@string/home_help" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/settingsButton"
+                    style="@style/Opossum.Pill"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="@dimen/op_home_button_side_gap"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="@string/home_settings" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- The button goes below if the text is large: HomeHeader -->
+    <LinearLayout
+        android:id="@+id/op_home_consoles_line"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/op_home_button_gap"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingLeft="@dimen/op_home_game_half_gap"
+        android:paddingRight="@dimen/op_home_game_half_gap">
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/op_home_consoles_title"
+            style="@style/Opossum.Heading"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:accessibilityHeading="true"
+            android:text="@string/home_consoles" />
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/manuallyAddPc"
+            style="@style/Opossum.Pill"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="@dimen/op_home_button_side_gap"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="@string/home_add_console" />
+    </LinearLayout>
+
+    <!-- Room above and below for the focus outline -->
+    <com.limelight.home.ConsoleRow
+        android:id="@+id/op_home_consoles"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:overScrollMode="never"
+        android:paddingLeft="@dimen/op_home_row_padding"
+        android:paddingTop="@dimen/op_focus_room"
+        android:paddingRight="@dimen/op_home_row_padding"
+        android:paddingBottom="@dimen/op_focus_room" />
+
+    <androidx.appcompat.widget.AppCompatTextView
+        android:id="@+id/op_home_games_title"
+        style="@style/Opossum.Heading"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:layout_marginBottom="4dp"
+        android:accessibilityHeading="true"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:paddingLeft="@dimen/op_home_game_half_gap"
+        android:paddingRight="@dimen/op_home_game_half_gap" />
+
+    <!-- What stands in the place of the games -->
+    <androidx.appcompat.widget.AppCompatTextView
+        android:id="@+id/op_home_message"
+        style="@style/Opossum.Body"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:paddingLeft="@dimen/op_home_game_half_gap"
+        android:paddingRight="@dimen/op_home_game_half_gap" />
+
+    <androidx.appcompat.widget.AppCompatTextView
+        android:id="@+id/op_home_message_more"
+        style="@style/Opossum.Muted"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:paddingLeft="@dimen/op_home_game_half_gap"
+        android:paddingRight="@dimen/op_home_game_half_gap" />
+
+    <LinearLayout
+        android:id="@+id/op_home_empty"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingLeft="@dimen/op_home_game_half_gap"
+        android:paddingTop="24dp"
+        android:paddingRight="@dimen/op_home_game_half_gap"
+        android:visibility="gone">
+
+        <ImageView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:importantForAccessibility="no"
+            android:src="@drawable/op_mascot_waiting" />
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/op_home_empty_text"
+            style="@style/Opossum.Heading"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:gravity="center"
+            android:text="@string/home_empty" />
+
+        <androidx.appcompat.widget.AppCompatTextView
+            style="@style/Opossum.Muted"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center"
+            android:text="@string/home_empty_looking" />
+    </LinearLayout>
+</LinearLayout>

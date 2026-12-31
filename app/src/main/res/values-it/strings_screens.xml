@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="screens_ok">OK</string>
+    <string name="screens_cancel">Annulla</string>
+    <string name="screens_continue">Continua</string>
+    <string name="screens_try_again">Riprova</string>
+
+    <string name="screens_error_not_found">Il PC non si trova sulla rete. Controlla che sia acceso e che l’indirizzo sia giusto.</string>
+    <string name="screens_error_no_answer">Il PC non ha risposto in tempo. Riprova tra un momento.</string>
+    <string name="screens_error_unreachable">Il PC non è raggiungibile. Controlla che sia acceso e che Apollo sia in funzione.</string>
+    <string name="screens_error_not_secure">Non è stato possibile verificare l’identità del PC. Associa di nuovo questo dispositivo.</string>
+    <string name="screens_error_not_understood">Il PC ha dato una risposta inattesa. Controlla che Apollo sia aggiornato e in funzione.</string>
+    <string name="screens_error_broken_off">Il PC ha chiuso la connessione. Riprova.</string>
+    <string name="screens_error_unknown">Qualcosa è andato storto. Riprova.</string>
+    <string name="screens_error_not_paired">Il PC non riconosce più questo dispositivo. Associalo di nuovo.</string>
+    <string name="screens_error_not_allowed">Il PC non lo permette a questo dispositivo. Puoi cambiarlo dalla pagina di Apollo.</string>
+    <string name="screens_error_refused">Il PC ha rifiutato la richiesta (errore %1$d).</string>
+    <string name="screens_error_other_device">Questo gioco è stato avviato da un altro dispositivo. Chiudilo da lì o dal PC.</string>
+
+    <string name="screens_quitting">Chiusura di %1$s…</string>
+    <string name="screens_quitting_unnamed">Chiusura del gioco…</string>
+    <string name="screens_quit_done">%1$s è stato chiuso</string>
+    <string name="screens_quit_done_unnamed">Il gioco è stato chiuso</string>
+    <string name="screens_quit_failed">Non è stato possibile chiudere %1$s</string>
+    <string name="screens_quit_failed_unnamed">Non è stato possibile chiudere il gioco</string>
+
+    <string name="screens_pin_title">Inserisci questo PIN sul PC</string>
+    <string name="screens_pin_help">Sul PC apri la pagina di Apollo e scrivi il PIN alla voce “PIN”. Questa finestra si chiude da sola quando hai finito.</string>
+    <string name="screens_otp_title">Associazione</string>
+    <string name="screens_otp_waiting">In attesa del PC. Funziona solo con Apollo. Con altri programmi scrivi il PIN %1$s nella loro pagina.</string>
+    <string name="screens_otp_pin">PIN, 4 cifre</string>
+    <string name="screens_otp_passphrase">Password, almeno 4 caratteri</string>
+    <string name="screens_otp_pin_short">Il PIN ha 4 cifre.</string>
+    <string name="screens_otp_passphrase_short">La password ha almeno 4 caratteri.</string>
+
+    <string name="screens_add_title">Aggiungi una console</string>
+    <string name="screens_add_help">I PC della tua rete compaiono da soli. Per un altro PC scrivi il suo indirizzo: lo trovi nella pagina di Apollo.</string>
+    <string name="screens_add_address">Indirizzo, ad esempio 192.168.1.20</string>
+    <string name="screens_add_button">Aggiungi</string>
+    <string name="screens_add_empty">Scrivi prima l’indirizzo del PC.</string>
+    <string name="screens_add_pair_title">Associare %1$s?</string>
+    <string name="screens_add_pair_message">La richiesta arriva da un link. Continua solo se conosci questo PC.</string>
+    <string name="screens_add_pair_yes">Associa</string>
+
+    <string name="screens_profiles_title">Profili</string>
+    <string name="screens_profiles_help">Ogni profilo ha le sue impostazioni: per esempio, uno per il salotto e uno per i viaggi. Quello in uso sostituisce le impostazioni generali.</string>
+    <string name="screens_profiles_new">Nuovo profilo</string>
+    <string name="screens_profiles_empty">Ancora nessun profilo. Uso le impostazioni generali.</string>
+    <string name="screens_profiles_changed">Modificato il %1$s</string>
+    <string name="screens_profiles_in_use">In uso. Modificato il %1$s</string>
+    <string name="screens_profiles_use">Usa</string>
+    <string name="screens_profiles_stop">Non usare più</string>
+    <string name="screens_profiles_edit">Modifica</string>
+    <string name="screens_profiles_delete">Elimina</string>
+    <string name="screens_profiles_now">%1$s è in uso</string>
+    <string name="screens_profiles_now_none">Sono in uso le impostazioni generali</string>
+    <string name="screens_profiles_delete_title">Eliminare %1$s?</string>
+    <string name="screens_profiles_delete_message">Le sue impostazioni andranno perse.</string>
+    <string name="screens_profiles_deleted">%1$s è stato eliminato</string>
+
+    <string name="screens_help_title">Aiuto</string>
+    <string name="screens_help_loading">Caricamento…</string>
+    <string name="screens_help_failed">Non è possibile aprire questa pagina. Controlla la connessione a internet e riprova.</string>
+
+    <string name="screens_debug_title">Informazioni di debug</string>
+    <string name="screens_debug_strength">Forza della vibrazione: %1$d su 255</string>
+
+    <string name="screens_phones_unused">mai usato</string>
+    <string name="screens_phones_pick">Scegli un telefono per rimuoverlo.</string>
+    <string name="screens_phones_remove_title">Rimuovere %1$s?</string>
+    <string name="screens_phones_remove_message">Il suo link smetterà di funzionare. Per usarlo ancora dovrai associarlo di nuovo.</string>
+    <string name="screens_phones_remove">Rimuovi</string>
+
+    <string name="screens_stream_title">Avvio dello streaming</string>
+    <string name="screens_stream_connecting">Collegamento al PC…</string>
+    <string name="screens_stage_start">Avvio di %1$s…</string>
+    <string name="screens_stage_find">Ricerca del PC…</string>
+    <string name="screens_stage_agree">Preparazione dello streaming con il PC…</string>
+    <string name="screens_stage_picture">Preparazione del video…</string>
+    <string name="screens_stage_sound">Preparazione dell’audio…</string>
+    <string name="screens_stage_controls">Preparazione dei comandi…</string>
+    <string name="screens_stream_failed">Lo streaming non è partito. Si è fermato qui: %1$s (errore %2$d).</string>
+    <string name="screens_stream_no_h264">Questo dispositivo non può riprodurre lo streaming: non ha un decoder hardware per H.264.</string>
+    <string name="screens_hdr_no_display">Questo schermo non supporta HDR10. Lo streaming parte senza HDR.</string>
+    <string name="screens_hdr_old_android">Per l’HDR serve Android 7 o successivo. Lo streaming parte senza.</string>
+    <string name="screens_hdr_no_decoder">Questo dispositivo non decodifica HDR10. Lo streaming parte senza HDR.</string>
+    <string name="screens_no_hevc">Questo dispositivo non ha un decoder HEVC. Viene usato un altro formato.</string>
+    <string name="screens_no_av1">Questo dispositivo non ha un decoder AV1. Viene usato un altro formato.</string>
+
+    <string name="screens_shortcut_title">Non è possibile aprire la scorciatoia</string>
+    <string name="screens_shortcut_pc_silent">Il PC stava chiudendo un gioco e ha smesso di rispondere. Controlla che sia ancora acceso, poi riprova.</string>
+    <string name="screens_shortcut_bad_file">Il file di avvio non è leggibile. Esportalo di nuovo dal menu del gioco.</string>
+    <string name="screens_shortcut_no_game">Questo gioco non è nell’ultimo elenco del PC. Apri una volta il PC nell’app, poi riprova con la scorciatoia.</string>
+
+    <string name="screens_display_menu">Menu</string>
+    <string name="screens_display_close">Chiudi i comandi</string>
+    <string name="screens_display_no_stream">Lo streaming non è partito.</string>
+
+    <!-- Perché lo streaming non parte, o non come chiesto -->
+    <string name="screens_stage_open">Apertura del gioco…</string>
+    <string name="screens_start_pc_4k">Il PC non trasmette oltre il 4K. Scegli una risoluzione più bassa nelle impostazioni.</string>
+    <string name="screens_start_device_4k">Questo dispositivo non riproduce oltre il 4K. Scegli una risoluzione più bassa nelle impostazioni.</string>
+    <string name="screens_start_no_game">Questo gioco non è più nell’elenco del PC. Controllalo sul PC.</string>
+    <string name="screens_start_not_resumed">Non è stato possibile riprendere il gioco. Chiudilo e avvialo di nuovo.</string>
+    <string name="screens_start_minimized">Il gioco è ridotto a icona sul PC. Aprilo da lì, oppure chiudilo e avvialo di nuovo.</string>
+    <string name="screens_start_another_game">Sul PC è aperto un altro gioco. Chiudilo, poi avvia il tuo.</string>
+    <string name="screens_start_not_quit">Non è stato possibile chiudere il gioco aperto. Chiudilo sul PC e riprova.</string>
+    <string name="screens_start_not_launched">Il PC non è riuscito ad avviare il gioco. Controlla che sul PC si avvii.</string>
+    <string name="screens_start_no_hdr">La scheda grafica del PC non trasmette in HDR. Lo streaming parte senza HDR.</string>
+    <string name="screens_start_no_4k">GeForce Experience sul PC è troppo vecchio per il 4K. Lo streaming parte in 1080p.</string>
+</resources>

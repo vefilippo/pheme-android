@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:paddingLeft="@dimen/op_margin_horizontal"
+    android:paddingTop="@dimen/op_margin_vertical"
+    android:paddingRight="@dimen/op_margin_horizontal"
+    android:paddingBottom="@dimen/op_margin_vertical">
+
+    <com.limelight.ui.kit.SheetCard
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        app:opMaxWidth="@dimen/op_pair_width">
+
+        <androidx.appcompat.widget.AppCompatTextView
+            style="@style/Opossum.Heading"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:accessibilityHeading="true"
+            android:paddingLeft="24dp"
+            android:paddingTop="18dp"
+            android:paddingRight="24dp"
+            android:text="@string/phone_keyboard_title" />
+
+        <!-- Side by side on a wide screen, else one above the other: PairPhoneDialog -->
+        <LinearLayout
+            android:id="@+id/op_pair_content"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:baselineAligned="false"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:paddingLeft="24dp"
+            android:paddingTop="12dp"
+            android:paddingRight="24dp">
+
+            <com.limelight.phonekeyboard.QrView
+                android:id="@+id/op_pair_qr"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+
+            <com.limelight.ui.kit.OutlineScrollView
+                android:id="@+id/op_pair_scroller"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1">
+
+                <LinearLayout
+                    android:id="@+id/op_pair_texts"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingEnd="8dp">
+
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:id="@+id/op_pair_status"
+                        style="@style/Opossum.Body.Strong"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:accessibilityLiveRegion="polite" />
+
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:id="@+id/op_pair_address"
+                        style="@style/Opossum.Body"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:textColor="@color/op_accent" />
+
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:id="@+id/op_pair_tip"
+                        style="@style/Opossum.Muted"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp" />
+                </LinearLayout>
+            </com.limelight.ui.kit.OutlineScrollView>
+        </LinearLayout>
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/op_pair_ok"
+            style="@style/Opossum.Pill.Primary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end"
+            android:layout_marginLeft="24dp"
+            android:layout_marginTop="12dp"
+            android:layout_marginRight="24dp"
+            android:layout_marginBottom="18dp"
+            android:minWidth="96dp"
+            android:text="@string/screens_ok" />
+    </com.limelight.ui.kit.SheetCard>
+</FrameLayout>

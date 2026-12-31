@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <declare-styleable name="SheetCard">
+        <!-- A card fills the width it is given, up to this -->
+        <attr name="opMaxWidth" format="dimension" />
+    </declare-styleable>
+    <declare-styleable name="TextCard">
+        <!-- What scrolls with the text when there is little room: its title, and an error -->
+        <attr name="opTitle" format="reference" />
+        <attr name="opError" format="reference" />
+    </declare-styleable>
+</resources>

@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+    <!--
+        Fonts are named twice in the styles below: Android reads android:fontFamily from API 26, and AppCompat reads
+        fontFamily on every version. So on older versions the fonts need an AppCompat text view, which a layout inflated
+        by an AppCompatActivity or an AppCompatDialog gets by itself. Use the styles with style="…", not textAppearance.
+
+        The focus outline is not in the styles: see FocusOutline.
+    -->
+
+    <style name="Theme.Opossum" parent="Theme.AppCompat.NoActionBar">
+        <item name="windowNoTitle">true</item>
+        <item name="windowActionBar">false</item>
+        <item name="android:windowBackground">@color/op_bg</item>
+        <item name="android:colorBackground">@color/op_bg</item>
+        <item name="android:statusBarColor">@color/op_bg</item>
+        <item name="android:navigationBarColor">@color/op_bg</item>
+        <item name="colorPrimary">@color/op_surface</item>
+        <item name="colorPrimaryDark">@color/op_bg</item>
+        <item name="colorAccent">@color/op_accent</item>
+        <item name="colorControlNormal">@color/op_border_strong</item>
+        <item name="colorControlActivated">@color/op_accent</item>
+        <item name="colorControlHighlight">@color/op_surface_2</item>
+        <item name="android:textColorPrimary">@color/op_text</item>
+        <item name="android:textColorSecondary">@color/op_text_muted</item>
+    </style>
+
+    <!-- For a screen that ends before it shows anything -->
+    <style name="Theme.Opossum.Invisible">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+
+    <!-- A see-through window; what is in it draws the card. No shadow. -->
+    <style name="Theme.Opossum.Dialog">
+        <item name="android:windowIsFloating">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowElevation">0dp</item>
+        <item name="android:windowClipToOutline">false</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:windowCloseOnTouchOutside">false</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:windowAnimationStyle">@style/Animation.Opossum.Dialog</item>
+    </style>
+
+    <style name="Animation.Opossum.Dialog" parent="android:Animation">
+        <item name="android:windowEnterAnimation">@anim/op_fade_in</item>
+        <item name="android:windowExitAnimation">@anim/op_fade_out</item>
+    </style>
+
+    <!-- Only the parent of the styles below -->
+    <style name="Opossum" parent="" />
+
+    <style name="Opossum.Title">
+        <item name="android:textSize">@dimen/op_text_title</item>
+        <item name="android:textColor">@color/op_text</item>
+        <item name="android:letterSpacing">-0.02</item>
+        <item name="android:fontFamily" tools:targetApi="26">@font/bricolage_grotesque_extrabold</item>
+        <item name="fontFamily">@font/bricolage_grotesque_extrabold</item>
+    </style>
+
+    <style name="Opossum.Heading">
+        <item name="android:textSize">@dimen/op_text_heading</item>
+        <item name="android:textColor">@color/op_text</item>
+        <item name="android:letterSpacing">-0.02</item>
+        <item name="android:fontFamily" tools:targetApi="26">@font/bricolage_grotesque_semibold</item>
+        <item name="fontFamily">@font/bricolage_grotesque_semibold</item>
+    </style>
+
+    <style name="Opossum.Body">
+        <item name="android:textSize">@dimen/op_text_body</item>
+        <item name="android:textColor">@color/op_text</item>
+        <item name="android:fontFamily" tools:targetApi="26">@font/figtree_regular</item>
+        <item name="fontFamily">@font/figtree_regular</item>
+    </style>
+
+    <!-- Names of things: a PC, a game, a tile, a row -->
+    <style name="Opossum.Body.Strong">
+        <item name="android:fontFamily" tools:targetApi="26">@font/figtree_bold</item>
+        <item name="fontFamily">@font/figtree_bold</item>
+    </style>
+
+    <style name="Opossum.Muted">
+        <item name="android:textSize">@dimen/op_text_muted_size</item>
+        <item name="android:textColor">@color/op_text_muted</item>
+        <item name="android:fontFamily" tools:targetApi="26">@font/figtree_regular</item>
+        <item name="fontFamily">@font/figtree_regular</item>
+    </style>
+
+    <!-- A button. On a TextView. Outline: op_focus_pill. -->
+    <style name="Opossum.Pill">
+        <item name="android:background">@drawable/op_pill</item>
+        <item name="android:textSize">@dimen/op_text_muted_size</item>
+        <item name="android:textColor">@color/op_pill_text</item>
+        <item name="android:fontFamily" tools:targetApi="26">@font/figtree_bold</item>
+        <item name="fontFamily">@font/figtree_bold</item>
+        <item name="android:gravity">center</item>
+        <item name="android:minHeight">@dimen/op_pill_height</item>
+        <item name="android:paddingLeft">@dimen/op_pill_padding</item>
+        <item name="android:paddingRight">@dimen/op_pill_padding</item>
+        <item name="android:paddingTop">8dp</item>
+        <item name="android:paddingBottom">8dp</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+
+    <!-- The main action of a screen -->
+    <style name="Opossum.Pill.Primary">
+        <item name="android:background">@drawable/op_pill_primary</item>
+        <item name="android:textColor">@color/op_on_accent</item>
+    </style>
+
+    <!-- What destroys something -->
+    <style name="Opossum.Pill.Danger">
+        <item name="android:background">@drawable/op_pill_danger</item>
+        <item name="android:textColor">@color/op_danger</item>
+    </style>
+
+    <!-- A PC's card. Selected: setSelected(true). Outline: op_focus_card. -->
+    <style name="Opossum.Card">
+        <item name="android:background">@drawable/op_card</item>
+        <item name="android:paddingLeft">18dp</item>
+        <item name="android:paddingRight">18dp</item>
+        <item name="android:paddingTop">14dp</item>
+        <item name="android:paddingBottom">14dp</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+
+    <!-- A tile of the menu during a stream. Outline: op_focus_control. -->
+    <style name="Opossum.Tile">
+        <item name="android:background">@drawable/op_tile</item>
+        <item name="android:minHeight">62dp</item>
+        <item name="android:paddingLeft">13dp</item>
+        <item name="android:paddingRight">13dp</item>
+        <item name="android:paddingTop">10dp</item>
+        <item name="android:paddingBottom">10dp</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+
+    <!-- A row of an ActionSheet. Outline: op_focus_control. -->
+    <style name="Opossum.SheetItem" parent="Opossum.Body.Strong">
+        <item name="android:background">@drawable/op_sheet_item</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:minHeight">@dimen/op_control_height</item>
+        <item name="android:paddingLeft">12dp</item>
+        <item name="android:paddingRight">12dp</item>
+        <item name="android:paddingTop">8dp</item>
+        <item name="android:paddingBottom">8dp</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+</resources>

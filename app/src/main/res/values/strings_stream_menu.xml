@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The menu over a running game -->
+<resources>
+    <!-- Tiles -->
+    <string name="stream_menu_sound">Sound</string>
+    <string name="stream_menu_sound_tv">TV</string>
+    <string name="stream_menu_sound_headset">Headset</string>
+    <string name="stream_menu_fix_picture">Fix picture</string>
+    <string name="stream_menu_fix_picture_hint">If it’s stuck</string>
+    <string name="stream_menu_stats">Stats</string>
+    <string name="stream_menu_phone">Phone</string>
+    <string name="stream_menu_phone_hint">Use as keyboard</string>
+    <string name="stream_menu_more">More</string>
+    <string name="stream_menu_more_hint">Clipboard, keys…</string>
+    <string name="stream_menu_less">Less</string>
+    <string name="stream_menu_less_hint">Back to one row</string>
+    <string name="stream_menu_leave">Leave</string>
+    <string name="stream_menu_leave_hint">Game stays open</string>
+    <string name="stream_menu_on">On</string>
+    <string name="stream_menu_off">Off</string>
+    <string name="stream_menu_back">Back</string>
+
+    <!-- Sections under More -->
+    <string name="stream_menu_section_clipboard">Clipboard</string>
+    <string name="stream_menu_section_sound">Sound</string>
+    <string name="stream_menu_section_voice">Voice</string>
+    <string name="stream_menu_section_sound_voice">Sound and voice</string>
+    <string name="stream_menu_section_picture">Picture</string>
+    <string name="stream_menu_section_keyboard">Keyboard and mouse</string>
+    <string name="stream_menu_section_touch">Touch</string>
+    <string name="stream_menu_section_pc">PC</string>
+
+    <!-- Actions under More -->
+    <string name="stream_menu_clipboard_get">Copy from the PC</string>
+    <string name="stream_menu_clipboard_send">Send mine to the PC</string>
+    <string name="stream_menu_headset_volume">Headset volume</string>
+    <string name="stream_menu_voice_badge">Move the voice badge</string>
+    <string name="stream_menu_zoom">Zoom</string>
+    <string name="stream_menu_rotate">Rotate screen</string>
+    <string name="stream_menu_send_keys">Send keys…</string>
+    <string name="stream_menu_mouse_mode">Mouse mode…</string>
+    <string name="stream_menu_show_keyboard">Show keyboard</string>
+    <string name="stream_menu_full_keyboard">Full keyboard</string>
+    <string name="stream_menu_task_manager">Task Manager</string>
+    <string name="stream_menu_controller_mouse">Mouse with controller</string>
+    <string name="stream_menu_controller_mouse_is_on">Mouse with controller: on</string>
+    <string name="stream_menu_controller_mouse_is_off">Mouse with controller: off</string>
+    <string name="stream_menu_gamepad">On-screen gamepad</string>
+    <string name="stream_menu_virtual_keys">Virtual keys</string>
+    <string name="stream_menu_floating_button">Floating button</string>
+    <string name="stream_menu_touch_sensitivity">Touch sensitivity</string>
+    <string name="stream_menu_pc_commands">PC commands…</string>
+    <string name="stream_menu_quit">Quit game</string>
+
+    <!-- Lists and questions -->
+    <string name="stream_menu_send_keys_title">Send keys</string>
+    <string name="stream_menu_mouse_mode_title">Mouse mode</string>
+    <string name="stream_menu_pc_commands_title">PC commands</string>
+    <string name="stream_menu_percent">%1$d%%</string>
+    <string name="stream_menu_no_keys">There are no keys to send. Import some, or turn the built-in ones back on, in Settings.</string>
+    <string name="stream_menu_no_commands">This PC has no commands for this device. They need Apollo on the PC, and its permission for server commands.</string>
+    <string name="stream_menu_some_keys_skipped">Some of your custom keys couldn’t be read, so they were left out.</string>
+    <string name="stream_menu_keys_win_alt_b">Win + Alt + B (turns HDR on or off)</string>
+    <string name="stream_menu_quit_title">Quit %1$s?</string>
+    <string name="stream_menu_quit_title_no_name">Quit the game?</string>
+    <string name="stream_menu_quit_message">It closes on the PC, and unsaved progress is lost.</string>
+    <string name="stream_menu_quit_yes">Quit game</string>
+    <string name="stream_menu_command_title">Run “%1$s”?</string>
+    <string name="stream_menu_command_message">It runs on the PC straight away.</string>
+    <string name="stream_menu_command_yes">Run</string>
+</resources>

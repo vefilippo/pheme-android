@@ -23,7 +23,8 @@ public class IdentityManager {
             uniqueId = generateNewUniqueId(c);
         }
 
-        LimeLog.info("UID is now: "+uniqueId);
+        // The id itself stays out of the log: every request to a paired PC carries it
+        LimeLog.info("UID is ready");
     }
 
     public String getUniqueId() {

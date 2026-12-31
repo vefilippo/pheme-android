@@ -43,12 +43,13 @@ public final class UsbHeadsetPcmSource implements MicrophoneCaptureManager.PcmSo
     private short[] mono = new short[0];
 
     public UsbHeadsetPcmSource(CaptureInput in) {
-        this(in, "USB headset");
+        this(in, null);
     }
 
+    /** {@code label} is what the user calls the headset, or null if that isn't known. */
     public UsbHeadsetPcmSource(CaptureInput in, String label) {
         this.in = in;
-        this.label = label != null ? label : "USB headset";
+        this.label = label;
         UacStreamConfig cfg = in.config();
         channels = Math.max(1, cfg.alt.channels);
         subframeBytes = Math.max(2, cfg.alt.subframeBytes);

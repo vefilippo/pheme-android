@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The home screen. A PC that streams is a "console". -->
+<resources>
+    <string name="home_name" translatable="false">opossum.play</string>
+    <string name="home_profile">Profile: %1$s</string>
+    <string name="home_profile_default">Default</string>
+    <string name="home_help">Help</string>
+    <string name="home_settings">Settings</string>
+    <string name="home_consoles">Your consoles</string>
+    <string name="home_add_console">Add a console</string>
+    <string name="home_games_on">On %1$s</string>
+    <string name="home_running">Running</string>
+
+    <!-- What a card says. The opossum speaks only when the PC is off. -->
+    <string name="home_state_checking">Checking…</string>
+    <string name="home_state_online">Online</string>
+    <string name="home_state_running">%1$s is running</string>
+    <string name="home_state_running_unnamed">A game is running</string>
+    <string name="home_state_not_paired">Not paired yet. Select it to pair.</string>
+    <string name="home_state_off">No signal. I’m playing dead.</string>
+
+    <!-- In the place of the games -->
+    <string name="home_off_next">Turn on the PC, or select its card and choose Wake.</string>
+    <string name="home_loading">Loading the games…</string>
+    <string name="home_no_games">No games came from the PC. Add them in Apollo on the PC.</string>
+    <string name="home_only_hidden">No games to show. Hidden ones are in the card’s menu, under Show all games.</string>
+    <string name="home_choose">Choose a console to see its games.</string>
+    <string name="home_empty">No consoles yet. Add your PC to start playing.</string>
+    <string name="home_empty_looking">I’m also looking for it on your network. Apollo must be running on the PC.</string>
+
+    <!-- A console's menu -->
+    <string name="home_wake">Wake</string>
+    <string name="home_pair_otp">Pair with a one-time password</string>
+    <string name="home_pair_pin">Pair with a PIN</string>
+    <string name="home_resume">Resume</string>
+    <string name="home_quit">Quit game</string>
+    <string name="home_open_apollo">Open Apollo’s page</string>
+    <string name="home_nvidia_notice">The end of NVIDIA GameStream</string>
+    <string name="home_show_all">Show all games</string>
+    <string name="home_test_network">Test the network</string>
+    <string name="home_remove">Remove</string>
+    <string name="home_details">Details</string>
+
+    <!-- A game's menu -->
+    <string name="home_start_pc_screen">Start on the PC’s screen</string>
+    <string name="home_start_virtual">Start on a virtual display</string>
+    <string name="home_quit_start">Quit and start</string>
+    <string name="home_quit_start_pc_screen">Quit and start on the PC’s screen</string>
+    <string name="home_quit_start_virtual">Quit and start on a virtual display</string>
+    <string name="home_hide">Hide</string>
+    <string name="home_unhide">Show again</string>
+    <string name="home_shortcut">Create a shortcut</string>
+    <string name="home_export">Export a launcher file</string>
+
+    <!-- Questions -->
+    <string name="home_quit_title">Quit %1$s?</string>
+    <string name="home_quit_title_unnamed">Quit the running game?</string>
+    <string name="home_quit_message">Unsaved progress is lost.</string>
+    <string name="home_quit_nothing">No game is running any more.</string>
+    <string name="home_quit_busy">The PC is still closing the game. Try again in a moment.</string>
+    <string name="home_remove_title">Remove %1$s?</string>
+    <string name="home_remove_message">To play on it again, you will have to pair it again.</string>
+    <string name="home_virtual_title">Start anyway?</string>
+    <string name="home_virtual_not_ready">The virtual display isn’t ready on the PC. Check that the SudoVDA driver is installed and on.</string>
+    <string name="home_virtual_not_supported"><![CDATA[This PC’s streaming software has no virtual display. <a href=\"https://github.com/ClassicOldSong/Apollo\">Apollo</a> has one.]]></string>
+    <string name="home_start">Start</string>
+    <string name="home_export_title">Export for Sunshine?</string>
+    <string name="home_export_message">With Sunshine the file stops working if the game’s name or picture changes, and you have to export it again. With Apollo it keeps working.</string>
+    <string name="home_export_yes">Export</string>
+</resources>

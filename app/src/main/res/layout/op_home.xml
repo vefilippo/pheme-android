@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The whole page is one list: op_home_header, then the games. Outlines and passing cards reach into its margins. -->
+<com.limelight.home.HomePage xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/op_home_page"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipChildren="false"
+    android:clipToPadding="false"
+    android:overScrollMode="never"
+    android:paddingLeft="@dimen/op_home_page_padding"
+    android:paddingTop="@dimen/op_margin_vertical"
+    android:paddingRight="@dimen/op_home_page_padding"
+    android:paddingBottom="@dimen/op_margin_vertical" />

@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The home screen. A PC that streams is a "console". -->
+<resources>
+    <string name="home_profile">Profilo: %1$s</string>
+    <string name="home_profile_default">Predefinito</string>
+    <string name="home_help">Aiuto</string>
+    <string name="home_settings">Impostazioni</string>
+    <string name="home_consoles">Le tue console</string>
+    <string name="home_add_console">Aggiungi una console</string>
+    <string name="home_games_on">Su %1$s</string>
+    <string name="home_running">Aperto</string>
+
+    <!-- What a card says. The opossum speaks only when the PC is off. -->
+    <string name="home_state_checking">Controllo in corso…</string>
+    <string name="home_state_online">Online</string>
+    <string name="home_state_running">Gioco aperto: %1$s</string>
+    <string name="home_state_running_unnamed">C’è un gioco aperto</string>
+    <string name="home_state_not_paired">Da associare: selezionala.</string>
+    <string name="home_state_off">Niente rete: faccio il morto.</string>
+
+    <!-- In the place of the games -->
+    <string name="home_off_next">Accendi il PC, oppure seleziona la sua scheda e scegli Accendi.</string>
+    <string name="home_loading">Caricamento dei giochi…</string>
+    <string name="home_no_games">Dal PC non è arrivato nessun gioco. Aggiungi i giochi in Apollo sul PC.</string>
+    <string name="home_only_hidden">Nessun gioco da mostrare. Per vedere quelli nascosti, apri il menu della console e scegli Mostra tutti i giochi.</string>
+    <string name="home_choose">Scegli una console per vedere i suoi giochi.</string>
+    <string name="home_empty">Ancora nessuna console. Aggiungi il tuo PC per iniziare a giocare.</string>
+    <string name="home_empty_looking">Intanto la cerco sulla tua rete. Sul PC deve essere avviato Apollo.</string>
+
+    <!-- A console's menu -->
+    <string name="home_wake">Accendi</string>
+    <string name="home_pair_otp">Associa con una password monouso</string>
+    <string name="home_pair_pin">Associa con un PIN</string>
+    <string name="home_resume">Riprendi</string>
+    <string name="home_quit">Chiudi il gioco</string>
+    <string name="home_open_apollo">Apri la pagina di Apollo</string>
+    <string name="home_nvidia_notice">La fine di NVIDIA GameStream</string>
+    <string name="home_show_all">Mostra tutti i giochi</string>
+    <string name="home_test_network">Prova la rete</string>
+    <string name="home_remove">Rimuovi</string>
+    <string name="home_details">Dettagli</string>
+
+    <!-- A game's menu -->
+    <string name="home_start_pc_screen">Avvia sullo schermo del PC</string>
+    <string name="home_start_virtual">Avvia su uno schermo virtuale</string>
+    <string name="home_quit_start">Chiudi e avvia</string>
+    <string name="home_quit_start_pc_screen">Chiudi e avvia sullo schermo del PC</string>
+    <string name="home_quit_start_virtual">Chiudi e avvia su uno schermo virtuale</string>
+    <string name="home_hide">Nascondi</string>
+    <string name="home_unhide">Mostra di nuovo</string>
+    <string name="home_shortcut">Crea una scorciatoia</string>
+    <string name="home_export">Esporta un file di avvio</string>
+
+    <!-- Questions -->
+    <string name="home_quit_title">Chiudere %1$s?</string>
+    <string name="home_quit_title_unnamed">Chiudere il gioco aperto?</string>
+    <string name="home_quit_message">I progressi non salvati andranno persi.</string>
+    <string name="home_quit_nothing">Non c’è più nessun gioco aperto.</string>
+    <string name="home_quit_busy">Il PC sta ancora chiudendo il gioco. Riprova tra un attimo.</string>
+    <string name="home_remove_title">Rimuovere %1$s?</string>
+    <string name="home_remove_message">Per giocare ancora su questa console dovrai associarla di nuovo.</string>
+    <string name="home_virtual_title">Avviare lo stesso?</string>
+    <string name="home_virtual_not_ready">Lo schermo virtuale non è pronto sul PC. Controlla che il driver SudoVDA sia installato e attivo.</string>
+    <string name="home_virtual_not_supported"><![CDATA[Il programma di streaming di questo PC non ha lo schermo virtuale. <a href=\"https://github.com/ClassicOldSong/Apollo\">Apollo</a> ce l’ha.]]></string>
+    <string name="home_start">Avvia</string>
+    <string name="home_export_title">Esportare per Sunshine?</string>
+    <string name="home_export_message">Con Sunshine il file smette di funzionare se cambiano il nome o l’immagine del gioco, e va esportato di nuovo. Con Apollo continua a funzionare.</string>
+    <string name="home_export_yes">Esporta</string>
+</resources>

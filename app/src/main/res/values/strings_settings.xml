@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The settings and the profile editor -->
+<resources>
+    <string name="settings_title">Settings</string>
+
+    <!-- Groups -->
+    <string name="settings_group_picture">Picture</string>
+    <string name="settings_group_sound">Sound and microphone</string>
+    <string name="settings_group_voice_phone">Voice and phone</string>
+    <string name="settings_group_controller">Controller</string>
+    <string name="settings_group_mouse_keyboard">Mouse and keyboard</string>
+    <string name="settings_group_on_screen">On-screen controls</string>
+    <string name="settings_group_consoles">Consoles and sharing</string>
+    <string name="settings_group_app">App</string>
+    <string name="settings_group_advanced">Advanced</string>
+
+    <!-- Buttons -->
+    <string name="settings_ok">OK</string>
+    <string name="settings_cancel">Cancel</string>
+    <string name="settings_reset">Reset</string>
+    <string name="settings_save">Save</string>
+    <string name="settings_rename">Rename</string>
+
+    <!-- Profile editor -->
+    <string name="settings_profile_title">Profile: %1$s</string>
+    <string name="settings_profile_new">New profile</string>
+    <string name="settings_profile_name">Profile name</string>
+
+    <!-- Messages -->
+    <string name="settings_hdr_old_shield">Update your NVIDIA SHIELD Android TV to use HDR.</string>
+    <string name="settings_no_file_app">This device has no app to choose a file with.</string>
+</resources>

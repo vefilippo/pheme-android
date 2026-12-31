@@ -48,7 +48,8 @@ public class PhoneKeyboardApiTest {
                 .getSharedPreferences("test_api_voice", 0);
         voicePrefs.edit().clear().commit();
         voice = new VoiceTypingState(voicePrefs);
-        api = new PhoneKeyboardApi(store, codes, hub, "<html>page</html>", () -> paired[0] = true, voice);
+        api = new PhoneKeyboardApi(store, codes, hub, "<html>page</html>", () -> paired[0] = true, voice,
+                ((android.content.Context) ApplicationProvider.getApplicationContext())::getString);
         phone = store.addPhone("test");
     }
 
@@ -86,16 +87,22 @@ public class PhoneKeyboardApiTest {
         String code = codes.issue();
         now += PairingCodes.TTL_MS + 1;
         assertEquals(410, api.handle("GET", "/pair/" + code, ua(""), "").status);
-        assertEquals(410, api.handle("GET", "/pair/nope", ua(""), "").status);
+        ApiResponse expired = api.handle("GET", "/pair/nope", ua(""), "");
+        assertEquals(410, expired.status);
+        assertEquals("This pairing link has expired. Show the QR code again on the device you play on.", expired.body);
     }
     @Test public void pageNeedsValidSecret() {
         ApiResponse ok = api.handle("GET", "/k/" + phone.secret, noHeaders(), "");
         assertEquals(200, ok.status);
         assertEquals("<html>page</html>", ok.body);
-        assertEquals(403, api.handle("GET", "/k/wrong", noHeaders(), "").status);
+        ApiResponse unknown = api.handle("GET", "/k/wrong", noHeaders(), "");
+        assertEquals(403, unknown.status);
+        assertEquals("This link doesn’t work any more. Pair the phone again from Opossum Play on the device you play on.", unknown.body);
     }
     @Test public void strictPathsAreNotFound() {
-        assertEquals(404, api.handle("GET", "/k/", noHeaders(), "").status);
+        ApiResponse wrong = api.handle("GET", "/k/", noHeaders(), "");
+        assertEquals(404, wrong.status);
+        assertEquals("There’s nothing at this address. Open the page you saved, or pair the phone again.", wrong.body);
         assertEquals(404, api.handle("GET", "/k/" + phone.secret + "/x", noHeaders(), "").status);
         assertEquals(404, api.handle("GET", "/pair/", noHeaders(), "").status);
         assertEquals(404, api.handle("GET", "/api/status/", key(phone), "").status);

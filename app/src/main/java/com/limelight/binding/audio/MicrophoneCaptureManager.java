@@ -19,6 +19,7 @@ import com.limelight.R;
 import com.limelight.binding.audio.usb.UsbAudioManager;
 import com.limelight.binding.audio.usb.UsbHeadsetPcmSource;
 import com.limelight.nvstream.jni.MoonBridge;
+import com.limelight.utils.UiHelper;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -86,6 +87,8 @@ public class MicrophoneCaptureManager {
     private static final int USB_BUFFER_SAMPLES = FRAME_SIZE * 2;
 
     private final Context context;
+    /** Has the app's language. */
+    private final Context texts;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     /** Nullable. */
     private final UsbHeadsetPcmSource.Provider usbProvider;
@@ -109,6 +112,7 @@ public class MicrophoneCaptureManager {
 
     MicrophoneCaptureManager(Context context, UsbHeadsetPcmSource.Provider usbProvider) {
         this.context = context.getApplicationContext();
+        this.texts = UiHelper.inAppLanguage(this.context);
         this.usbProvider = usbProvider;
         this.currentStatus = string(R.string.microphone_preview_inactive);
     }
@@ -131,7 +135,7 @@ public class MicrophoneCaptureManager {
         }
 
         for (AudioDeviceInfo deviceInfo : audioManager.getDevices(AudioManager.GET_DEVICES_INPUTS)) {
-            String label = describeDevice(deviceInfo);
+            String label = describeDevice(context, deviceInfo);
             if (!uniqueEntries.containsKey(label)) {
                 uniqueEntries.put(label, new InputDeviceEntry(deviceInfo.getId(), label));
             }
@@ -239,8 +243,8 @@ public class MicrophoneCaptureManager {
             config = null;
             bufferSamples = USB_BUFFER_SAMPLES;
             sourceName = "USB_HEADSET";
-            deviceLabel = newSource.label();
-            statusMessage = context.getString(R.string.microphone_device_usb_headset, deviceLabel);
+            deviceLabel = newSource.label() != null ? newSource.label() : string(R.string.usb_headset);
+            statusMessage = texts.getString(R.string.microphone_device_usb_headset, deviceLabel);
         }
         else {
             config = createCaptureConfig(preferredDeviceId);
@@ -470,7 +474,7 @@ public class MicrophoneCaptureManager {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && preferredDeviceId != 0) {
             preferredDevice = findInputDevice(preferredDeviceId);
             if (preferredDevice != null) {
-                preferredDeviceLabel = describeDevice(preferredDevice);
+                preferredDeviceLabel = describeDevice(texts, preferredDevice);
             }
             else {
                 missingSelectedDevice = true;
@@ -566,7 +570,7 @@ public class MicrophoneCaptureManager {
     }
 
     private String string(int resId) {
-        return context.getString(resId);
+        return texts.getString(resId);
     }
 
     private static SignalStats calculateSignalStats(short[] samples, int sampleCount) {
@@ -606,25 +610,25 @@ public class MicrophoneCaptureManager {
         return "MIC";
     }
 
-    private static String describeDevice(AudioDeviceInfo deviceInfo) {
+    private static String describeDevice(Context context, AudioDeviceInfo deviceInfo) {
         switch (deviceInfo.getType()) {
             case AudioDeviceInfo.TYPE_BUILTIN_MIC:
-                return "Built-in microphone";
+                return context.getString(R.string.mic_builtin);
             case AudioDeviceInfo.TYPE_BLUETOOTH_SCO:
-                return "Bluetooth headset microphone";
+                return context.getString(R.string.mic_bluetooth);
             case AudioDeviceInfo.TYPE_BLUETOOTH_A2DP:
-                return "Bluetooth audio input";
+                return context.getString(R.string.mic_bluetooth_audio);
             case AudioDeviceInfo.TYPE_WIRED_HEADSET:
-                return "Wired headset microphone";
+                return context.getString(R.string.mic_wired);
             case AudioDeviceInfo.TYPE_USB_DEVICE:
             case AudioDeviceInfo.TYPE_USB_HEADSET:
-                return "USB microphone";
+                return context.getString(R.string.mic_usb);
             default:
                 CharSequence productName = deviceInfo.getProductName();
                 if (productName != null && productName.length() > 0) {
                     return productName.toString();
                 }
-                return "Input device " + deviceInfo.getId();
+                return context.getString(R.string.mic_other, deviceInfo.getId());
         }
     }
 

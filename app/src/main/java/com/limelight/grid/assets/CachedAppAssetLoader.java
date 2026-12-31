@@ -92,6 +92,16 @@ public class CachedAppAssetLoader {
         memoryLoader.clearCache();
     }
 
+    /** Stops loading for good and lets the threads end. Without this they would wait for work forever. */
+    public void close() {
+        cancelForegroundLoads();
+        cancelBackgroundLoads();
+        freeCacheMemory();
+        cacheExecutor.shutdown();
+        foregroundExecutor.shutdown();
+        networkExecutor.shutdown();
+    }
+
     private ScaledBitmap doNetworkAssetLoad(LoaderTuple tuple, LoaderTask task) {
         // Try 3 times
         for (int i = 0; i < 3; i++) {
@@ -219,8 +229,8 @@ public class CachedAppAssetLoader {
             if (getLoaderTask(imageView) == this) {
                 // Fade in the box art
                 if (bitmap != null) {
-                    // Show the text if it's a placeholder
-                    textView.setVisibility(isBitmapPlaceholder(bitmap) ? View.VISIBLE : View.GONE);
+                    // Show the text if it's a placeholder. Not GONE: that lays out the whole page again.
+                    textView.setVisibility(isBitmapPlaceholder(bitmap) ? View.VISIBLE : View.INVISIBLE);
 
                     if (imageView.getVisibility() == View.VISIBLE) {
                         // Fade out the placeholder first
@@ -352,7 +362,7 @@ public class CachedAppAssetLoader {
             imgView.setImageBitmap(bmp.bitmap);
 
             // Show the text if it's a placeholder bitmap
-            textView.setVisibility(isBitmapPlaceholder(bmp) ? View.VISIBLE : View.GONE);
+            textView.setVisibility(isBitmapPlaceholder(bmp) ? View.VISIBLE : View.INVISIBLE);
             return true;
         }
 

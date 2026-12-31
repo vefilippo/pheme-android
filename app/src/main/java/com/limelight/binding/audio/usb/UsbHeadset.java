@@ -372,9 +372,10 @@ final class UsbHeadset {
         return device.getDeviceName();
     }
 
+    /** The headset's own name, or null if it has none. */
     String label() {
         String name = device.getProductName();
-        return name != null && !name.trim().isEmpty() ? name : "USB headset";
+        return name != null && !name.trim().isEmpty() ? name : null;
     }
 
     String deviceKey() {

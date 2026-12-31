@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:paddingLeft="@dimen/op_margin_horizontal"
+    android:paddingTop="@dimen/op_margin_vertical"
+    android:paddingRight="@dimen/op_margin_horizontal"
+    android:paddingBottom="@dimen/op_margin_vertical">
+
+    <com.limelight.ui.kit.TextCard
+        android:id="@+id/op_input_card"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        app:opError="@+id/op_input_error"
+        app:opMaxWidth="@dimen/op_sheet_width"
+        app:opTitle="@+id/op_input_title">
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/op_input_title"
+            style="@style/Opossum.Heading"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:accessibilityHeading="true"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:paddingLeft="24dp"
+            android:paddingTop="18dp"
+            android:paddingRight="24dp" />
+
+        <com.limelight.ui.kit.OutlineScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_weight="1">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:id="@+id/op_input_fields"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:orientation="vertical"
+                    android:paddingLeft="24dp"
+                    android:paddingRight="24dp"
+                    android:paddingBottom="@dimen/op_focus_room" />
+            </LinearLayout>
+        </com.limelight.ui.kit.OutlineScrollView>
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/op_input_error"
+            style="@style/Opossum.Muted"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:accessibilityLiveRegion="assertive"
+            android:paddingLeft="24dp"
+            android:paddingTop="6dp"
+            android:paddingRight="24dp"
+            android:textColor="@color/op_danger"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:baselineAligned="false"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:orientation="horizontal"
+            android:paddingLeft="24dp"
+            android:paddingTop="12dp"
+            android:paddingRight="24dp"
+            android:paddingBottom="18dp">
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/op_input_cancel"
+                style="@style/Opossum.Pill"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginEnd="16dp"
+                android:layout_weight="1"
+                android:text="@string/screens_cancel" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/op_input_done"
+                style="@style/Opossum.Pill.Primary"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1" />
+        </LinearLayout>
+    </com.limelight.ui.kit.TextCard>
+</FrameLayout>

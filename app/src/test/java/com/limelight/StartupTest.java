@@ -5,6 +5,7 @@ import android.content.Intent;
 
 import androidx.test.core.app.ApplicationProvider;
 
+import com.limelight.home.HomeContract;
 import com.limelight.profiles.ProfilesManager;
 
 import org.junit.Before;
@@ -83,14 +84,15 @@ public class StartupTest {
     }
 
     @Test
-    public void testAppViewActivityCreation() {
-        // Test AppView activity startup
+    public void testHomeCreationForAPc() {
+        // Test startup for one PC's games, as from its shortcut
+        knowGlRenderer();
         Intent intent = new Intent();
-        intent.putExtra(AppView.NAME_EXTRA, "Test Computer");
-        intent.putExtra(AppView.UUID_EXTRA, "test-uuid-123");
+        intent.putExtra(HomeContract.NAME_EXTRA, "Test Computer");
+        intent.putExtra(HomeContract.UUID_EXTRA, "test-uuid-123");
 
-        AppView activity = Robolectric.buildActivity(AppView.class, intent).create().get();
-        assertNotNull("AppView activity should be created", activity);
+        PcView activity = Robolectric.buildActivity(PcView.class, intent).setup().get();
+        assertNotNull("The home screen should be there", activity.findViewById(R.id.op_home_page));
         assertFalse("Activity should not be finishing", activity.isFinishing());
     }
 
@@ -188,6 +190,7 @@ public class StartupTest {
     @Test
     public void testConfigurationChanges() {
         // Test startup with configuration changes
+        knowGlRenderer();
         PcView activity = Robolectric.buildActivity(PcView.class).create().start().resume().get();
 
         try {
@@ -215,6 +218,14 @@ public class StartupTest {
         } catch (Exception e) {
             fail("Activity should handle service binding failure gracefully: " + e.getMessage());
         }
+    }
+
+    /** The GL renderer is known, so the home screen itself comes up, and not only the view that asks for the renderer. */
+    private void knowGlRenderer() {
+        context.getSharedPreferences("GlPreferences", 0).edit()
+                .putString("Renderer", "TestRenderer")
+                .putString("Fingerprint", android.os.Build.FINGERPRINT)
+                .commit();
     }
 
     private void deleteRecursively(File f) {

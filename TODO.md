@@ -1,6 +1,6 @@
 # To do
 
-Ideas for Pheme that are not started yet. Background for both: on the Chromecast with Google TV the
+Ideas for Opossum Play that are not started yet. Background for both: on the Chromecast with Google TV the
 limit is the size of each frame (bitrate ÷ frame rate), not the Mbps: keyframes larger than the
 256 KB receive buffer never arrive intact (see
 [docs/investigations/2026-12-20-chromecast-green-and-reboots.md](docs/investigations/2026-12-20-chromecast-green-and-reboots.md)).
@@ -14,7 +14,7 @@ start.
 
 - Needs all three pieces: a "change bitrate" control message in moonlight-common-c and in the
   Apollo fork, Apollo reconfiguring the AMF encoder mid-stream (costs a keyframe each time), and
-  the step-down/step-up logic in Pheme.
+  the step-down/step-up logic in Opossum Play.
 - Upstream disabled the old dynamic bitrate on purpose: it "tends to bounce between min and max and
   never settle" (`moonlight-common-c/src/SdpGenerator.c`). The controller needs hysteresis.
 - Packet pacing in Apollo (send each frame slower than its fixed 800 Mbps, `src/stream.cpp:1593`)

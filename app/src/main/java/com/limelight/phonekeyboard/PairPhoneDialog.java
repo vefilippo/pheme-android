@@ -1,19 +1,14 @@
 package com.limelight.phonekeyboard;
 
 import android.app.Activity;
-import android.app.AlertDialog;
-import android.app.Application;
-import android.content.DialogInterface;
+import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Color;
-import android.os.Bundle;
-import android.util.DisplayMetrics;
-import android.view.Gravity;
 import android.view.View;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
+
+import androidx.annotation.Nullable;
 
 import com.google.zxing.BarcodeFormat;
 import com.google.zxing.EncodeHintType;
@@ -22,6 +17,8 @@ import com.google.zxing.common.BitMatrix;
 import com.google.zxing.qrcode.QRCodeWriter;
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
 import com.limelight.R;
+import com.limelight.ui.kit.FocusOutline;
+import com.limelight.ui.kit.WindowDialog;
 
 import java.util.EnumMap;
 import java.util.Map;
@@ -30,98 +27,80 @@ import java.util.Map;
 public final class PairPhoneDialog {
     private PairPhoneDialog() {}
 
-    public static void show(final Activity activity) {
-        final PhoneKeyboardService service = PhoneKeyboardService.get(activity);
-        final String url = service.startPairing();
-
-        final AlertDialog.Builder builder = new AlertDialog.Builder(activity)
-                .setTitle(R.string.phone_keyboard_title)
-                .setPositiveButton(android.R.string.ok, null);
-
-        final LinearLayout content = new LinearLayout(activity);
-        content.setOrientation(LinearLayout.VERTICAL);
-        content.setGravity(Gravity.CENTER_HORIZONTAL);
-        int pad = dp(activity, 24);
-        content.setPadding(pad, dp(activity, 8), pad, 0);
-
-        final ImageView qrView;
-        final TextView status;
-        if (url == null) {
-            qrView = null;
-            int msg = service.lastStartFailed() ? R.string.phone_keyboard_server_failed
-                    : R.string.phone_keyboard_no_network;
-            status = addText(activity, content, activity.getString(msg), 18);
-        } else {
-            DisplayMetrics dm = activity.getResources().getDisplayMetrics();
-            // About 60% of the dialog width, but never taller than about half the screen.
-            int qrPx = Math.min((int) (dm.widthPixels * 0.6f * 0.8f), (int) (dm.heightPixels * 0.5f));
-            qrView = new ImageView(activity);
-            qrView.setImageBitmap(renderQr(url, qrPx));
-            qrView.setContentDescription(url);
-            content.addView(qrView, new LinearLayout.LayoutParams(qrPx, qrPx));
-            status = addText(activity, content, activity.getString(R.string.phone_keyboard_scan), 18);
-            addText(activity, content, url, 16);
-            addText(activity, content, activity.getString(R.string.phone_keyboard_ip_tip), 14);
-            addText(activity, content, activity.getString(R.string.phone_keyboard_apollo_tip), 14);
-        }
-
-        ScrollView scroll = new ScrollView(activity);
-        scroll.addView(content);
-        builder.setView(scroll);
-        final AlertDialog dialog = builder.create();
-
-        final Application app = activity.getApplication();
-        final Application.ActivityLifecycleCallbacks callbacks = new Application.ActivityLifecycleCallbacks() {
-            @Override public void onActivityDestroyed(Activity a) {
-                if (a == activity) {
-                    app.unregisterActivityLifecycleCallbacks(this);
-                    if (dialog.isShowing()) dialog.dismiss();
-                }
-            }
-            @Override public void onActivityCreated(Activity a, Bundle b) {}
-            @Override public void onActivityStarted(Activity a) {}
-            @Override public void onActivityResumed(Activity a) {}
-            @Override public void onActivityPaused(Activity a) {}
-            @Override public void onActivityStopped(Activity a) {}
-            @Override public void onActivitySaveInstanceState(Activity a, Bundle b) {}
-        };
-
-        // Every way out (button, back, dismiss, activity finishing) lands here.
-        dialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
-            @Override public void onDismiss(DialogInterface d) {
-                app.unregisterActivityLifecycleCallbacks(callbacks);
-                service.setOnPairedListener(null);
-                service.endPairing();
-            }
-        });
-
+    public static void show(Activity activity) {
+        PhoneKeyboardService service = PhoneKeyboardService.get(activity);
+        String url = service.startPairing();
+        Window window = new Window(activity, url, service.lastStartFailed());
+        // Every way out (button, back, activity finishing) lands here.
+        window.setOnClosed(() -> endPairing(service));
         if (url != null) {
-            service.setOnPairedListener(new Runnable() {
-                @Override public void run() {
-                    if (qrView != null) qrView.setVisibility(View.GONE);
-                    status.setText(R.string.phone_keyboard_paired);
-                }
-            });
+            service.setOnPairedListener(window::showPaired);
+        }
+        window.show();
+        if (!window.isShowing()) {
+            // The activity is on its way out
+            endPairing(service);
+        }
+    }
+
+    private static void endPairing(PhoneKeyboardService service) {
+        service.setOnPairedListener(null);
+        service.endPairing();
+    }
+
+    static final class Window extends WindowDialog {
+        private final View qr;
+        private final TextView status, address;
+
+        /** @param url null if pairing isn't possible now */
+        Window(Activity activity, @Nullable String url, boolean serverFailed) {
+            super(activity, R.layout.op_pair_phone, activity.getString(R.string.phone_keyboard_title));
+            QrView code = findViewById(R.id.op_pair_qr);
+            qr = code;
+            status = findViewById(R.id.op_pair_status);
+            address = findViewById(R.id.op_pair_address);
+            TextView tip = findViewById(R.id.op_pair_tip);
+            arrange(activity.getResources().getConfiguration());
+            code.setOnTurned(this::arrange);
+
+            if (url == null) {
+                qr.setVisibility(View.GONE);
+                address.setVisibility(View.GONE);
+                tip.setVisibility(View.GONE);
+                status.setText(serverFailed ? R.string.phone_keyboard_server_failed : R.string.phone_keyboard_no_network);
+            } else {
+                code.setText(url);
+                status.setText(R.string.phone_keyboard_scan);
+                address.setText(url);
+                tip.setText(activity.getString(R.string.phone_keyboard_ip_tip) + "\n\n" + activity.getString(R.string.phone_keyboard_apollo_tip));
+            }
+
+            View ok = findViewById(R.id.op_pair_ok);
+            FocusOutline.apply(ok, R.drawable.op_focus_pill);
+            ok.setOnClickListener(v -> dismiss());
+            scrollFrom(ok, findViewById(R.id.op_pair_scroller));
+            ok.requestFocus();
         }
 
-        app.registerActivityLifecycleCallbacks(callbacks);
-        dialog.show();
-    }
+        /** The code beside the text, or above it where there isn't the width. */
+        private void arrange(Configuration screen) {
+            boolean wide = screen.screenWidthDp >= 600;
+            LinearLayout content = findViewById(R.id.op_pair_content);
+            content.setOrientation(wide ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+            View texts = findViewById(R.id.op_pair_scroller);
+            LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) texts.getLayoutParams();
+            int gap = Math.round(20 * activity.getResources().getDisplayMetrics().density);
+            params.width = wide ? 0 : LinearLayout.LayoutParams.MATCH_PARENT;
+            params.setMarginStart(wide ? gap : 0);
+            params.topMargin = wide ? 0 : gap;
+            texts.setLayoutParams(params);
+        }
 
-    private static TextView addText(Activity activity, LinearLayout parent, String text, int sp) {
-        TextView tv = new TextView(activity);
-        tv.setText(text);
-        tv.setTextSize(sp);
-        tv.setGravity(Gravity.CENTER_HORIZONTAL);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = dp(activity, 12);
-        parent.addView(tv, lp);
-        return tv;
-    }
-
-    private static int dp(Activity activity, int dp) {
-        return (int) (dp * activity.getResources().getDisplayMetrics().density);
+        void showPaired() {
+            qr.setVisibility(View.GONE);
+            address.setVisibility(View.GONE);
+            status.setText(R.string.phone_keyboard_paired);
+        }
     }
 
     /** Black-on-white QR code with a quiet zone, exactly sizePx by sizePx. */

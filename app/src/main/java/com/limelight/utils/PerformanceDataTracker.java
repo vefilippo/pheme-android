@@ -13,7 +13,7 @@ import java.util.concurrent.Executors;
 
 public class PerformanceDataTracker {
 
-    private static final String PREF_KEY_LOG = "performance_log";
+    public static final String PREF_KEY_LOG = "performance_log";
 
     // Constants for field names
     private static final String FIELD_DEVICE = "Device";

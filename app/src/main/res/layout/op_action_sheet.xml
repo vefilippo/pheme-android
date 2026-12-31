@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The margins around the card: ScreenMargins -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/op_sheet_outside"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <com.limelight.ui.kit.SheetCard
+        android:id="@+id/op_sheet"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        app:opMaxWidth="@dimen/op_sheet_width">
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/op_sheet_title"
+            style="@style/Opossum.Heading"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:paddingLeft="24dp"
+            android:paddingTop="20dp"
+            android:paddingRight="24dp" />
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/op_sheet_subtitle"
+            style="@style/Opossum.Muted"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="3"
+            android:paddingLeft="24dp"
+            android:paddingTop="2dp"
+            android:paddingRight="24dp" />
+
+        <com.limelight.ui.kit.OutlineScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="6dp"
+            android:layout_weight="1">
+
+            <LinearLayout
+                android:id="@+id/op_sheet_items"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:orientation="vertical"
+                android:paddingLeft="12dp"
+                android:paddingTop="8dp"
+                android:paddingRight="12dp"
+                android:paddingBottom="8dp" />
+        </com.limelight.ui.kit.OutlineScrollView>
+    </com.limelight.ui.kit.SheetCard>
+</FrameLayout>

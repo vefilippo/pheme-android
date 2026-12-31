@@ -8,21 +8,27 @@ import java.util.Collections;
 import java.util.Objects;
 import java.util.concurrent.LinkedBlockingQueue;
 
-import com.limelight.AppView;
 import com.limelight.Game;
 import com.limelight.PcView;
+import com.limelight.home.HomeContract;
 import com.limelight.ShortcutTrampoline;
 import com.limelight.computers.ComputerManagerService;
 import com.limelight.R;
 import com.limelight.nvstream.http.ComputerDetails;
 import com.limelight.nvstream.http.NvHTTP;
 import com.limelight.nvstream.jni.MoonBridge;
+import com.limelight.ui.kit.Device;
+import com.limelight.ui.kit.FocusOutline;
+import com.limelight.ui.kit.Question;
+import com.limelight.ui.kit.ScreenMargins;
+import com.limelight.ui.kit.TextCard;
+import com.limelight.ui.kit.Typing;
+import com.limelight.ui.kit.ShortMessage;
 import com.limelight.utils.Dialog;
 import com.limelight.utils.ServerHelper;
 import com.limelight.utils.SpinnerDialog;
 import com.limelight.utils.UiHelper;
 
-import android.app.AlertDialog;
 import android.app.Service;
 import android.content.ComponentName;
 import android.content.Context;
@@ -33,15 +39,16 @@ import android.os.Bundle;
 import android.os.IBinder;
 import android.view.KeyEvent;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
 public class AddComputerManually extends AppCompatActivity {
-    private TextView hostText;
+    private TextView hostText, error;
     private ComputerManagerService.ComputerManagerBinder managerBinder;
     private final LinkedBlockingQueue<String> computersToAdd = new LinkedBlockingQueue<>();
     private Thread addThread;
@@ -124,7 +131,7 @@ public class AddComputerManually extends AppCompatActivity {
         boolean success;
         int portTestResult;
 
-        SpinnerDialog dialog = SpinnerDialog.displayDialog(this, getResources().getString(R.string.title_add_pc),
+        SpinnerDialog dialog = SpinnerDialog.displayDialog(this, getString(R.string.screens_add_title),
             getResources().getString(R.string.msg_add_pc), false);
 
         Uri uri = parseRawUserInputToUri(rawUserInput);
@@ -195,7 +202,7 @@ public class AddComputerManually extends AppCompatActivity {
             AddComputerManually.this.runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
-                    Toast.makeText(AddComputerManually.this, getResources().getString(R.string.addpc_success), Toast.LENGTH_LONG).show();
+                    ShortMessage.show(AddComputerManually.this, R.string.addpc_success, true);
 
                     if (!isFinishing()) {
                         // Close the activity
@@ -262,7 +269,7 @@ public class AddComputerManually extends AppCompatActivity {
     protected void onStop() {
         super.onStop();
 
-        Dialog.closeDialogs();
+        Dialog.closeDialogs(this);
         SpinnerDialog.closeDialogs(this);
     }
 
@@ -274,6 +281,13 @@ public class AddComputerManually extends AppCompatActivity {
             joinAddThread();
             unbindService(serviceConnection);
         }
+    }
+
+    /** The language belongs to the activity itself, so that no change of the device takes it away. */
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        applyOverrideConfiguration(UiHelper.languageOverride(newBase));
+        super.attachBaseContext(newBase);
     }
 
     @Override
@@ -299,8 +313,8 @@ public class AddComputerManually extends AppCompatActivity {
 
                     Intent intent = new Intent(AddComputerManually.this, ShortcutTrampoline.class);
                     intent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK | Intent.FLAG_ACTIVITY_NEW_TASK);
-                    intent.putExtra(AppView.UUID_EXTRA, hostUUID);
-                    intent.putExtra(AppView.NAME_EXTRA, hostName);
+                    intent.putExtra(HomeContract.UUID_EXTRA, hostUUID);
+                    intent.putExtra(HomeContract.NAME_EXTRA, hostName);
                     intent.putExtra(Game.EXTRA_APP_UUID, appUUID);
                     intent.putExtra(Game.EXTRA_APP_NAME, appName);
                     intent.putExtra(Game.EXTRA_APP_ID, appID);
@@ -320,14 +334,21 @@ public class AddComputerManually extends AppCompatActivity {
             server = null;
         }
 
-        UiHelper.setLocale(this);
+        // The label in the manifest is in the device's language
+        setTitle(R.string.home_add_console);
+        setContentView(R.layout.op_add_console);
+        UiHelper.notifyOpossumPage(this);
+        if (!Device.isTv(this)) {
+            getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+            ScreenMargins.keepAboveKeyboard(((ViewGroup) findViewById(android.R.id.content)).getChildAt(0));
+        }
 
-        setContentView(R.layout.activity_add_computer_manually);
-
-        UiHelper.notifyNewRootView(this);
-
+        error = findViewById(R.id.op_add_error);
         this.hostText = findViewById(R.id.hostTextView);
-        hostText.setImeOptions(EditorInfo.IME_ACTION_DONE);
+        Typing.inOurWindow(hostText);
+        FocusOutline.apply(hostText, R.drawable.op_focus_control);
+        FocusOutline.apply(findViewById(R.id.addPcButton), R.drawable.op_focus_pill);
+        hostText.requestFocus();
         hostText.setOnEditorActionListener(new TextView.OnEditorActionListener() {
             @Override
             public boolean onEditorAction(TextView textView, int actionId, KeyEvent keyEvent) {
@@ -375,20 +396,9 @@ public class AddComputerManually extends AppCompatActivity {
                 hostName = server;
             }
 
-            AlertDialog.Builder builder = new AlertDialog.Builder(this);
-            builder.setTitle(R.string.pair_pc_confirm_title);
-            builder.setMessage(getString(R.string.pair_pc_confirm_message, hostName));
-
-            builder.setPositiveButton(getString(R.string.proceed), (dialog, which) -> {
-                dialog.dismiss();
-                finish();
-                computersToAdd.add(server + '?' + query);
-            });
-
-            builder.setNegativeButton(getString(R.string.cancel), (dialog, which) -> dialog.dismiss());
-
-            AlertDialog dialog = builder.create();
-            dialog.show();
+            // This screen stays, and says how it goes. It ends by itself when the PC is there.
+            Question.show(this, getString(R.string.screens_add_pair_title, hostName), getString(R.string.screens_add_pair_message),
+                    getString(R.string.screens_add_pair_yes), false, () -> computersToAdd.add(server + '?' + query), null);
         }
     }
 
@@ -397,9 +407,13 @@ public class AddComputerManually extends AppCompatActivity {
         String hostAddress = hostText.getText().toString().trim();
 
         if (hostAddress.length() == 0) {
-            Toast.makeText(AddComputerManually.this, getResources().getString(R.string.addpc_enter_ip), Toast.LENGTH_LONG).show();
+            error.setText(R.string.screens_add_empty);
+            error.setVisibility(View.VISIBLE);
+            hostText.requestFocus();
+            ((TextCard) findViewById(R.id.op_add_card)).showError();
             return true;
         }
+        error.setVisibility(View.GONE);
 
         computersToAdd.add(hostAddress);
         return false;

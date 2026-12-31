@@ -1,88 +1,101 @@
 package com.limelight.profiles;
 
-import android.app.AlertDialog;
-import android.content.Context;
+import android.app.Activity;
 import android.content.Intent;
-import android.text.format.DateUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageButton;
-import android.widget.RadioButton;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.limelight.EditProfileActivity;
 import com.limelight.R;
+import com.limelight.ui.kit.ActionItem;
+import com.limelight.ui.kit.ActionSheet;
+import com.limelight.ui.kit.FocusOutline;
+import com.limelight.ui.kit.Question;
+import com.limelight.ui.kit.ShortMessage;
+import com.limelight.utils.UiHelper;
 
-import java.util.List;
-import java.util.UUID;
+import java.util.Arrays;
 
 public class ProfilesAdapter extends RecyclerView.Adapter<ProfilesAdapter.ProfileViewHolder> {
-    private final Context context;
+    static final int USE = 1, EDIT = 2, DELETE = 3;
+
+    private final Activity activity;
     private final ProfilesManager profilesManager;
 
-    public ProfilesAdapter(Context context) {
-        this.context = context;
+    public ProfilesAdapter(Activity activity) {
+        this.activity = activity;
         this.profilesManager = ProfilesManager.getInstance();
+        // So the focus stays on its profile when the list is filled again
+        setHasStableIds(true);
+    }
+
+    @Override
+    public long getItemId(int position) {
+        return profilesManager.getProfiles().get(position).getUuid().getMostSignificantBits();
     }
 
     @NonNull
     @Override
     public ProfileViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        View view = LayoutInflater.from(context).inflate(R.layout.row_profile, parent, false);
+        View view = LayoutInflater.from(activity).inflate(R.layout.op_profile, parent, false);
+        FocusOutline.apply(view, R.drawable.op_focus_card);
         return new ProfileViewHolder(view);
     }
 
     @Override
     public void onBindViewHolder(@NonNull ProfileViewHolder holder, int position) {
-        List<SettingsProfile> profiles = profilesManager.getProfiles();
-        SettingsProfile profile = profiles.get(position);
-        SettingsProfile activeProfile = profilesManager.getActive();
+        SettingsProfile profile = profilesManager.getProfiles().get(position);
+        boolean active = isActive(profile);
+        String changed = UiHelper.dateAndTime(activity, profile.getModifiedUtc());
 
-        holder.profileName.setText(profile.getName());
-        holder.profileTimestamp.setText(DateUtils.getRelativeTimeSpanString(
-            profile.getModifiedUtc(), System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS));
+        holder.name.setText(profile.getName());
+        holder.state.setText(activity.getString(active ? R.string.screens_profiles_in_use : R.string.screens_profiles_changed, changed));
+        holder.dot.setVisibility(active ? View.VISIBLE : View.GONE);
+        holder.itemView.setSelected(active);
+        holder.itemView.setOnClickListener(v -> showActions(profile));
+    }
 
-        boolean isActive = activeProfile != null && activeProfile.getUuid().equals(profile.getUuid());
-        holder.profileActive.setChecked(isActive);
+    private boolean isActive(SettingsProfile profile) {
+        SettingsProfile active = profilesManager.getActive();
+        return active != null && active.getUuid().equals(profile.getUuid());
+    }
 
-        // Set click listeners
-        holder.profileActive.setOnClickListener(v -> {
-            if (isActive) {
-                profilesManager.setActive(null);
-                Toast.makeText(context, R.string.profile_manager_deactivated_profile, Toast.LENGTH_SHORT).show();
-            } else {
-                profilesManager.setActive(profile.getUuid());
-                Toast.makeText(context, context.getString(R.string.profile_manager_activated_profile, profile.getName()), Toast.LENGTH_SHORT).show();
+    private void showActions(SettingsProfile profile) {
+        ActionSheet.show(activity, profile.getName(), null, Arrays.asList(
+                new ActionItem(USE, activity.getString(isActive(profile) ? R.string.screens_profiles_stop : R.string.screens_profiles_use), false, null),
+                new ActionItem(EDIT, activity.getString(R.string.screens_profiles_edit), false, null),
+                new ActionItem(DELETE, activity.getString(R.string.screens_profiles_delete), true, null)), id -> {
+            switch (id) {
+                case USE: use(profile); break;
+                case EDIT:
+                    activity.startActivity(new Intent(activity, EditProfileActivity.class)
+                            .putExtra("profileUuid", profile.getUuid().toString()));
+                    break;
+                case DELETE: askDelete(profile); break;
             }
-            profilesManager.save(context);
-        });
+        }, null);
+    }
 
-        holder.editProfile.setOnClickListener(v -> {
-            Intent intent = new Intent(context, EditProfileActivity.class);
-            intent.putExtra("profileUuid", profile.getUuid().toString());
-            context.startActivity(intent);
-        });
+    private void use(SettingsProfile profile) {
+        boolean stop = isActive(profile);
+        profilesManager.setActive(stop ? null : profile.getUuid());
+        profilesManager.save(activity);
+        ShortMessage.show(activity, stop ? activity.getString(R.string.screens_profiles_now_none)
+                : activity.getString(R.string.screens_profiles_now, profile.getName()), false);
+    }
 
-        holder.deleteProfile.setOnClickListener(v -> {
-            new AlertDialog.Builder(context)
-                .setTitle(R.string.profile_manager_delete_profile)
-                .setMessage(context.getString(R.string.profile_manager_confirm_profile_deleteion, profile.getName()))
-                .setPositiveButton(R.string.profile_manager_delete, (dialog, which) -> {
+    private void askDelete(SettingsProfile profile) {
+        Question.show(activity, activity.getString(R.string.screens_profiles_delete_title, profile.getName()),
+                activity.getString(R.string.screens_profiles_delete_message), activity.getString(R.string.screens_profiles_delete), true, () -> {
                     profilesManager.delete(profile.getUuid());
-                    profilesManager.save(context);
-                    Toast.makeText(context, context.getString(R.string.profile_manager_profile_deleted, profile.getName()), Toast.LENGTH_SHORT).show();
-                })
-                .setNegativeButton(context.getString(R.string.cancel), null)
-                .show();
-        });
-
-        // Also make the whole row clickable to edit
-        holder.itemView.setOnClickListener(v -> holder.editProfile.performClick());
+                    profilesManager.save(activity);
+                    ShortMessage.show(activity, activity.getString(R.string.screens_profiles_deleted, profile.getName()), false);
+                }, null);
     }
 
     @Override
@@ -91,19 +104,14 @@ public class ProfilesAdapter extends RecyclerView.Adapter<ProfilesAdapter.Profil
     }
 
     static class ProfileViewHolder extends RecyclerView.ViewHolder {
-        TextView profileName;
-        TextView profileTimestamp;
-        RadioButton profileActive;
-        ImageButton editProfile;
-        ImageButton deleteProfile;
+        final TextView name, state;
+        final View dot;
 
         ProfileViewHolder(@NonNull View itemView) {
             super(itemView);
-            profileName = itemView.findViewById(R.id.profileName);
-            profileTimestamp = itemView.findViewById(R.id.profileTimestamp);
-            profileActive = itemView.findViewById(R.id.profileActive);
-            editProfile = itemView.findViewById(R.id.editProfile);
-            deleteProfile = itemView.findViewById(R.id.deleteProfile);
+            name = itemView.findViewById(R.id.profileName);
+            state = itemView.findViewById(R.id.profileTimestamp);
+            dot = itemView.findViewById(R.id.op_profile_dot);
         }
     }
 }

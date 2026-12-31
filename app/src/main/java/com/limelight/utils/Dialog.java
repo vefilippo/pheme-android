@@ -1,113 +1,88 @@
 package com.limelight.utils;
 
-import java.util.ArrayList;
-
 import android.app.Activity;
-import android.app.AlertDialog;
-import android.content.DialogInterface;
-import android.widget.Button;
+
+import androidx.annotation.Nullable;
 
 import com.limelight.R;
+import com.limelight.ui.kit.MessageWindow;
 
-public class Dialog implements Runnable {
-    private final String title;
-    private final String message;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * A message with OK and Help over a screen. It can be asked for on any thread. Back does what OK does, so an error whose
+ * OK leaves the screen does it on Back too.
+ */
+public class Dialog {
+    /** Those on screen. Main thread only. */
+    private static final List<Dialog> open = new ArrayList<>();
+
     private final Activity activity;
     private final Runnable runOnDismiss;
+    @Nullable
+    private MessageWindow window;
+    private boolean closed;
 
-    private AlertDialog alert;
-
-    private static final ArrayList<Dialog> rundownDialogs = new ArrayList<>();
-
-    private Dialog(Activity activity, String title, String message, Runnable runOnDismiss)
-    {
+    private Dialog(Activity activity, Runnable runOnDismiss) {
         this.activity = activity;
-        this.title = title;
-        this.message = message;
         this.runOnDismiss = runOnDismiss;
     }
 
-    public static void closeDialogs()
-    {
-        synchronized (rundownDialogs) {
-            for (Dialog d : rundownDialogs) {
-                if (d.alert.isShowing()) {
-                    d.alert.dismiss();
-                }
+    /**
+     * Closes the windows of this activity only. A screen often stops after the next one has come up, and that one may
+     * have something to say by then. On the main thread.
+     */
+    public static void closeDialogs(Activity activity) {
+        for (Dialog dialog : new ArrayList<>(open)) {
+            if (dialog.activity == activity) {
+                dialog.close();
             }
-
-            rundownDialogs.clear();
         }
     }
 
-    public static void displayDialog(final Activity activity, String title, String message, final boolean endAfterDismiss)
-    {
-        activity.runOnUiThread(new Dialog(activity, title, message, new Runnable() {
-            @Override
-            public void run() {
-                if (endAfterDismiss) {
-                    activity.finish();
-                }
+    /** Closes only this window, or keeps it from opening. On the main thread. */
+    public void close() {
+        closed = true;
+        if (window != null) {
+            window.dismiss();
+        }
+    }
+
+    public static Dialog displayDialog(Activity activity, String title, String message, boolean endAfterDismiss) {
+        return displayDialog(activity, title, message, () -> {
+            if (endAfterDismiss) {
+                activity.finish();
             }
-        }));
+        });
     }
 
-    public static void displayDialog(Activity activity, String title, String message, Runnable runOnDismiss)
-    {
-        activity.runOnUiThread(new Dialog(activity, title, message, runOnDismiss));
+    public static Dialog displayDialog(Activity activity, String title, String message, Runnable runOnDismiss) {
+        return display(activity, title, message, null, runOnDismiss);
     }
 
-    @Override
-    public void run() {
-        // If we're dying, don't bother creating a dialog
-        if (activity.isFinishing())
+    /** With a PIN in digits that can be read from the sofa. */
+    public static Dialog displayPin(Activity activity, String title, String pin, String message) {
+        return display(activity, title, message, pin, () -> { });
+    }
+
+    private static Dialog display(Activity activity, String title, String message, @Nullable String pin, Runnable runOnDismiss) {
+        Dialog dialog = new Dialog(activity, runOnDismiss);
+        activity.runOnUiThread(() -> dialog.show(title, message, pin));
+        return dialog;
+    }
+
+    private void show(String title, String message, @Nullable String pin) {
+        if (closed || activity.isFinishing() || activity.isDestroyed()) {
             return;
-
-        alert = new AlertDialog.Builder(activity).create();
-
-        alert.setTitle(title);
-        alert.setMessage(message);
-        alert.setCancelable(false);
-        alert.setCanceledOnTouchOutside(false);
- 
-        alert.setButton(AlertDialog.BUTTON_POSITIVE, activity.getResources().getText(android.R.string.ok), new DialogInterface.OnClickListener() {
-              public void onClick(DialogInterface dialog, int which) {
-                  synchronized (rundownDialogs) {
-                      rundownDialogs.remove(Dialog.this);
-                      alert.dismiss();
-                  }
-
-                  runOnDismiss.run();
-              }
-        });
-        alert.setButton(AlertDialog.BUTTON_NEUTRAL, activity.getResources().getText(R.string.help), new DialogInterface.OnClickListener() {
-            public void onClick(DialogInterface dialog, int which) {
-                synchronized (rundownDialogs) {
-                    rundownDialogs.remove(Dialog.this);
-                    alert.dismiss();
-                }
-
-                runOnDismiss.run();
-
-                HelpLauncher.launchTroubleshooting(activity);
-            }
-        });
-        alert.setOnShowListener(new DialogInterface.OnShowListener(){
-
-            @Override
-            public void onShow(DialogInterface dialog) {
-                // Set focus to the OK button by default
-                Button button = alert.getButton(AlertDialog.BUTTON_POSITIVE);
-                button.setFocusable(true);
-                button.setFocusableInTouchMode(true);
-                button.requestFocus();
-            }
-        });
-
-        synchronized (rundownDialogs) {
-            rundownDialogs.add(this);
-            alert.show();
         }
+        window = new MessageWindow(activity, title, message, pin, runOnDismiss);
+        window.setOther(activity.getString(R.string.help), () -> {
+            runOnDismiss.run();
+            HelpLauncher.launchTroubleshooting(activity);
+        });
+        window.setOnClosed(() -> open.remove(this));
+        open.add(this);
+        window.show();
     }
-
 }

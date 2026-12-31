@@ -21,7 +21,14 @@ import java.nio.ByteBuffer;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.security.cert.X509Certificate;
+import java.util.AbstractMap;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.Timer;
 import java.util.TimerTask;
 import java.util.concurrent.Semaphore;
@@ -40,6 +47,7 @@ import com.limelight.nvstream.http.LimelightCryptoProvider;
 import com.limelight.nvstream.http.NvApp;
 import com.limelight.nvstream.http.NvHTTP;
 import com.limelight.nvstream.http.PairingManager;
+import com.limelight.nvstream.input.KeyboardPacket;
 import com.limelight.nvstream.input.MouseButtonPacket;
 import com.limelight.nvstream.jni.MoonBridge;
 
@@ -51,6 +59,7 @@ public class NvConnection {
     private static Semaphore connectionAllowed = new Semaphore(1);
     private final boolean isMonkey;
     private final Context appContext;
+    private volatile int agreedToQuit;
 
     public NvConnection(Context appContext, ComputerDetails.AddressTuple host, int httpsPort, String uniqueId, StreamConfiguration config, LimelightCryptoProvider cryptoProvider, X509Certificate serverCert)
     {
@@ -71,6 +80,11 @@ public class NvConnection {
         this.isMonkey = ActivityManager.isUserAMonkey();
     }
     
+    /** Before start(): the id of the running game that the user has agreed to quit. Any other one stays. */
+    public void setAgreedToQuit(int gameId) {
+        agreedToQuit = gameId;
+    }
+
     private static SecretKey generateRiAesKey() {
         try {
             KeyGenerator keyGen = KeyGenerator.getInstance("AES");
@@ -230,7 +244,7 @@ public class NvConnection {
         
         context.serverAppVersion = h.getServerVersion(serverInfo);
         if (context.serverAppVersion == null) {
-            context.connListener.displayMessage("Server version malformed");
+            context.connListener.onProblem(StreamProblem.UNKNOWN_VERSION);
             return false;
         }
 
@@ -241,7 +255,7 @@ public class NvConnection {
         context.serverGfeVersion = h.getGfeVersion(serverInfo);
                 
         if (h.getPairState(serverInfo) != PairingManager.PairState.PAIRED) {
-            context.connListener.displayMessage("Device not paired with computer");
+            context.connListener.onProblem(StreamProblem.NOT_PAIRED);
             return false;
         }
 
@@ -249,7 +263,7 @@ public class NvConnection {
 
         context.negotiatedHdr = (context.streamConfig.getSupportedVideoFormats() & MoonBridge.VIDEO_FORMAT_MASK_10BIT) != 0;
         if ((context.serverCodecModeSupport & 0x20200) == 0 && context.negotiatedHdr) {
-            context.connListener.displayTransientMessage("Your PC GPU does not support streaming HDR. The stream will be SDR.");
+            context.connListener.onProblem(StreamProblem.NO_HDR);
             context.negotiatedHdr = false;
         }
         
@@ -260,17 +274,17 @@ public class NvConnection {
         // Check for a supported stream resolution
         if ((context.streamConfig.getWidth() > 4096 || context.streamConfig.getHeight() > 4096) &&
                 (h.getServerCodecModeSupport(serverInfo) & 0x200) == 0 && context.isNvidiaServerSoftware) {
-            context.connListener.displayMessage("Your host PC does not support streaming at resolutions above 4K.");
+            context.connListener.onProblem(StreamProblem.PC_NOT_OVER_4K);
             return false;
         }
         else if ((context.streamConfig.getWidth() > 4096 || context.streamConfig.getHeight() > 4096) &&
                 (context.streamConfig.getSupportedVideoFormats() & ~MoonBridge.VIDEO_FORMAT_MASK_H264) == 0) {
-            context.connListener.displayMessage("Your streaming device must support HEVC or AV1 to stream at resolutions above 4K.");
+            context.connListener.onProblem(StreamProblem.DEVICE_NOT_OVER_4K);
             return false;
         }
         else if (context.streamConfig.getHeight() >= 2160 && !h.supports4K(serverInfo)) {
             // Client wants 4K but the server can't do it
-            context.connListener.displayTransientMessage("You must update GeForce Experience to stream in 4K. The stream will be 1080p.");
+            context.connListener.onProblem(StreamProblem.NO_4K);
             
             // Lower resolution to 1080p
             context.negotiatedWidth = 1920;
@@ -305,7 +319,7 @@ public class NvConnection {
             LimeLog.info("Using deprecated app lookup method - Please specify an app ID in your StreamConfiguration instead");
             app = h.getAppByName(context.streamConfig.getApp().getAppName());
             if (app == null) {
-                context.connListener.displayMessage("The app " + context.streamConfig.getApp().getAppName() + " is not in GFE app list");
+                context.connListener.onProblem(StreamProblem.GAME_NOT_FOUND);
                 return false;
             }
         }
@@ -313,14 +327,18 @@ public class NvConnection {
         // If there's a game running, resume it
         if (h.getCurrentGame(serverInfo) != 0 || (h.getCurrentGameUUID(serverInfo) != null && !h.getCurrentGameUUID(serverInfo).isEmpty())) {
             try {
-                if (h.getCurrentGame(serverInfo) == app.getAppId() || Objects.equals(h.getCurrentGameUUID(serverInfo), app.getAppUUID())) {
+                if (app.isRunning(h.getCurrentGame(serverInfo), h.getCurrentGameUUID(serverInfo))) {
                     if (!h.launchApp(context, "resume", app.getAppUUID(), app.getAppId(), context.negotiatedHdr)) {
-                        context.connListener.displayMessage("Failed to resume existing session");
+                        context.connListener.onProblem(StreamProblem.RESUME_FAILED);
                         return false;
                     }
                 } else if (Objects.equals(NvApp.REMOTE_INPUT_UUID, app.getAppUUID())) {
                     // When launching InputOnly, we shouldn't try terminating the current running app
                     return launchNotRunningApp(h, context);
+                } else if (h.getCurrentGame(serverInfo) != 0 && h.getCurrentGame(serverInfo) != agreedToQuit) {
+                    // It began after the user chose. Its progress would be lost.
+                    context.connListener.onProblem(StreamProblem.ANOTHER_GAME);
+                    return false;
                 } else {
                     return quitAndLaunch(h, context);
                 }
@@ -328,14 +346,11 @@ public class NvConnection {
                 if (e.getErrorCode() == 470) {
                     // This is the error you get when you try to resume a session that's not yours.
                     // Because this is fairly common, we'll display a more detailed message.
-                    context.connListener.displayMessage("This session wasn't started by this device," +
-                            " so it cannot be resumed. End streaming on the original " +
-                            "device or the PC itself and try again. (Error code: "+e.getErrorCode()+")");
+                    context.connListener.onProblem(StreamProblem.OTHER_DEVICE);
                     return false;
                 }
                 else if (e.getErrorCode() == 525) {
-                    context.connListener.displayMessage("The application is minimized. Resume it on the PC manually or " +
-                            "quit the session and start streaming again.");
+                    context.connListener.onProblem(StreamProblem.MINIMIZED);
                     return false;
                 } else {
                     throw e;
@@ -354,14 +369,12 @@ public class NvConnection {
             XmlPullParserException {
         try {
             if (!h.quitApp()) {
-                context.connListener.displayMessage("Failed to quit previous session! You must quit it manually");
+                context.connListener.onProblem(StreamProblem.QUIT_FAILED);
                 return false;
             } 
         } catch (HostHttpResponseException e) {
             if (e.getErrorCode() == 599) {
-                context.connListener.displayMessage("This session wasn't started by this device," +
-                        " so it cannot be quit. End streaming on the original " +
-                        "device or the PC itself. (Error code: "+e.getErrorCode()+")");
+                context.connListener.onProblem(StreamProblem.OTHER_DEVICE);
                 return false;
             }
             else {
@@ -376,7 +389,7 @@ public class NvConnection {
             throws IOException, XmlPullParserException {
         // Launch the app since it's not running
         if (!h.launchApp(context, "launch", context.streamConfig.getApp().getAppUUID(), context.streamConfig.getApp().getAppId(), context.negotiatedHdr)) {
-            context.connListener.displayMessage("Failed to launch application");
+            context.connListener.onProblem(StreamProblem.LAUNCH_FAILED);
             return false;
         }
         
@@ -410,14 +423,14 @@ public class NvConnection {
                         context.connListener.stageComplete(appName);
                     } catch (HostHttpResponseException e) {
                         e.printStackTrace();
-                        context.connListener.displayMessage(e.getMessage());
+                        context.connListener.onError(e);
                         retry = context.connListener.stageFailed(appName, 0, e.getErrorCode());
                         if (!retry) {
                             return;
                         }
                     } catch (XmlPullParserException | IOException e) {
                         e.printStackTrace();
-                        context.connListener.displayMessage(e.getMessage());
+                        context.connListener.onError(e);
                         retry = context.connListener.stageFailed(appName, MoonBridge.ML_PORT_FLAG_TCP_47984 | MoonBridge.ML_PORT_FLAG_TCP_47989, tryCount < 2 ? 0 : -408);
                         if (!retry) {
                             return;
@@ -447,7 +460,7 @@ public class NvConnection {
                 try {
                     connectionAllowed.acquire();
                 } catch (InterruptedException e) {
-                    context.connListener.displayMessage(e.getMessage());
+                    context.connListener.onError(e);
                     context.connListener.stageFailed(appName, 0, 0);
                     return;
                 }
@@ -517,17 +530,44 @@ public class NvConnection {
         }
     }
 
+    // Keys and mouse buttons the PC was told are down, in that order. They are sent from more than one thread, so each is
+    // noted and sent under the lock on heldKeys: a release can't overtake its press. Sending only queues a packet.
+    private final Map<Short, Byte> heldKeys = new LinkedHashMap<>();
+    private final Set<Byte> heldMouseButtons = new LinkedHashSet<>();
+
+    /** Lifts every key and mouse button that is still down on the PC, whatever pressed it. */
+    public void releaseHeldInputs() {
+        synchronized (heldKeys) {
+            List<Map.Entry<Short, Byte>> keys = new ArrayList<>();
+            for (Map.Entry<Short, Byte> key : heldKeys.entrySet()) {
+                keys.add(0, new AbstractMap.SimpleEntry<>(key));
+            }
+            for (Map.Entry<Short, Byte> key : keys) {
+                sendKeyboardInput(key.getKey(), KeyboardPacket.KEY_UP, (byte) 0, key.getValue());
+            }
+            for (byte button : new ArrayList<>(heldMouseButtons)) {
+                sendMouseButtonUp(button);
+            }
+        }
+    }
+
     public void sendMouseButtonDown(final byte mouseButton)
     {
         if (!isMonkey) {
-            MoonBridge.sendMouseButton(MouseButtonPacket.PRESS_EVENT, mouseButton);
+            synchronized (heldKeys) {
+                heldMouseButtons.add(mouseButton);
+                MoonBridge.sendMouseButton(MouseButtonPacket.PRESS_EVENT, mouseButton);
+            }
         }
     }
     
     public void sendMouseButtonUp(final byte mouseButton)
     {
         if (!isMonkey) {
-            MoonBridge.sendMouseButton(MouseButtonPacket.RELEASE_EVENT, mouseButton);
+            synchronized (heldKeys) {
+                heldMouseButtons.remove(mouseButton);
+                MoonBridge.sendMouseButton(MouseButtonPacket.RELEASE_EVENT, mouseButton);
+            }
         }
     }
     
@@ -545,7 +585,15 @@ public class NvConnection {
 
     public void sendKeyboardInput(final short keyMap, final byte keyDirection, final byte modifier, final byte flags) {
         if (!isMonkey) {
-            MoonBridge.sendKeyboardInput(keyMap, keyDirection, modifier, flags);
+            synchronized (heldKeys) {
+                if (keyDirection == KeyboardPacket.KEY_DOWN) {
+                    heldKeys.put(keyMap, flags);
+                }
+                else {
+                    heldKeys.remove(keyMap);
+                }
+                MoonBridge.sendKeyboardInput(keyMap, keyDirection, modifier, flags);
+            }
         }
     }
     

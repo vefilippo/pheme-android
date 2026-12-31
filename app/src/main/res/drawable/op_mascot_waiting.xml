@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The supplied mascot-waiting-on-dark.svg, converted path by path. Don't redraw or recolour it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="228dp"
+    android:height="138dp"
+    android:viewportWidth="760"
+    android:viewportHeight="460">
+    <path
+        android:pathData="M160 428a230 18 0 1 0 460 0a230 18 0 1 0 -460 0Z"
+        android:fillColor="#59000000" />
+    <path
+        android:pathData="M470 400C560 410 600 360 584 318C570 282 524 288 524 322C524 344 550 350 560 334"
+        android:strokeColor="#9C918A"
+        android:strokeWidth="30"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M232 412a58 22 0 1 0 116 0a58 22 0 1 0 -116 0Z"
+        android:fillColor="#9C918A" />
+    <path
+        android:pathData="M432 412a58 22 0 1 0 116 0a58 22 0 1 0 -116 0Z"
+        android:fillColor="#9C918A" />
+    <path
+        android:pathData="M250 318a140 108 0 1 0 280 0a140 108 0 1 0 -280 0Z"
+        android:fillColor="#9C918A" />
+    <path
+        android:pathData="M306 336a84 72 0 1 0 168 0a84 72 0 1 0 -168 0Z"
+        android:fillColor="#E9DFD3" />
+    <path
+        android:pathData="M352 314h0a22 22 0 0 1 22 22v60a22 22 0 0 1 -22 22h0a22 22 0 0 1 -22 -22v-60a22 22 0 0 1 22 -22Z"
+        android:fillColor="#9C918A" />
+    <path
+        android:pathData="M330 414a22 22 0 1 0 44 0a22 22 0 1 0 -44 0Z"
+        android:fillColor="#E8738F" />
+    <path
+        android:pathData="M428 314h0a22 22 0 0 1 22 22v60a22 22 0 0 1 -22 22h0a22 22 0 0 1 -22 -22v-60a22 22 0 0 1 22 -22Z"
+        android:fillColor="#9C918A" />
+    <path
+        android:pathData="M406 414a22 22 0 1 0 44 0a22 22 0 1 0 -44 0Z"
+        android:fillColor="#E8738F" />
+    <group
+        android:translateX="390"
+        android:translateY="168"
+        android:rotation="-10"
+        android:scaleX="0.4"
+        android:scaleY="0.4">
+        <group
+            android:translateX="-512"
+            android:translateY="-560">
+            <path
+                android:pathData="M122 300a128 128 0 1 0 256 0a128 128 0 1 0 -256 0Z"
+                android:fillColor="#E8738F" />
+            <path
+                android:pathData="M180 300a70 70 0 1 0 140 0a70 70 0 1 0 -140 0Z"
+                android:fillColor="#B0355A" />
+            <path
+                android:pathData="M646 300a128 128 0 1 0 256 0a128 128 0 1 0 -256 0Z"
+                android:fillColor="#E8738F" />
+            <path
+                android:pathData="M704 300a70 70 0 1 0 140 0a70 70 0 1 0 -140 0Z"
+                android:fillColor="#B0355A" />
+            <path
+                android:pathData="M512 240C720 240 850 360 850 520C850 660 700 790 512 880C324 790 174 660 174 520C174 360 304 240 512 240Z"
+                android:fillColor="#9C918A" />
+            <path
+                android:pathData="M512 420C560 330 720 320 770 440C815 560 660 740 512 850C364 740 209 560 254 440C304 320 464 330 512 420Z"
+                android:fillColor="#FBF4E9" />
+            <path
+                android:pathData="M372 545a38 38 0 1 0 76 0a38 38 0 1 0 -76 0Z"
+                android:fillColor="#1D0F1D" />
+            <path
+                android:pathData="M387 531a11 11 0 1 0 22 0a11 11 0 1 0 -22 0Z"
+                android:fillColor="#FBF4E9" />
+            <path
+                android:pathData="M576 545a38 38 0 1 0 76 0a38 38 0 1 0 -76 0Z"
+                android:fillColor="#1D0F1D" />
+            <path
+                android:pathData="M591 531a11 11 0 1 0 22 0a11 11 0 1 0 -22 0Z"
+                android:fillColor="#FBF4E9" />
+            <path
+                android:pathData="M458 840a54 42 0 1 0 108 0a54 42 0 1 0 -108 0Z"
+                android:fillColor="#E8738F" />
+        </group>
+    </group>
+</vector>

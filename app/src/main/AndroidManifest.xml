@@ -59,7 +59,7 @@
         android:gwpAsanMode="always"
         android:localeConfig="@xml/locales_config"
         android:enableOnBackInvokedCallback="false"
-        android:theme="@style/AppTheme"
+        android:theme="@style/Theme.Opossum"
         >
 
         <provider
@@ -93,6 +93,7 @@
 
         <activity
             android:name=".PcView"
+            android:theme="@style/Theme.Opossum"
             android:exported="true"
             android:resizeableActivity="true"
             android:enableOnBackInvokedCallback="true"
@@ -113,6 +114,7 @@
         <!-- Small hack to support launcher shortcuts without relaunching over and over again when the back button is pressed -->
         <activity
             android:name=".ShortcutTrampoline"
+            android:theme="@style/Theme.Opossum"
             android:noHistory="true"
             android:exported="true"
             android:resizeableActivity="true"
@@ -132,19 +134,11 @@
             </intent-filter>
         </activity>
         <activity
-            android:name=".AppView"
-            android:resizeableActivity="true"
-            android:enableOnBackInvokedCallback="true"
-            android:configChanges="mcc|mnc|touchscreen|keyboard|keyboardHidden|navigation|screenLayout|fontScale|uiMode|orientation|screenSize|smallestScreenSize|layoutDirection">
-            <meta-data android:name="WindowManagerPreference:FreeformWindowSize" android:value="system-default" />
-            <meta-data android:name="WindowManagerPreference:FreeformWindowOrientation" android:value="landscape" />
-        </activity>
-        <activity
             android:name=".ProfilesActivity"
             android:resizeableActivity="true"
             android:enableOnBackInvokedCallback="true"
             android:configChanges="mcc|mnc|touchscreen|keyboard|keyboardHidden|navigation|screenLayout|fontScale|uiMode|orientation|screenSize|smallestScreenSize|layoutDirection"
-            android:theme="@style/SettingsTheme">
+            android:theme="@style/Theme.Opossum">
             <meta-data android:name="WindowManagerPreference:FreeformWindowSize" android:value="system-default" />
             <meta-data android:name="WindowManagerPreference:FreeformWindowOrientation" android:value="landscape" />
         </activity>
@@ -154,7 +148,7 @@
             android:enableOnBackInvokedCallback="true"
             android:configChanges="mcc|mnc|touchscreen|keyboard|keyboardHidden|navigation|screenLayout|fontScale|uiMode|orientation|screenSize|smallestScreenSize|layoutDirection"
             android:label="@string/title_edit_profile"
-            android:theme="@style/SettingsTheme">
+            android:theme="@style/Theme.Opossum">
             <meta-data android:name="WindowManagerPreference:FreeformWindowSize" android:value="system-default" />
             <meta-data android:name="WindowManagerPreference:FreeformWindowOrientation" android:value="landscape" />
         </activity>
@@ -164,26 +158,27 @@
             android:excludeFromRecents="true"
             android:launchMode="singleInstance"
             android:taskAffinity=""
-            android:theme="@style/ExternalDisplayControllerTheme"/>
+            android:theme="@style/Theme.Opossum"/>
         <activity
             android:name=".preferences.StreamSettings"
             android:resizeableActivity="true"
             android:enableOnBackInvokedCallback="true"
             android:configChanges="mcc|mnc|touchscreen|keyboard|keyboardHidden|navigation|screenLayout|fontScale|uiMode|orientation|screenSize|smallestScreenSize|layoutDirection"
-            android:label="Streaming Settings"
-            android:theme="@style/SettingsTheme"
+            android:label="@string/home_settings"
+            android:theme="@style/Theme.Opossum"
             >
             <meta-data android:name="WindowManagerPreference:FreeformWindowSize" android:value="system-default" />
             <meta-data android:name="WindowManagerPreference:FreeformWindowOrientation" android:value="landscape" />
         </activity>
         <activity
             android:name=".preferences.AddComputerManually"
+            android:theme="@style/Theme.Opossum"
             android:exported="true"
             android:resizeableActivity="true"
             android:windowSoftInputMode="stateVisible"
             android:enableOnBackInvokedCallback="true"
             android:configChanges="mcc|mnc|touchscreen|keyboard|keyboardHidden|navigation|screenLayout|fontScale|uiMode|orientation|screenSize|smallestScreenSize|layoutDirection"
-            android:label="Add Computer Manually">
+            android:label="@string/home_add_console">
             <meta-data android:name="WindowManagerPreference:FreeformWindowSize" android:value="system-default" />
             <meta-data android:name="WindowManagerPreference:FreeformWindowOrientation" android:value="landscape" />
 
@@ -221,16 +216,17 @@
 
         <service
             android:name=".discovery.DiscoveryService"
-            android:label="mDNS PC Auto-Discovery Service" />
+            android:label="@string/service_discovery" />
         <service
             android:name=".computers.ComputerManagerService"
-            android:label="Computer Management Service" />
+            android:label="@string/service_computers" />
         <service
             android:name=".binding.input.driver.UsbDriverService"
-            android:label="Usb Driver Service" />
+            android:label="@string/service_usb" />
 
         <activity
             android:name=".HelpActivity"
+            android:theme="@style/Theme.Opossum"
             android:resizeableActivity="true"
             android:enableOnBackInvokedCallback="true"
             android:configChanges="mcc|mnc|touchscreen|keyboard|keyboardHidden|navigation|screenLayout|fontScale|uiMode|orientation|screenSize|smallestScreenSize|layoutDirection">
@@ -240,15 +236,16 @@
 
 
         <activity android:name=".DebugInfoActivity"
+            android:theme="@style/Theme.Opossum"
             android:launchMode="singleTask"/>
 
         <!-- Enabled at runtime only before the first USB permission prompt for a headset
-             Android cannot drive, so the dialog offers "Always open Artemis" (permanent grant). -->
+             Android cannot drive, so the dialog offers "Always open Opossum Play" (permanent grant). -->
         <activity
             android:name=".binding.audio.usb.UsbAudioAttachActivity"
             android:enabled="false"
             android:exported="true"
-            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:theme="@style/Theme.Opossum.Invisible"
             android:taskAffinity=""
             android:excludeFromRecents="true"
             android:noHistory="true">

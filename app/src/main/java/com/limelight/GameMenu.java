@@ -1,455 +1,266 @@
 package com.limelight;
 
-import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
-import android.text.TextUtils;
-import android.view.ContextThemeWrapper;
-import android.view.Gravity;
-import android.view.View;
-import android.view.ViewTreeObserver;
-import android.view.Window;
-import android.widget.ArrayAdapter;
-import android.widget.LinearLayout;
-import android.widget.SeekBar;
-import android.widget.TextView;
-import android.widget.Toast;
+import android.view.KeyEvent;
+
+import androidx.appcompat.app.AppCompatActivity;
 
 import com.limelight.binding.audio.usb.UsbAudioManager;
 import com.limelight.binding.audio.usb.UsbHeadsetVolumeKeys;
 import com.limelight.binding.input.GameInputDevice;
 import com.limelight.binding.input.KeyboardTranslator;
+import com.limelight.phonekeyboard.PairPhoneDialog;
 import com.limelight.preferences.PreferenceConfiguration;
-import com.limelight.utils.KeyConfigHelper;
-import com.limelight.utils.KeyMapper;
+import com.limelight.streammenu.SpecialKeys;
+import com.limelight.streammenu.StreamMenuActions;
+import com.limelight.streammenu.StreamMenuDialog;
+import com.limelight.streammenu.StreamMenuModel;
+import com.limelight.streammenu.StreamMenuState;
+import com.limelight.ui.kit.Device;
+import com.limelight.ui.kit.ShortMessage;
+import com.limelight.utils.MouseModeOption;
 import com.limelight.voicetyping.BadgeCorner;
 
-import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Provide options for ongoing Game Stream.
- * <p>
- * Shown on back action in game activity.
+ * Connects the menu shown over a running game with {@link Game}.
+ *
+ * <p>While it is open, controllers, keys, mouse and touch don't reach the PC. The phone keyboard page (typing, trackpad,
+ * combinations) and voice typing still do: they are a separate input, used on purpose.
  */
-public class GameMenu implements Game.GameMenuCallbacks {
+public class GameMenu implements Game.GameMenuCallbacks, StreamMenuActions {
 
     public static final long KEY_UP_DELAY = 25;
     private static final long TEST_GAME_FOCUS_DELAY = 10;
 
-    public static final String PREF_NAME = "specialPrefs"; // SharedPreferences的名称
-
-    public static final String KEY_NAME = "special_key"; // 要保存的键名称
-
-    public static class MenuOption {
-        private final String label;
-        private final boolean withGameFocus;
-        private final Runnable runnable;
-
-        public MenuOption(String label, boolean withGameFocus, Runnable runnable) {
-            this.label = label;
-            this.withGameFocus = withGameFocus;
-            this.runnable = runnable;
-        }
-
-        public MenuOption(String label, Runnable runnable) {
-            this(label, false, runnable);
-        }
-    }
+    /** Where the settings put the imported keys. */
+    public static final String PREF_NAME = "specialPrefs";
+    public static final String KEY_NAME = "special_key";
 
     private final Game game;
-    private final Context dialogScreenContext;
+    /** Where the menu is shown: the game itself, or the phone's screen while the game is on another display. */
+    private final AppCompatActivity host;
+    private final Handler handler = new Handler(Looper.getMainLooper());
 
-    private AlertDialog currentDialog;
+    private StreamMenuDialog dialog;
+    private GameInputDevice opener;
+    /** The keys of the list on screen, so that a position means what the user saw. */
+    private List<SpecialKeys.Entry> keys = new ArrayList<>();
 
-    public GameMenu(Game game, Context dialogScreenContext) {
+    public GameMenu(Game game, AppCompatActivity host) {
         this.game = game;
-        this.dialogScreenContext = dialogScreenContext;
+        this.host = host;
     }
 
     public GameMenu(Game game) {
-        this.game = game;
-        this.dialogScreenContext = game;
+        this(game, game);
     }
 
-    private String getString(int id) {
-        return game.getResources().getString(id);
-    }
-
-    private String voiceBadgeCornerName(BadgeCorner corner) {
-        switch (corner) {
-            case BOTTOM_RIGHT: return getString(R.string.voice_typing_badge_bottom_right);
-            case BOTTOM_LEFT: return getString(R.string.voice_typing_badge_bottom_left);
-            case TOP_LEFT: return getString(R.string.voice_typing_badge_top_left);
-            default: return getString(R.string.voice_typing_badge_top_right);
-        }
-    }
-
-
-    private void sendKeys(short[] keys) {
-        game.sendKeys(keys);
-    }
-
-    private void runWithGameFocus(Runnable runnable) {
-        // Ensure that the Game activity is still active (not finished)
-        if (game.isFinishing()) {
-            return;
-        }
-        // Check if the game window has focus again, if not try again after delay
-        if (!game.hasWindowFocus() && dialogScreenContext instanceof Game) {
-            new Handler().postDelayed(() -> runWithGameFocus(runnable), TEST_GAME_FOCUS_DELAY);
-            return;
-        }
-        // Game Activity has focus, run runnable
-        runnable.run();
-    }
-
-    private void run(MenuOption option) {
-        if (option.runnable == null) {
-            return;
-        }
-
-        if (option.withGameFocus) {
-            runWithGameFocus(option.runnable);
-        } else {
-            option.runnable.run();
-        }
-    }
-
-    private void showMenuDialog(String title, MenuOption[] options) {
-        int themeResId = game.getApplicationInfo().theme;
-
-        Context themedContext = new ContextThemeWrapper(dialogScreenContext, themeResId);
-        AlertDialog.Builder builder = new AlertDialog.Builder(themedContext);
-        builder.setTitle(title);
-
-        final ArrayAdapter<String> actions = new ArrayAdapter<>(themedContext, android.R.layout.simple_list_item_1);
-
-        builder.setAdapter(actions, (dialog, which) -> {
-            String label = actions.getItem(which);
-            for (MenuOption option : options) {
-                if (label != null && label.equals(option.label)) {
-                    run(option);
-                    break;
-                }
-            }
-        });
-
-        builder.setOnCancelListener(dialog -> hideMenu());
-
-        if (currentDialog != null) {
-            currentDialog.dismiss();
-        }
-        currentDialog = builder.show();
-
-        Window window = currentDialog.getWindow();
-
-        if (window != null) {
-            View decorView = window.getDecorView();
-            decorView.getViewTreeObserver().addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
-                @Override
-                public void onGlobalLayout() {
-
-                    decorView.getViewTreeObserver().removeOnGlobalLayoutListener(this);
-
-                    new Handler(Looper.getMainLooper()).post(() -> {
-                        for (MenuOption option : options) {
-                            actions.add(option.label);
-                        }
-                        actions.notifyDataSetChanged();
-                    });
-                }
-            });
-        }
-    }
-
-    private void showSpecialKeysMenu() {
-        List<MenuOption> options = new ArrayList<>();
-
-        if(!PreferenceConfiguration.readPreferences(game).disableDefaultExtraKeys){
-            options.add(new MenuOption(getString(R.string.game_menu_send_keys_esc),
-                    () -> sendKeys(new short[]{KeyboardTranslator.VK_ESCAPE})));
-
-            options.add(new MenuOption(getString(R.string.game_menu_send_keys_f11),
-                    () -> sendKeys(new short[]{KeyboardTranslator.VK_F11})));
-
-            options.add(new MenuOption(getString(R.string.game_menu_send_keys_alt_f4),
-                    () -> sendKeys(new short[]{KeyboardTranslator.VK_LMENU, KeyboardTranslator.VK_F4})));
-
-            options.add(new MenuOption(getString(R.string.game_menu_send_keys_alt_enter),
-                    () -> sendKeys(new short[]{KeyboardTranslator.VK_LMENU, KeyboardTranslator.VK_RETURN})));
-
-            options.add(new MenuOption(getString(R.string.game_menu_send_keys_ctrl_v),
-                    () -> sendKeys(new short[]{KeyboardTranslator.VK_LCONTROL, KeyboardTranslator.VK_V})));
-
-            options.add(new MenuOption(getString(R.string.game_menu_send_keys_win),
-                    () -> sendKeys(new short[]{KeyboardTranslator.VK_LWIN})));
-
-            options.add(new MenuOption(getString(R.string.game_menu_send_keys_win_d),
-                    () -> sendKeys(new short[]{KeyboardTranslator.VK_LWIN, KeyboardTranslator.VK_D})));
-
-            options.add(new MenuOption(getString(R.string.game_menu_send_keys_win_g),
-                    () -> sendKeys(new short[]{KeyboardTranslator.VK_LWIN, KeyboardTranslator.VK_G})));
-
-            options.add(new MenuOption(getString(R.string.game_menu_send_keys_ctrl_alt_tab),
-                    () -> sendKeys(new short[]{KeyboardTranslator.VK_LCONTROL, KeyboardTranslator.VK_LMENU, KeyboardTranslator.VK_TAB})));
-
-            options.add(new MenuOption(getString(R.string.game_menu_send_keys_shift_tab),
-                    () -> sendKeys(new short[]{KeyboardTranslator.VK_LSHIFT, KeyboardTranslator.VK_TAB})));
-
-            options.add(new MenuOption(getString(R.string.game_menu_send_keys_win_shift_left),
-                    () -> sendKeys(new short[]{KeyboardTranslator.VK_LWIN, KeyboardTranslator.VK_LSHIFT, KeyboardTranslator.VK_LEFT})));
-
-            options.add(new MenuOption(getString(R.string.game_menu_send_keys_ctrl_alt_shift_f1),
-                    () -> sendKeys(new short[]{KeyboardTranslator.VK_LCONTROL,KeyboardTranslator.VK_LMENU, KeyboardTranslator.VK_LSHIFT, KeyboardTranslator.VK_F1})));
-
-            options.add(new MenuOption(getString(R.string.game_menu_send_keys_ctrl_alt_shift_f12),
-                    () -> sendKeys(new short[]{KeyboardTranslator.VK_LCONTROL,KeyboardTranslator.VK_LMENU, KeyboardTranslator.VK_LSHIFT, KeyboardTranslator.VK_F12})));
-
-            options.add(new MenuOption(getString(R.string.game_menu_send_keys_alt_b),
-                    () -> sendKeys(new short[]{KeyboardTranslator.VK_LWIN, KeyboardTranslator.VK_LMENU, KeyboardTranslator.VK_B})));
-        }
-
-        // Import custom shortcuts
-        SharedPreferences preferences = game.getSharedPreferences(PREF_NAME, Activity.MODE_PRIVATE);
-        String value = preferences.getString(KEY_NAME,"");
-
-        if(!TextUtils.isEmpty(value)){
-            try {
-                KeyConfigHelper.ShortcutFile shortcutFile = KeyConfigHelper.parseShortcutFile(value);
-                if (shortcutFile != null && shortcutFile.data != null && !shortcutFile.data.isEmpty()) {
-                    List<KeyConfigHelper.Shortcut> data = shortcutFile.data;
-                    for (KeyConfigHelper.Shortcut sc : data) {
-                        List<String> keys = sc.keys;
-                        short[] keyCodes = new short[keys.size()];
-
-                        for (int i = 0; i < keys.size(); i++) {
-                            String code = keys.get(i);
-                            int keycode;
-
-                            if (code.startsWith("0x")) {               // literal hex value
-                                keycode = Integer.parseInt(code.substring(2), 16);
-                            } else if (code.startsWith("VK_")) {       // symbolic constant in KeyMapper
-                                Field field = KeyMapper.class.getDeclaredField(code);
-                                keycode = field.getInt(null);
-                            } else {                                   // unsupported
-                                throw new IllegalArgumentException("Unknown key code: " + code);
-                            }
-                            keyCodes[i] = (short) keycode;
-                        }
-
-                        // Whatever MenuOption looks like in your project
-                        MenuOption option = new MenuOption(sc.name, () -> sendKeys(keyCodes));
-                        options.add(option);
-                    }
-                }
-            } catch (Exception e) {
-                e.printStackTrace();
-                Toast.makeText(game,getString(R.string.wrong_import_format),Toast.LENGTH_SHORT).show();
-            }
-        }
-        options.add(new MenuOption(getString(R.string.game_menu_cancel), null));
-
-        showMenuDialog(getString(R.string.game_menu_send_keys), options.toArray(new MenuOption[options.size()]));
-    }
-
-    private void showAdvancedMenu(GameInputDevice device) {
-        List<MenuOption> options = new ArrayList<>();
-        if (game.allowChangeMouseMode) {
-            options.add(new MenuOption(getString(R.string.game_menu_select_mouse_mode), true, () -> game.selectMouseMode(dialogScreenContext)));
-        }
-        
-        options.add(new MenuOption(getString(R.string.game_menu_toggle_hud), true, game::toggleHUD));
-        options.add(new MenuOption(getString(R.string.game_menu_toggle_floating_button), true, game::toggleFloatingButtonVisibility));
-        options.add(new MenuOption(getString(R.string.game_menu_toggle_keyboard_model), true, game::toggleKeyboardController));
-        if (!game.isOnExternalDisplay()) {
-            options.add(new MenuOption(getString(R.string.game_menu_toggle_virtual_model), true, game::toggleVirtualController));
-        }
-        options.add(new MenuOption(getString(R.string.game_menu_toggle_virtual_keyboard_model), true, game::toggleFullKeyboard));
-        options.add(new MenuOption(getString(R.string.game_menu_task_manager), true, () -> sendKeys(new short[]{KeyboardTranslator.VK_LCONTROL, KeyboardTranslator.VK_LSHIFT, KeyboardTranslator.VK_ESCAPE})));
-
-        // **FIXED:** This is a UI navigation action, so it should not use withGameFocus.
-        options.add(new MenuOption(getString(R.string.game_menu_send_keys), () -> {
-            hideMenu();
-            showSpecialKeysMenu();
-        }));
-
-        // UI navigation action as well: show the pairing dialog once the menu is gone.
-        options.add(new MenuOption(getString(R.string.game_menu_phone_keyboard), () -> {
-            hideMenu();
-            com.limelight.phonekeyboard.PairPhoneDialog.show(game);
-        }));
-
-        options.add(new MenuOption(getString(R.string.game_menu_switch_touch_sensitivity_model), true, game::switchTouchSensitivity));
-        if (device != null) {
-            options.addAll(device.getGameMenuOptions());
-        }
-        options.add(new MenuOption(getString(R.string.game_menu_cancel), null));
-        showMenuDialog(getString(R.string.game_menu_advanced), options.toArray(new MenuOption[options.size()]));
-    }
-
-    private void showServerCmd(ArrayList<String> serverCmds) {
-        List<MenuOption> options = new ArrayList<>();
-
-        AtomicInteger index = new AtomicInteger(0);
-        for (String str : serverCmds) {
-            final int finalI = index.getAndIncrement();
-            options.add(new MenuOption("> " + str, true, () -> game.sendExecServerCmd(finalI)));
-        };
-
-        options.add(new MenuOption(getString(R.string.game_menu_cancel), null));
-
-        showMenuDialog(getString(R.string.game_menu_server_cmd), options.toArray(new MenuOption[options.size()]));
-    }
-
+    @Override
     public void showMenu(GameInputDevice device) {
-        List<MenuOption> options = new ArrayList<>();
-
-        options.add(new MenuOption(getString(R.string.game_menu_disconnect), game::disconnect));
-
-        options.add(new MenuOption(getString(R.string.game_menu_quit_session), game::quit));
-
-        options.add(new MenuOption(getString(R.string.game_menu_upload_clipboard), true,
-                () -> game.sendClipboard(true)));
-
-        options.add(new MenuOption(getString(R.string.game_menu_fetch_clipboard), true,
-                () -> game.getClipboard(0)));
-
-        options.add(new MenuOption(getString(R.string.game_menu_server_cmd), true,
-                () -> {
-                    ArrayList<String> serverCmds = game.getServerCmds();
-                    if (serverCmds.isEmpty()) {
-                        int themeResId = game.getApplicationInfo().theme;
-                        Context themedContext = new ContextThemeWrapper(dialogScreenContext, themeResId);
-                        new AlertDialog.Builder(themedContext)
-                                .setTitle(R.string.game_dialog_title_server_cmd_empty)
-                                .setMessage(R.string.game_dialog_message_server_cmd_empty)
-                                .show();
-                    } else {
-                        hideMenu();
-                        this.showServerCmd(serverCmds);
-                    }
-                }));
-
-        options.add(new MenuOption(getString(R.string.game_menu_toggle_keyboard), true,
-                game::toggleKeyboard));
-
-        options.add(new MenuOption(getString(game.isZoomModeEnabled() ? R.string.game_menu_disable_zoom_mode : R.string.game_menu_enable_zoom_mode), true,
-                game::toggleZoomMode));
-
-        // Repaints a picture stuck with green blocks or smears without reconnecting
-        if (game.connected) {
-            options.add(new MenuOption(getString(R.string.game_menu_refresh_video), true,
-                    game::refreshVideo));
+        if (isMenuOpen()) {
+            return;
         }
-
-        if (dialogScreenContext == game) {
-            options.add(new MenuOption(getString(R.string.game_menu_rotate_screen), true,
-                    game::rotateScreen));
+        opener = device;
+        dialog = new StreamMenuDialog(host, this, this::onClosed, game);
+        if (dialog.open()) {
+            game.onMenuOpened();
+        } else {
+            dialog = null;
         }
-
-        // Moves the game sound between the headset and the TV; the label shows where it is now
-        final UsbAudioManager usbAudio = UsbAudioManager.getInstance(game);
-        if (usbAudio.isHeadsetConnected()) {
-            options.add(new MenuOption(game.getResources().getString(R.string.game_menu_sound_output,
-                    getString(usbAudio.isSoundOnTv() ? R.string.usb_sound_tv : R.string.usb_sound_headset)),
-                    true, game::toggleSoundOutput));
-        }
-
-        // Only while Artemis drives a USB headset: Android TV keeps its volume keys from the app.
-        // With the sound on the TV the headset stays open (for the wheel) but has no volume to set.
-        if (usbAudio.isDrivingHeadset() && !usbAudio.isSoundOnTv()) {
-            options.add(new MenuOption(game.getResources().getString(R.string.usb_headset_volume,
-                    UsbHeadsetVolumeKeys.percent(usbAudio.getGainLevel())), true,
-                    () -> showHeadsetVolumeDialog(usbAudio)));
-        }
-
-        // Each pick moves the voice typing badge one corner on (clockwise)
-        if (game.isVoiceTypingOn()) {
-            options.add(new MenuOption(game.getResources().getString(R.string.game_menu_move_voice_badge,
-                    voiceBadgeCornerName(game.getVoiceBadgeCorner())), true,
-                    game::moveVoiceBadgeToNextCorner));
-        }
-
-        options.add(new MenuOption(getString(R.string.game_menu_advanced), true,
-                () -> showAdvancedMenu(device)));
-
-        options.add(new MenuOption(getString(R.string.game_menu_cancel), null));
-
-        showMenuDialog(getString(R.string.quick_menu_title), options.toArray(new MenuOption[options.size()]));
     }
 
-    /**
-     * Software gain of the Artemis-driven USB headset, the same per-headset level as its volume
-     * wheel. The SeekBar takes focus, so the D-pad's left/right keys step it one level at a time.
-     */
-    private void showHeadsetVolumeDialog(final UsbAudioManager usbAudio) {
-        int themeResId = game.getApplicationInfo().theme;
-        Context themedContext = new ContextThemeWrapper(dialogScreenContext, themeResId);
-        float density = game.getResources().getDisplayMetrics().density;
-        int pad = Math.round(24 * density);
-
-        final TextView label = new TextView(themedContext);
-        label.setGravity(Gravity.CENTER_HORIZONTAL);
-        final SeekBar seekBar = new SeekBar(themedContext);
-        seekBar.setMax(UsbAudioManager.maxGainLevel());
-        seekBar.setKeyProgressIncrement(1);
-        int level = usbAudio.getGainLevel();
-        seekBar.setProgress(level);
-        label.setText(game.getResources().getString(R.string.usb_headset_volume,
-                UsbHeadsetVolumeKeys.percent(level)));
-        seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override
-            public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
-                if (!fromUser) return;
-                usbAudio.setGainLevel(progress);
-                label.setText(game.getResources().getString(R.string.usb_headset_volume,
-                        UsbHeadsetVolumeKeys.percent(progress)));
-            }
-
-            @Override
-            public void onStartTrackingTouch(SeekBar bar) {
-            }
-
-            @Override
-            public void onStopTrackingTouch(SeekBar bar) {
-            }
-        });
-
-        LinearLayout layout = new LinearLayout(themedContext);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(pad, pad / 2, pad, 0);
-        layout.addView(label);
-        layout.addView(seekBar, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-
-        if (currentDialog != null) {
-            currentDialog.dismiss();
-        }
-        currentDialog = new AlertDialog.Builder(themedContext)
-                .setTitle(R.string.game_menu_headset_volume)
-                .setView(layout)
-                .setPositiveButton(android.R.string.ok, null)
-                .setOnCancelListener(dialog -> hideMenu())
-                .show();
-        seekBar.requestFocus();
+    private void onClosed() {
+        dialog = null;
+        game.onMenuClosed();
     }
 
     @Override
     public void hideMenu() {
-        if (currentDialog != null && currentDialog.isShowing()) {
-            currentDialog.dismiss();
+        if (dialog != null) {
+            dialog.dismiss();
         }
-        currentDialog = null;
     }
 
     @Override
     public boolean isMenuOpen() {
-        return currentDialog != null && currentDialog.isShowing();
+        return dialog != null && dialog.isShowing();
+    }
+
+    @Override
+    public boolean handleKey(KeyEvent event) {
+        return dialog != null && dialog.keyFromGame(event);
+    }
+
+    @Override
+    public StreamMenuState state() {
+        UsbAudioManager usbAudio = UsbAudioManager.getInstance(host);
+        StreamMenuState state = new StreamMenuState();
+        state.gameName = game.getGameName();
+        state.pcName = game.getPcName();
+        state.connected = game.connected;
+        state.headsetConnected = usbAudio.isHeadsetConnected();
+        state.soundOnTv = usbAudio.isSoundOnTv();
+        state.drivingHeadset = usbAudio.isDrivingHeadset();
+        state.headsetPercent = UsbHeadsetVolumeKeys.percent(usbAudio.getGainLevel());
+        state.statsOn = game.isStatsOn();
+        state.zoomOn = game.isZoomModeEnabled();
+        state.voiceTypingOn = game.isVoiceTypingOn();
+        state.voiceCorner = state.voiceTypingOn ? cornerName(game.getVoiceBadgeCorner()) : null;
+        state.mouseModeAllowed = game.allowChangeMouseMode;
+        state.externalDisplay = host != game || game.isOnExternalDisplay();
+        state.tv = Device.isTv(host);
+        state.touch = Device.hasTouch(host);
+        state.openedByController = opener != null;
+        state.controllerMouseOn = opener != null && opener.isMouseOn();
+        List<String> commands = game.getServerCmds();
+        if (commands != null) {
+            state.pcCommands = new ArrayList<>(commands);
+        }
+        return state;
+    }
+
+    private String cornerName(BadgeCorner corner) {
+        switch (corner) {
+            case BOTTOM_RIGHT: return host.getString(R.string.voice_typing_badge_bottom_right);
+            case BOTTOM_LEFT: return host.getString(R.string.voice_typing_badge_bottom_left);
+            case TOP_LEFT: return host.getString(R.string.voice_typing_badge_top_left);
+            default: return host.getString(R.string.voice_typing_badge_top_right);
+        }
+    }
+
+    @Override
+    public void toggle(StreamMenuModel.Id id) {
+        if (id == StreamMenuModel.Id.SOUND) {
+            game.toggleSoundOutput();
+        } else if (id == StreamMenuModel.Id.STATS) {
+            game.toggleHUD();
+        }
+    }
+
+    @Override
+    public void run(StreamMenuModel.Id id) {
+        switch (id) {
+            case LEAVE: game.disconnect(); break;
+            case PHONE: PairPhoneDialog.show(game); break;
+            case FIX_PICTURE: withGameFocus(game::refreshVideo); break;
+            case CLIPBOARD_GET: withGameFocus(() -> game.getClipboard(0)); break;
+            case CLIPBOARD_SEND: withGameFocus(() -> game.sendClipboard(true)); break;
+            case VOICE_BADGE: withGameFocus(game::moveVoiceBadgeToNextCorner); break;
+            case ZOOM: withGameFocus(game::toggleZoomMode); break;
+            case ROTATE: withGameFocus(game::rotateScreen); break;
+            case SHOW_KEYBOARD: withGameFocus(game::toggleKeyboard); break;
+            case FULL_KEYBOARD: withGameFocus(game::toggleFullKeyboard); break;
+            case TASK_MANAGER:
+                withGameFocus(() -> game.sendKeys(new short[]{KeyboardTranslator.VK_LCONTROL, KeyboardTranslator.VK_LSHIFT,
+                        KeyboardTranslator.VK_ESCAPE}));
+                break;
+            case CONTROLLER_MOUSE:
+                GameInputDevice device = opener;
+                if (device != null) {
+                    withGameFocus(device::toggleMouse);
+                }
+                break;
+            case GAMEPAD: withGameFocus(game::toggleVirtualController); break;
+            case VIRTUAL_KEYS: withGameFocus(game::toggleKeyboardController); break;
+            case FLOATING_BUTTON: withGameFocus(game::toggleFloatingButtonVisibility); break;
+            case TOUCH_SENSITIVITY: withGameFocus(game::switchTouchSensitivity); break;
+            default: throw new IllegalArgumentException(id.name());
+        }
+    }
+
+    @Override
+    public List<String> keyNames() {
+        keys = new ArrayList<>();
+        if (!PreferenceConfiguration.readPreferences(host).disableDefaultExtraKeys) {
+            keys.addAll(SpecialKeys.builtIn());
+        }
+        SharedPreferences preferences = host.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+        SpecialKeys.Custom custom = SpecialKeys.custom(preferences.getString(KEY_NAME, ""));
+        keys.addAll(custom.entries);
+        if (custom.skipped) {
+            ShortMessage.show(host, R.string.stream_menu_some_keys_skipped, true);
+        }
+
+        List<String> names = new ArrayList<>();
+        for (SpecialKeys.Entry key : keys) {
+            names.add(key.name != null ? key.name : host.getString(key.label));
+        }
+        return names;
+    }
+
+    @Override
+    public void sendKeys(int position) {
+        game.sendKeys(keys.get(position).keys);
+    }
+
+    @Override
+    public List<String> mouseModeNames() {
+        List<String> names = new ArrayList<>();
+        for (MouseModeOption mode : game.getMouseModes()) {
+            names.add(mode.label);
+        }
+        return names;
+    }
+
+    @Override
+    public int mouseModePosition() {
+        int inUse = game.getMouseMode();
+        List<MouseModeOption> modes = game.getMouseModes();
+        for (int i = 0; i < modes.size(); i++) {
+            // -1 is the option about the cursor
+            if (inUse >= 0 && modes.get(i).index == inUse) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    @Override
+    public void setMouseMode(int position) {
+        int mode = game.getMouseModes().get(position).index;
+        withGameFocus(() -> game.setMouseMode(mode));
+    }
+
+    @Override
+    public void runCommand(int position) {
+        withGameFocus(() -> game.sendExecServerCmd(position));
+    }
+
+    @Override
+    public void quit() {
+        game.quit();
+    }
+
+    @Override
+    public int maxHeadsetLevel() {
+        return UsbAudioManager.maxGainLevel();
+    }
+
+    @Override
+    public int headsetLevel() {
+        return UsbAudioManager.getInstance(host).getGainLevel();
+    }
+
+    @Override
+    public void setHeadsetLevel(int level) {
+        UsbAudioManager.getInstance(host).setGainLevel(level);
+    }
+
+    /** Some actions need the game's window to have the focus, which comes back a moment after the menu closed. */
+    private void withGameFocus(Runnable action) {
+        if (game.isFinishing()) {
+            return;
+        }
+        if (host == game && !game.hasWindowFocus()) {
+            handler.postDelayed(() -> withGameFocus(action), TEST_GAME_FOCUS_DELAY);
+            return;
+        }
+        action.run();
     }
 }

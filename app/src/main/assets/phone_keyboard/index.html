@@ -3,20 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
-<title>Pheme keyboard</title>
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#1D0F1D">
+<title>Opossum Play keyboard</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http%3A//www.w3.org/2000/svg' viewBox='0 0 1024 1024' width='32' height='32' role='img'%3E%3Ctitle%3EOpossum Play%3C/title%3E%3Crect width='1024' height='1024' rx='224' fill='%233B1F3A'/%3E%3Cg transform='translate(512 512) scale(0.88) translate(-512 -597)'%3E%3Ccircle cx='248' cy='304' r='128' fill='%23E8738F'/%3E%3Ccircle cx='776' cy='304' r='128' fill='%23E8738F'/%3E%3Cpath d='M512 240C720 240 848 360 848 520C848 664 704 792 512 880C320 792 176 664 176 520C176 360 304 240 512 240Z' fill='%239C918A'/%3E%3Cpath d='M512 424C560 336 720 320 768 440C816 560 664 744 512 848C360 744 208 560 256 440C304 320 464 336 512 424Z' fill='%23FBF4E9'/%3E%3Ccircle cx='408' cy='544' r='48' fill='%231D0F1D'/%3E%3Ccircle cx='616' cy='544' r='48' fill='%231D0F1D'/%3E%3Cellipse cx='512' cy='840' rx='64' ry='52' fill='%23E8738F'/%3E%3Crect x='300' y='870' width='424' height='166' rx='83' fill='%23F2A33A'/%3E%3C/g%3E%3C/svg%3E">
 <style>
 :root {
-  --bg: #f4f5f7; --card: #ffffff; --fg: #15171a; --muted: #5d6570;
-  --line: #d5d9df; --accent: #3b5bdb; --accent-fg: #ffffff;
-  --key: #e8ebf0; --ok: #1f8a4c; --warn: #b26a00; --bad: #c92a2a;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #101216; --card: #1a1d23; --fg: #eceef1; --muted: #98a1ad;
-    --line: #2d323b; --accent: #7c93f5; --accent-fg: #0d1020;
-    --key: #272b33; --ok: #4cc47f; --warn: #e6a23c; --bad: #ff7b7b;
-  }
+  color-scheme: dark;
+  --bg: #1D0F1D; --surface: #2A172A; --surface-2: #3B1F3A; --line: #55354F; --line-strong: #8E7A88;
+  --fg: #FBF4E9; --muted: #C4B2BD; --accent: #F2A33A; --on-accent: #1D0F1D; --bad: #FF8F4D;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; }
@@ -28,72 +23,74 @@ body {
            calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
 }
 main { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-h1 { font-size: 20px; margin: 0; letter-spacing: .01em; }
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+h1 { margin: 0; line-height: 0; }
 #status { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); text-align: right; }
-#status::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--muted); flex: none; }
-#status[data-state="ready"]::before { background: var(--ok); }
-#status[data-state="waiting"]::before { background: var(--warn); }
-#status[data-state="error"]::before { background: var(--bad); }
-form { display: flex; flex-direction: column; gap: 12px; background: var(--card);
-  border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
+#status::before { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--line-strong); flex: none; }
+#status[data-state="ready"]::before { background: var(--accent); border-color: var(--accent); }
+#status[data-state="waiting"]::before { border-color: var(--accent); }
+#status[data-state="error"]::before { background: var(--bad); border-color: var(--bad); }
+form { display: flex; flex-direction: column; gap: 12px; background: var(--surface);
+  border: 1px solid var(--line); border-radius: 20px; padding: 14px; }
 input[type="text"], input[type="password"] {
   width: 100%; min-height: 56px; padding: 0 14px; font-size: 18px; /* >=16px stops iOS zoom */
-  color: var(--fg); background: var(--bg); border: 2px solid var(--line); border-radius: 12px;
-  outline: none; font-family: inherit;
+  color: var(--fg); background: var(--bg); border: 1px solid var(--line-strong); border-radius: 12px;
+  font-family: inherit;
 }
-input:focus { border-color: var(--accent); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+::placeholder { color: var(--muted); opacity: 1; }
 button { font: inherit; color: var(--fg); touch-action: manipulation; }
 #send {
-  min-height: 56px; border: 0; border-radius: 12px; font-size: 18px; font-weight: 600;
-  background: var(--accent); color: var(--accent-fg); cursor: pointer;
+  min-height: 56px; border: 0; border-radius: 28px; font-size: 18px; font-weight: 700;
+  background: var(--accent); color: var(--on-accent); cursor: pointer;
 }
-#send:active { filter: brightness(.9); }
+#send:active { opacity: .85; }
 #send:disabled { opacity: .55; }
 .toggle { display: flex; align-items: center; gap: 12px; min-height: 44px; color: var(--muted); font-size: 15px; }
 .toggle input { width: 24px; height: 24px; margin: 0; accent-color: var(--accent); }
 #keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
 #keys button {
-  min-height: 52px; border: 1px solid var(--line); border-radius: 12px; background: var(--key);
+  min-height: 52px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2);
   font-size: 17px; cursor: pointer;
 }
 #keys button:active { background: var(--line); }
 .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px;
-  background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
 .tabs button { min-height: 44px; border: 0; border-radius: 9px; background: transparent;
   font-size: 16px; font-weight: 600; color: var(--muted); cursor: pointer; }
-.tabs button[aria-selected="true"] { background: var(--accent); color: var(--accent-fg); }
+.tabs button[aria-selected="true"] { background: var(--surface-2); color: var(--fg); }
 .voice-row { display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
 .voice-text { display: flex; flex-direction: column; min-width: 0; }
 .voice-label { font-weight: 600; }
 #voice-status { font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
 #voice-status[data-tone="bad"] { color: var(--bad); }
 #voice {
   position: relative; flex: none; width: 56px; height: 32px; border: 0; border-radius: 16px;
-  background: var(--line); cursor: pointer; padding: 0; transition: background .15s;
+  background: var(--line-strong); cursor: pointer; padding: 0; transition: background .15s;
 }
 #voice::after {
   content: ""; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%;
-  background: var(--card); box-shadow: 0 1px 2px rgba(0, 0, 0, .3); transition: transform .15s;
+  background: var(--bg); transition: transform .15s;
 }
 #voice[aria-checked="true"] { background: var(--accent); }
 #voice[aria-checked="true"]::after { transform: translateX(24px); }
 #voice:disabled { opacity: .55; cursor: default; }
+@media (prefers-reduced-motion: reduce) { #voice, #voice::after { transition: none; } }
 [hidden] { display: none !important; }
 .view { display: flex; flex-direction: column; gap: 14px; }
 .section-label { font-size: 13px; color: var(--muted); margin: 0 0 -6px; }
 #mods, #combos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
 #mods button, #combos button, .mbtn {
-  min-height: 48px; border: 1px solid var(--line); border-radius: 12px; background: var(--key);
+  min-height: 48px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2);
   font-size: 15px; cursor: pointer; padding: 0 4px;
 }
-#mods button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+#mods button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 #combos button:active, .mbtn:active, .mbtn.held { background: var(--line); }
 #modhint { font-size: 14px; color: var(--accent); margin: 0; min-height: 1.4em; }
 #pad {
   position: relative; height: max(220px, calc(100vh - 390px)); border-radius: 16px;
-  background: var(--card); border: 2px dashed var(--line); touch-action: none;
+  background: var(--surface); border: 1px solid var(--line-strong); touch-action: none;
   user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
   display: flex; align-items: center; justify-content: center; text-align: center;
   color: var(--muted); font-size: 14px; padding: 16px;
@@ -111,53 +108,53 @@ button { font: inherit; color: var(--fg); touch-action: manipulation; }
 <body>
 <main>
   <header>
-    <h1>Pheme keyboard</h1>
-    <span id="status" data-state="unknown" role="status" aria-live="polite">Connecting&hellip;</span>
+    <h1 aria-label="Opossum Play"><svg viewBox="-12 -12 2010.8 310" width="194" height="30" aria-hidden="true"><g transform="translate(0 28) scale(0.27) translate(-112 -168)"><circle cx="248" cy="304" r="128" fill="#E8738F"/><circle cx="776" cy="304" r="128" fill="#E8738F"/><path d="M512 240C720 240 848 360 848 520C848 664 704 792 512 880C320 792 176 664 176 520C176 360 304 240 512 240Z" fill="#9C918A"/><path d="M512 424C560 336 720 320 768 440C816 560 664 744 512 848C360 744 208 560 256 440C304 320 464 336 512 424Z" fill="#FBF4E9"/><circle cx="408" cy="544" r="48" fill="#1D0F1D"/><circle cx="616" cy="544" r="48" fill="#1D0F1D"/><ellipse cx="512" cy="840" rx="64" ry="52" fill="#E8738F"/><rect x="300" y="870" width="424" height="166" rx="83" fill="#F2A33A"/></g><g transform="translate(260 12)"><path d="M17.0 134.0a60 60 0 1 0 120 0a60 60 0 1 0 -120 0ZM187.0 74.0V257.0M187.0 134.0a60 60 0 1 0 120 0a60 60 0 1 0 -120 0ZM357.0 134.0a60 60 0 1 0 120 0a60 60 0 1 0 -120 0ZM595.7 88.1A37.2 30.0 0 1 0 564.2 134.0A37.2 30.0 0 1 1 532.7 179.9M720.1 88.1A37.2 30.0 0 1 0 688.6 134.0A37.2 30.0 0 1 1 657.1 179.9M775.8 74.0V142.4A51.6 51.6 0 0 0 879.0 142.4M879.0 74.0V194.0M929.0 74.0V194.0M929.0 118.4A44.4 44.4 0 0 1 1017.8 118.4V194.0M1017.8 118.4A44.4 44.4 0 0 1 1106.6 118.4V194.0" fill="none" stroke="#FBF4E9" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="translate(1410 12)"><path d="M17.0 194.0h0.01M67.0 74.0V257.0M67.0 134.0a60 60 0 1 0 120 0a60 60 0 1 0 -120 0ZM237.0 17.0V194.0M287.0 134.0a60 60 0 1 0 120 0a60 60 0 1 0 -120 0ZM407.0 74.0V194.0M457.0 74.0V142.4A51.6 51.6 0 0 0 560.2 142.4M560.2 74.0V226.0A31.0 31.0 0 0 1 498.2 226.0" fill="none" stroke="#F2A33A" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/></g></svg></h1>
+    <span id="status" data-state="unknown" role="status" aria-live="polite" data-t="connecting">Connecting&hellip;</span>
   </header>
 
   <div class="voice-row">
     <div class="voice-text">
-      <span class="voice-label" id="voice-label">Voice typing</span>
+      <span class="voice-label" id="voice-label" data-t="voice">Voice typing</span>
       <span id="voice-status" aria-live="polite">&hellip;</span>
     </div>
     <button type="button" id="voice" role="switch" aria-checked="false" aria-labelledby="voice-label"
             aria-describedby="voice-status" disabled></button>
   </div>
 
-  <div class="tabs" role="tablist" aria-label="Mode">
-    <button type="button" role="tab" id="tab-kb" aria-selected="true" aria-controls="view-kb">Keyboard</button>
-    <button type="button" role="tab" id="tab-pad" aria-selected="false" aria-controls="view-pad">Touchpad</button>
+  <div class="tabs" role="tablist" aria-label="Mode" data-l="mode">
+    <button type="button" role="tab" id="tab-kb" aria-selected="true" aria-controls="view-kb" data-t="keyboard">Keyboard</button>
+    <button type="button" role="tab" id="tab-pad" aria-selected="false" aria-controls="view-pad" data-t="touchpad">Touchpad</button>
   </div>
 
   <section id="view-kb" class="view" role="tabpanel" aria-labelledby="tab-kb">
   <form id="form" autocomplete="off">
-    <input id="text" type="text" name="pheme-text" maxlength="4000" placeholder="Type here"
+    <input id="text" type="text" name="pheme-text" maxlength="4000" placeholder="Type here" data-p="typeHere"
            autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false"
-           enterkeyhint="send" aria-label="Text to send">
-    <label class="toggle"><input id="pw" type="checkbox"> Password mode (hide what I type)</label>
-    <button id="send" type="submit">Send</button>
+           enterkeyhint="send" aria-label="Text to send" data-l="textLabel">
+    <label class="toggle"><input id="pw" type="checkbox"> <span data-t="password">Password mode (hide what I type)</span></label>
+    <button id="send" type="submit" data-t="send">Send</button>
   </form>
 
-  <div id="keys" aria-label="Special keys">
-    <button type="button" data-key="enter">Enter</button>
-    <button type="button" data-key="backspace" aria-label="Backspace">&#9003;</button>
+  <div id="keys" aria-label="Special keys" data-l="specialKeys">
+    <button type="button" data-key="enter" data-t="enterKey">Enter</button>
+    <button type="button" data-key="backspace" aria-label="Backspace" data-l="backspace">&#9003;</button>
     <button type="button" data-key="tab">Tab</button>
     <button type="button" data-key="esc">Esc</button>
-    <button type="button" data-key="left" aria-label="Left">&larr;</button>
-    <button type="button" data-key="up" aria-label="Up">&uarr;</button>
-    <button type="button" data-key="down" aria-label="Down">&darr;</button>
-    <button type="button" data-key="right" aria-label="Right">&rarr;</button>
+    <button type="button" data-key="left" aria-label="Left" data-l="leftKey">&larr;</button>
+    <button type="button" data-key="up" aria-label="Up" data-l="upKey">&uarr;</button>
+    <button type="button" data-key="down" aria-label="Down" data-l="downKey">&darr;</button>
+    <button type="button" data-key="right" aria-label="Right" data-l="rightKey">&rarr;</button>
   </div>
 
-  <p class="section-label">Shortcuts: tap a modifier, then a key above or a letter on your keyboard</p>
-  <div id="mods" aria-label="Modifiers">
+  <p class="section-label" data-t="shortcuts">Shortcuts: tap a modifier, then a key above or a letter on your keyboard</p>
+  <div id="mods" aria-label="Modifiers" data-l="modifiers">
     <button type="button" data-mod="win" aria-pressed="false">Win</button>
     <button type="button" data-mod="ctrl" aria-pressed="false">Ctrl</button>
     <button type="button" data-mod="alt" aria-pressed="false">Alt</button>
     <button type="button" data-mod="shift" aria-pressed="false">Shift</button>
   </div>
   <p id="modhint" aria-live="polite"></p>
-  <div id="combos" aria-label="Common shortcuts">
+  <div id="combos" aria-label="Common shortcuts" data-l="commonShortcuts">
     <button type="button" data-combo="win">Start</button>
     <button type="button" data-combo="win+tab">Win+Tab</button>
     <button type="button" data-combo="win+d">Win+D</button>
@@ -165,22 +162,22 @@ button { font: inherit; color: var(--fg); touch-action: manipulation; }
     <button type="button" data-combo="win+x">Win+X</button>
     <button type="button" data-combo="alt+tab">Alt+Tab</button>
     <button type="button" data-combo="alt+f4">Alt+F4</button>
-    <button type="button" data-combo="ctrl+shift+esc" aria-label="Task Manager (Ctrl+Shift+Esc)">Task Mgr</button>
+    <button type="button" data-combo="ctrl+shift+esc" aria-label="Task Manager (Ctrl+Shift+Esc)" data-l="taskManager" data-t="taskShort">Task Mgr</button>
   </div>
   </section>
 
   <section id="view-pad" class="view" role="tabpanel" aria-labelledby="tab-pad" hidden>
-    <div id="pad" aria-label="Touchpad">Drag to move &middot; tap to click &middot; two-finger tap to right-click &middot; two fingers to scroll</div>
+    <div id="pad" aria-label="Touchpad" data-l="touchpad" data-t="padHelp">Drag to move &middot; tap to click &middot; two-finger tap to right-click &middot; two fingers to scroll</div>
     <div id="mbtns">
-      <button type="button" class="mbtn" data-button="left">Left</button>
-      <button type="button" class="mbtn" data-button="middle">Middle</button>
-      <button type="button" class="mbtn" data-button="right">Right</button>
+      <button type="button" class="mbtn" data-button="left" data-t="left">Left</button>
+      <button type="button" class="mbtn" data-button="middle" data-t="middle">Middle</button>
+      <button type="button" class="mbtn" data-button="right" data-t="right">Right</button>
     </div>
-    <label class="speed">Speed <input id="speed" type="range" min="0.5" max="4" step="0.25" value="1.5" aria-label="Pointer speed"></label>
+    <label class="speed"><span data-t="speed">Speed</span> <input id="speed" type="range" min="0.5" max="4" step="0.25" value="1.5" aria-label="Pointer speed" data-l="pointerSpeed"></label>
   </section>
 
   <p id="msg" aria-live="polite"></p>
-  <p class="help">Nothing typed? In Apollo's web UI, allow keyboard input for this client (and mouse input for the touchpad).</p>
+  <p class="help" data-t="help">Nothing typed? In Apollo’s web UI, allow keyboard input for this client (and mouse input for the touchpad).</p>
 </main>
 
 <script>
@@ -195,15 +192,55 @@ button { font: inherit; color: var(--fg); touch-action: manipulation; }
   var STATUS_TIMEOUT_MS = 3000, POST_TIMEOUT_MS = 8000;
   var KEYS = ['enter', 'backspace', 'tab', 'esc', 'left', 'up', 'down', 'right'];
 
-  var TEXT = {
+  // English is in the page. A phone in Italian gets these instead.
+  var ITALIAN = (navigator.language || '').toLowerCase().indexOf('it') === 0;
+  var IT = {
+    title: 'Tastiera di Opossum Play',
+    connecting: 'Connessione…', voice: 'Scrittura vocale', keyboard: 'Tastiera', touchpad: 'Touchpad',
+    password: 'Modalità password (nascondi il testo)', send: 'Invia', enterKey: 'Invio',
+    shortcuts: 'Scorciatoie: tocca un modificatore, poi un tasto qui sopra o una lettera sulla tastiera',
+    padHelp: 'Trascina per muovere il puntatore · tocca per fare clic · due dita per il clic destro · scorri con due dita',
+    left: 'Sinistro', middle: 'Centrale', right: 'Destro', speed: 'Velocità',
+    help: 'Non compare niente? Nella pagina web di Apollo consenti a questo client l\u2019uso della tastiera, e del mouse per il touchpad.',
+    mode: 'Modalità', textLabel: 'Testo da inviare', specialKeys: 'Tasti speciali', typeHere: 'Scrivi qui',
+    backspace: 'Cancella', leftKey: 'Sinistra', upKey: 'Su', downKey: 'Giù', rightKey: 'Destra',
+    modifiers: 'Modificatori', commonShortcuts: 'Scorciatoie comuni',
+    taskManager: 'Gestione attività (Ctrl+Maiusc+Esc)', taskShort: 'Attività', pointerSpeed: 'Velocità del puntatore'
+  };
+  if (ITALIAN) {
+    document.documentElement.lang = 'it';
+    document.title = IT.title;
+    [['data-t', 'textContent'], ['data-l', 'aria-label'], ['data-p', 'placeholder']].forEach(function (kind) {
+      Array.prototype.forEach.call(document.querySelectorAll('[' + kind[0] + ']'), function (el) {
+        var text = IT[el.getAttribute(kind[0])];
+        if (kind[1] === 'textContent') el.textContent = text; else el.setAttribute(kind[1], text);
+      });
+    });
+  }
+
+  var TEXT = ITALIAN ? {
+    ready: 'Connesso',
+    waiting: 'In attesa di uno streaming…',
+    unreachable: 'Opossum Play non risponde',
+    timedOut: 'Opossum Play non ha risposto. Quello che hai inviato potrebbe non essere arrivato.',
+    notPaired: 'Non associato',
+    unpaired: 'Questo telefono non è più associato. Associalo di nuovo da Opossum Play, sul dispositivo su cui giochi.',
+    tooLong: 'Testo troppo lungo. Invia al massimo ' + MAX + ' caratteri per volta.',
+    refused: 'Opossum Play non ha accettato la richiesta',
+    nextKey: 'tocca un tasto o scrivi una lettera'
+  } : {
     ready: 'Connected',
     waiting: 'Waiting for a stream…',
-    unreachable: "Can't reach Pheme on the TV",
-    timedOut: "No answer from Pheme on the TV. What you sent may not have arrived.",
-    unpaired: "This phone isn't paired anymore. Pair it again from Pheme on the TV."
+    unreachable: "Can’t reach Opossum Play",
+    timedOut: 'No answer from Opossum Play. What you sent may not have arrived.',
+    notPaired: 'Not paired',
+    unpaired: "This phone isn’t paired anymore. Pair it again from Opossum Play on the device you play on.",
+    tooLong: 'Too long. Send at most ' + MAX + ' characters at a time.',
+    refused: 'Opossum Play did not accept that',
+    nextKey: 'tap a key or type a letter'
   };
 
-  // Voice typing switch. Its state lives in Pheme: read from every status poll, changed via /api/voice.
+  // Voice typing switch. Its state lives in the app: read from every status poll, changed via /api/voice.
   var voiceBtn = $('voice'), voiceStatus = $('voice-status');
   var voiceBusy = false, voiceGen = 0;  // voiceGen changes on every toggle, so older polls are ignored
   var VOICE_TEXT = {
@@ -212,10 +249,21 @@ button { font: inherit; color: var(--fg); touch-action: manipulation; }
     waiting_for_stream: 'On, waiting for a stream',
     listening: 'Listening: say “scrivi” or “write”',
     message_open: 'Taking a message…',
-    server_problem: "Can't reach the Whisper server",
+    server_problem: "Can’t reach the Whisper server",
     server_too_old: 'Whisper server too old for safety checks',
-    not_configured: 'Set the Whisper server in Pheme settings',
+    not_configured: 'Set the Whisper server in the Opossum Play settings',
     mic_problem: 'Microphone unavailable'
+  };
+  if (ITALIAN) VOICE_TEXT = {
+    off: 'Spenta',
+    on: 'Accesa',
+    waiting_for_stream: 'Accesa, in attesa di uno streaming',
+    listening: 'In ascolto: di\u2019 “scrivi” o “write”',
+    message_open: 'Messaggio in corso…',
+    server_problem: 'Il server Whisper non risponde',
+    server_too_old: 'Il server Whisper è troppo vecchio per i controlli di sicurezza',
+    not_configured: 'Imposta il server Whisper nelle impostazioni di Opossum Play',
+    mic_problem: 'Microfono non disponibile'
   };
   function renderVoice(enabled, status, detail) {
     voiceBtn.setAttribute('aria-checked', enabled ? 'true' : 'false');
@@ -235,7 +283,7 @@ button { font: inherit; color: var(--fg); touch-action: manipulation; }
     unpaired = true;
     stopPolling();
     voiceBtn.disabled = true;
-    setStatus('error', 'Not paired');
+    setStatus('error', TEXT.notPaired);
     setMsg(TEXT.unpaired, true);
   }
 
@@ -274,8 +322,8 @@ button { font: inherit; color: var(--fg); touch-action: manipulation; }
     if (res.status === 401) { showUnpaired(); return; }
     if (res.status === 200) { setStatus('ready', TEXT.ready); setMsg(''); if (onOk) onOk(); return; }
     if (res.status === 409) { setStatus('waiting', TEXT.waiting); setMsg(TEXT.waiting); return; }
-    if (res.status === 413) { setMsg('Too long. Send at most ' + MAX + ' characters at a time.', true); return; }
-    setMsg('Pheme did not accept that (' + res.status + ').', true);
+    if (res.status === 413) { setMsg(TEXT.tooLong, true); return; }
+    setMsg(TEXT.refused + ' (' + res.status + ').', true);
   }
   function handleFailure(err) {
     setStatus('error', TEXT.unreachable);
@@ -332,7 +380,7 @@ button { font: inherit; color: var(--fg); touch-action: manipulation; }
         return;
       }
       revert();
-      setMsg('Pheme did not accept that (' + res.status + ').', true);
+      setMsg(TEXT.refused + ' (' + res.status + ').', true);
     }).catch(function (err) { revert(); handleFailure(err); }).then(function () {
       voiceBusy = false; voiceGen++;
       poll();  // fetch the detailed status now rather than at the next tick
@@ -343,7 +391,7 @@ button { font: inherit; color: var(--fg); touch-action: manipulation; }
     ev.preventDefault();
     var text = input.value;
     if (!text || busy || unpaired) return;
-    if (text.length > MAX) { setMsg('Too long. Send at most ' + MAX + ' characters at a time.', true); return; }
+    if (text.length > MAX) { setMsg(TEXT.tooLong, true); return; }
     busy = true; send.disabled = true;
     enqueue('/api/text', { text: text }).then(function (res) {
       handleResult(res, function () { if (input.value === text) { input.value = ''; lastValue = ''; } });
@@ -352,7 +400,7 @@ button { font: inherit; color: var(--fg); touch-action: manipulation; }
     });
   });
 
-  // Keys: keep keyboard focus in the text box so the phone keyboard doesn't close.
+  // Keys: keep keyboard focus in the text box so the phone keyboard doesn’t close.
   var keysEl = $('keys');
   keysEl.addEventListener('mousedown', function (e) { e.preventDefault(); });
   keysEl.addEventListener('click', function (e) {
@@ -377,7 +425,7 @@ button { font: inherit; color: var(--fg); touch-action: manipulation; }
       b.setAttribute('aria-pressed', armed[b.getAttribute('data-mod')] ? 'true' : 'false');
     });
     modHint.textContent = list.length
-      ? list.map(function (m) { return MOD_LABEL[m]; }).join(' + ') + ' + … tap a key or type a letter'
+      ? list.map(function (m) { return MOD_LABEL[m]; }).join(' + ') + ' + … ' + TEXT.nextKey
       : '';
   }
   function clearMods() { armed = {}; renderMods(); }
@@ -497,9 +545,9 @@ button { font: inherit; color: var(--fg); touch-action: manipulation; }
       mouseBusy = false;
       if (r.status === 401) { showUnpaired(); return; }
       if (r.status === 200) { setStatus('ready', TEXT.ready); flushMouse(); return; }
-      pending = []; accX = accY = accScroll = 0;  // stale movement isn't worth replaying
+      pending = []; accX = accY = accScroll = 0;  // stale movement isn’t worth replaying
       if (r.status === 409) setStatus('waiting', TEXT.waiting);
-      else setMsg('Pheme did not accept that (' + r.status + ').', true);
+      else setMsg(TEXT.refused + ' (' + r.status + ').', true);
     }, function () {
       if (tid) clearTimeout(tid);
       mouseBusy = false;

@@ -1,67 +1,50 @@
 package com.limelight.phonekeyboard;
 
 import android.app.Activity;
-import android.app.AlertDialog;
-import android.content.DialogInterface;
-import android.text.format.DateUtils;
 
 import com.limelight.R;
+import com.limelight.ui.kit.ActionItem;
+import com.limelight.ui.kit.ActionSheet;
+import com.limelight.ui.kit.Question;
+import com.limelight.utils.UiHelper;
 
+import java.util.ArrayList;
 import java.util.List;
 
-/** Lists paired phones; selecting one offers to remove it. */
+/** Lists the paired phones; picking one offers to remove it. */
 public final class PairedPhonesDialog {
+    private static final int PAIR_NEW = -1;
+
     private PairedPhonesDialog() {}
 
-    public static void show(final Activity activity) {
-        final PhoneKeyboardService service = PhoneKeyboardService.get(activity);
-        final List<PairedPhone> phones = service.store().list();
+    public static void show(Activity activity) {
+        PhoneKeyboardService service = PhoneKeyboardService.get(activity);
+        List<PairedPhone> phones = service.store().list();
 
-        AlertDialog.Builder builder = new AlertDialog.Builder(activity)
-                .setTitle(R.string.title_phone_keyboard_paired_phones)
-                .setPositiveButton(android.R.string.ok, null)
-                .setNeutralButton(R.string.phone_keyboard_pair_new, new DialogInterface.OnClickListener() {
-                    @Override public void onClick(DialogInterface d, int which) {
-                        PairPhoneDialog.show(activity);
-                    }
-                });
-
-        if (phones.isEmpty()) {
-            builder.setMessage(R.string.phone_keyboard_none);
-        } else {
-            String[] items = new String[phones.size()];
-            for (int i = 0; i < items.length; i++) {
-                PairedPhone p = phones.get(i);
-                items[i] = p.lastUsedMs == 0
-                        ? p.label + " · " + activity.getString(R.string.phone_keyboard_never_used)
-                        : p.label + " · " + activity.getString(R.string.phone_keyboard_last_used,
-                                DateUtils.getRelativeTimeSpanString(p.lastUsedMs));
-            }
-            builder.setItems(items, new DialogInterface.OnClickListener() {
-                @Override public void onClick(DialogInterface d, int which) {
-                    confirmRemove(activity, service, phones.get(which));
-                }
-            });
+        List<ActionItem> items = new ArrayList<>();
+        for (int i = 0; i < phones.size(); i++) {
+            PairedPhone phone = phones.get(i);
+            items.add(new ActionItem(i, phone.label + " · " + (phone.lastUsedMs == 0 ? activity.getString(R.string.screens_phones_unused)
+                    : activity.getString(R.string.phone_keyboard_last_used, UiHelper.dateAndTime(activity, phone.lastUsedMs))), false, null));
         }
-        builder.show();
+        items.add(new ActionItem(PAIR_NEW, activity.getString(R.string.phone_keyboard_pair_new), false, null));
+
+        ActionSheet.show(activity, activity.getString(R.string.title_phone_keyboard_paired_phones),
+                activity.getString(phones.isEmpty() ? R.string.phone_keyboard_none : R.string.screens_phones_pick), items, id -> {
+                    if (id == PAIR_NEW) {
+                        PairPhoneDialog.show(activity);
+                    } else {
+                        askRemove(activity, service, phones.get(id));
+                    }
+                }, null);
     }
 
-    private static void confirmRemove(final Activity activity, final PhoneKeyboardService service,
-                                      final PairedPhone phone) {
-        new AlertDialog.Builder(activity)
-                .setMessage(activity.getString(R.string.phone_keyboard_remove_confirm, phone.label))
-                .setPositiveButton(android.R.string.ok, new DialogInterface.OnClickListener() {
-                    @Override public void onClick(DialogInterface d, int which) {
-                        service.store().remove(phone.id);
-                        service.refresh();
-                        show(activity);
-                    }
-                })
-                .setNegativeButton(android.R.string.cancel, new DialogInterface.OnClickListener() {
-                    @Override public void onClick(DialogInterface d, int which) {
-                        show(activity);
-                    }
-                })
-                .show();
+    private static void askRemove(Activity activity, PhoneKeyboardService service, PairedPhone phone) {
+        Question.show(activity, activity.getString(R.string.screens_phones_remove_title, phone.label),
+                activity.getString(R.string.screens_phones_remove_message), activity.getString(R.string.screens_phones_remove), true, () -> {
+                    service.store().remove(phone.id);
+                    service.refresh();
+                    show(activity);
+                }, () -> show(activity));
     }
 }

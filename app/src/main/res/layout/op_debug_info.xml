@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.limelight.ui.kit.OutlineScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:orientation="vertical"
+        android:paddingLeft="@dimen/op_margin_horizontal"
+        android:paddingTop="@dimen/op_margin_vertical"
+        android:paddingRight="@dimen/op_margin_horizontal"
+        android:paddingBottom="@dimen/op_margin_vertical">
+
+        <androidx.appcompat.widget.AppCompatTextView
+            style="@style/Opossum.Title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:accessibilityHeading="true"
+            android:text="@string/screens_debug_title" />
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/tx_content"
+            style="@style/Opossum.Body"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" />
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/bt_vibrator"
+            style="@style/Opossum.Pill"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:text="@string/debug_info_test_device_vibration" />
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/bt_vibrator_gamepad"
+            style="@style/Opossum.Pill"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:text="@string/debug_info_test_gamepad_rumble" />
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/bt_vibrator_cancle"
+            style="@style/Opossum.Pill"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:text="@string/debug_info_stop_vibration" />
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/op_debug_strength"
+            style="@style/Opossum.Body.Strong"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp" />
+
+        <SeekBar
+            android:id="@+id/op_debug_strength_bar"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/op_control_height"
+            android:layout_marginTop="8dp"
+            android:max="255" />
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/bt_update_gamepad"
+            style="@style/Opossum.Pill"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:text="@string/debug_info_refresh_gamepad_list" />
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/tx_game_pad_info"
+            style="@style/Opossum.Body"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp" />
+    </LinearLayout>
+</com.limelight.ui.kit.OutlineScrollView>

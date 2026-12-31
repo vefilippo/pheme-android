@@ -1,25 +1,44 @@
 package com.limelight;
 
-import android.app.Activity;
+import android.content.Context;
 import android.graphics.Bitmap;
+import android.net.Uri;
+import android.net.http.SslError;
 import android.os.Build;
 import android.os.Bundle;
+import android.text.TextUtils;
+import android.view.View;
+import android.webkit.SslErrorHandler;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.TextView;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
 
 import androidx.appcompat.app.AppCompatActivity;
 
-import com.limelight.utils.SpinnerDialog;
+import com.limelight.ui.kit.FocusOutline;
+import com.limelight.utils.UiHelper;
 
+/** Shows a web page about the app, on devices without a browser. */
 public class HelpActivity extends AppCompatActivity {
 
-    private SpinnerDialog loadingDialog;
     private WebView webView;
+    private TextView titleView;
+    private View busy, failedView;
+    /** The page that is loading or on screen. */
+    private String loading;
+    private boolean failed;
 
     private boolean backCallbackRegistered;
     private OnBackInvokedCallback onBackInvokedCallback;
+
+    /** The language belongs to the activity itself, so that no change of the device takes it away. */
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        applyOverrideConfiguration(UiHelper.languageOverride(newBase));
+        super.attachBaseContext(newBase);
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -38,8 +57,21 @@ public class HelpActivity extends AppCompatActivity {
             };
         }
 
-        webView = new WebView(this);
-        setContentView(webView);
+        Uri page = getIntent().getData();
+        if (page == null) {
+            finish();
+            return;
+        }
+        setContentView(R.layout.op_help);
+        UiHelper.notifyOpossumPage(this);
+
+        titleView = findViewById(R.id.op_help_title);
+        titleView.setText(R.string.screens_help_title);
+        busy = findViewById(R.id.op_help_busy);
+        failedView = findViewById(R.id.op_help_failed);
+        webView = findViewById(R.id.op_help_page);
+        View again = findViewById(R.id.op_help_again);
+        FocusOutline.apply(again, R.drawable.op_focus_pill);
 
         // These allow the user to zoom the page
         webView.getSettings().setBuiltInZoomControls(true);
@@ -55,27 +87,64 @@ public class HelpActivity extends AppCompatActivity {
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public void onPageStarted(WebView view, String url, Bitmap favicon) {
-                if (loadingDialog == null) {
-                    loadingDialog = SpinnerDialog.displayDialog(HelpActivity.this,
-                            getResources().getString(R.string.help_loading_title),
-                            getResources().getString(R.string.help_loading_msg), false);
-                }
-
+                loading = url;
+                failed = false;
+                busy.setVisibility(View.VISIBLE);
                 refreshBackDispatchState();
             }
 
             @Override
             public void onPageFinished(WebView view, String url) {
-                if (loadingDialog != null) {
-                    loadingDialog.dismiss();
-                    loadingDialog = null;
+                busy.setVisibility(View.INVISIBLE);
+                showPage(!failed);
+                String title = view.getTitle();
+                // A page without a title has its address there
+                if (!failed && !TextUtils.isEmpty(title) && !title.contains("://")) {
+                    titleView.setText(title);
                 }
-
                 refreshBackDispatchState();
+            }
+
+            /** For the page itself. On Android 6 and later the framework leaves out its pictures and scripts. */
+            @Override
+            @SuppressWarnings("deprecation")
+            public void onReceivedError(WebView view, int errorCode, String description, String url) {
+                LimeLog.warning("Help page: " + description + " " + url);
+                fail();
+            }
+
+            @Override
+            public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
+                handler.cancel();
+                LimeLog.warning("Help page: " + error);
+                if (error.getUrl() == null || error.getUrl().equals(loading)) {
+                    fail();
+                }
             }
         });
 
-        webView.loadUrl(getIntent().getData().toString());
+        again.setOnClickListener(v -> {
+            showPage(true);
+            webView.loadUrl(loading != null ? loading : page.toString());
+        });
+        webView.requestFocus();
+        webView.loadUrl(page.toString());
+    }
+
+    private void fail() {
+        failed = true;
+        busy.setVisibility(View.INVISIBLE);
+        showPage(false);
+    }
+
+    private void showPage(boolean page) {
+        boolean wasPage = webView.getVisibility() == View.VISIBLE;
+        if (wasPage == page) {
+            return;
+        }
+        webView.setVisibility(page ? View.VISIBLE : View.GONE);
+        failedView.setVisibility(page ? View.GONE : View.VISIBLE);
+        (page ? webView : findViewById(R.id.op_help_again)).requestFocus();
     }
 
     private void refreshBackDispatchState() {
@@ -108,7 +177,7 @@ public class HelpActivity extends AppCompatActivity {
     public void onBackPressed() {
         // Back goes back through the WebView history
         // until no more history remains
-        if (webView.canGoBack()) {
+        if (webView != null && webView.canGoBack()) {
             webView.goBack();
         }
         else {

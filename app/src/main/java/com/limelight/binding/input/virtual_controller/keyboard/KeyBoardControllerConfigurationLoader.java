@@ -12,13 +12,13 @@ import android.content.SharedPreferences;
 import android.text.TextUtils;
 import android.util.DisplayMetrics;
 import android.view.KeyEvent;
-import android.widget.Toast;
 
 import androidx.preference.PreferenceManager;
 
 import com.limelight.GameMenu;
 import com.limelight.LimeLog;
 import com.limelight.R;
+import com.limelight.ui.kit.ShortMessage;
 import com.limelight.nvstream.NvConnection;
 import com.limelight.nvstream.input.KeyboardPacket;
 import com.limelight.preferences.PreferenceConfiguration;
@@ -538,7 +538,7 @@ public class KeyBoardControllerConfigurationLoader {
                     }
                 } catch (Exception e) {
                     e.printStackTrace();
-                    Toast.makeText(context, context.getString(R.string.wrong_import_format), Toast.LENGTH_SHORT).show();
+                    ShortMessage.show(context, context.getString(R.string.wrong_import_format), false);
                 }
             }
 

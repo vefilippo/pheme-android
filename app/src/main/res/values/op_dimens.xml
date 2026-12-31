@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Page margins. On a TV they are larger: see values-television. -->
+    <dimen name="op_margin_horizontal">16dp</dimen>
+    <dimen name="op_margin_vertical">16dp</dimen>
+
+    <dimen name="op_radius_card">20dp</dimen>
+    <dimen name="op_radius_control">12dp</dimen>
+    <!-- Fully round on one line, not a balloon on several -->
+    <dimen name="op_radius_pill">24dp</dimen>
+
+    <!-- The focus outline goes around its view: a 3 dp gap, then the line. So leave op_focus_room free on every side. -->
+    <dimen name="op_focus_width">3dp</dimen>
+    <dimen name="op_focus_room">6dp</dimen>
+    <dimen name="op_focus_outset">-6dp</dimen>
+    <!-- The radius of the shape inside, plus the gap, plus half the line -->
+    <dimen name="op_focus_radius_card">24.5dp</dimen>
+    <dimen name="op_focus_radius_control">16.5dp</dimen>
+    <dimen name="op_focus_radius_pill">28.5dp</dimen>
+
+    <dimen name="op_control_height">48dp</dimen>
+    <!-- For fingers. On a TV pills are lower: see values-television. -->
+    <dimen name="op_pill_height">48dp</dimen>
+    <dimen name="op_pill_padding">18dp</dimen>
+    <dimen name="op_sheet_width">420dp</dimen>
+
+    <dimen name="op_text_title">26sp</dimen>
+    <dimen name="op_text_heading">20sp</dimen>
+    <dimen name="op_text_body">15sp</dimen>
+    <dimen name="op_text_muted_size">14sp</dimen>
+</resources>

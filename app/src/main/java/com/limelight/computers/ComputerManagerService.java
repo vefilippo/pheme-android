@@ -701,10 +701,12 @@ public class ComputerManagerService extends Service {
     private boolean pollComputer(ComputerDetails details) throws InterruptedException {
         // Poll all addresses in parallel to speed up the process
         LimeLog.info("Starting parallel poll for "+details.name+" ("+details.localAddress +", "+details.remoteAddress +", "+details.manualAddress+", "+details.ipv6Address+")");
+        long sentAt = SystemClock.elapsedRealtime();
         ComputerDetails polledDetails = parallelPollPc(details);
         LimeLog.info("Parallel poll for "+details.name+" returned address: "+details.activeAddress);
 
         if (polledDetails != null) {
+            polledDetails.polledAtMs = sentAt;
             details.update(polledDetails);
             return true;
         }

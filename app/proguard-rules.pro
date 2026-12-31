@@ -13,6 +13,14 @@
 -keep class com.limelight.utils.KeyConfigHelper$ShortcutFile {*;}
 -keep class com.limelight.utils.KeyConfigHelper$Shortcut {*;}
 
+# Game reads forceTightThresholds by name
+-keep class com.limelight.preferences.PreferenceConfiguration {*;}
+
+# Fragments the system creates again by name when it restores a screen
+-keep class com.limelight.preferences.SettingsFragment {*;}
+-keep class com.limelight.preferences.TextInputDialog {*;}
+-keep class com.limelight.EditProfileActivity$ProfilePreferenceFragment {*;}
+
 # Keep TensorFlow Lite GPU delegate classes that R8 might incorrectly remove
 -keep class org.tensorflow.lite.gpu.** { *; }
 -keep class org.opencv.** { *; }
@@ -34,6 +42,7 @@
 -keep class org.bouncycastle.jcajce.provider.asymmetric.* {*;}
 -keep class org.bouncycastle.jcajce.provider.asymmetric.util.* {*;}
 -keep class org.bouncycastle.jcajce.provider.asymmetric.rsa.* {*;}
+-keep class org.bouncycastle.jcajce.provider.asymmetric.x509.* {*;}
 -keep class org.bouncycastle.jcajce.provider.digest.** {*;}
 -keep class org.bouncycastle.jcajce.provider.symmetric.** {*;}
 -keep class org.bouncycastle.jcajce.spec.* {*;}

@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Groups and rows. SettingsPage puts them side by side or one after the other. -->
+<com.limelight.preferences.SettingsPage xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipChildren="false"
+    android:clipToPadding="false"
+    android:orientation="vertical"
+    android:paddingLeft="@dimen/op_margin_horizontal"
+    android:paddingTop="@dimen/op_margin_vertical"
+    android:paddingRight="@dimen/op_margin_horizontal">
+
+    <LinearLayout
+        android:id="@+id/op_settings_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:baselineAligned="false"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingBottom="8dp">
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/op_settings_title"
+            style="@style/Opossum.Title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:accessibilityHeading="true"
+            android:ellipsize="end"
+            android:maxLines="3" />
+
+        <LinearLayout
+            android:id="@+id/op_settings_buttons"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:orientation="horizontal"
+            android:paddingTop="@dimen/op_focus_room"
+            android:paddingBottom="@dimen/op_focus_room"
+            android:visibility="gone">
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/op_settings_rename"
+                style="@style/Opossum.Pill"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="14dp"
+                android:text="@string/settings_rename" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/op_settings_save"
+                style="@style/Opossum.Pill.Primary"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/settings_save" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Keeps both lists inside their own frames, or they would scroll over the title -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:baselineAligned="false"
+        android:clipChildren="true"
+        android:orientation="horizontal">
+
+        <!-- Both lists are wider than what is in them, by the room of the focus outline -->
+        <com.limelight.ui.kit.OutlineScrollView
+            android:id="@+id/op_settings_groups_scroller"
+            android:layout_width="@dimen/op_settings_groups_width"
+            android:layout_height="match_parent"
+            android:layout_marginLeft="@dimen/op_focus_outset"
+            android:layout_marginRight="@dimen/op_settings_gap"
+            android:layout_marginBottom="@dimen/op_margin_vertical"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/op_settings_groups"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:orientation="vertical"
+                android:padding="@dimen/op_focus_room" />
+        </com.limelight.ui.kit.OutlineScrollView>
+
+        <FrameLayout
+            android:id="@+id/op_settings_rows"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginLeft="@dimen/op_focus_outset"
+            android:layout_marginRight="@dimen/op_focus_outset"
+            android:layout_weight="1" />
+    </LinearLayout>
+</com.limelight.preferences.SettingsPage>

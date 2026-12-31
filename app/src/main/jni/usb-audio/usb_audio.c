@@ -784,8 +784,9 @@ JNIEXPORT jint JNICALL JNIFN(readCapture)(JNIEnv *env, jclass cls, jlong hh,
     struct handle *h = enter(hh);
     if (!h) return -EBADF;
     if (!atomic_load_explicit(&h->cap_active, memory_order_acquire) || !buffer) {
-        leave(h);
-        return atomic_load(&h->gone) ? -ENODEV : -EINVAL;
+        int err = atomic_load(&h->gone) ? -ENODEV : -EINVAL;
+        leave(h); /* close() may free h from here on */
+        return err;
     }
     jsize alen = (*env)->GetArrayLength(env, buffer);
     if (maxLength > alen) maxLength = alen;

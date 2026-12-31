@@ -8,6 +8,7 @@ import androidx.test.core.app.ApplicationProvider;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
@@ -20,8 +21,11 @@ import java.nio.charset.StandardCharsets;
 
 /** Exercises the real NanoHTTPD transport on 127.0.0.1:47900. */
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = {33})
+@Config(sdk = {33}, shadows = {com.limelight.shadows.ShadowMoonBridge.class})
 public class PhoneKeyboardServerTest {
+    @Rule
+    public final PhoneKeyboardPort port = new PhoneKeyboardPort();
+
     private PhoneKeyboardService service;
     private PairedPhone phone;
 

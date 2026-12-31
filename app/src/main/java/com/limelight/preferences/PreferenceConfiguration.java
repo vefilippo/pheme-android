@@ -718,6 +718,15 @@ private static int getFramePacingValue(Context context) {
                 Build.FINGERPRINT.contains("PPR1.180610.011/4079208_2235.1395");
     }
 
+    /** Only the language, of the active profile if it has one: every screen asks before it is there. */
+    public static String readLanguage(Context context) {
+        return readLanguage(ProfilesManager.getInstance().getOverlayingSharedPreferences(context));
+    }
+
+    private static String readLanguage(SharedPreferences prefs) {
+        return prefs.getString(LANGUAGE_PREF_STRING, DEFAULT_LANGUAGE);
+    }
+
     public static PreferenceConfiguration readPreferences(Context context) {
         return readPreferences(context, null);
     }
@@ -891,7 +900,7 @@ private static int getFramePacingValue(Context context) {
 
         config.oscOpacity = prefs.getInt(OSC_OPACITY_PREF_STRING, DEFAULT_OPACITY);
 
-        config.language = prefs.getString(LANGUAGE_PREF_STRING, DEFAULT_LANGUAGE);
+        config.language = readLanguage(prefs);
 
         // Checkbox preferences
         config.disableWarnings = prefs.getBoolean(DISABLE_TOASTS_PREF_STRING, DEFAULT_DISABLE_TOASTS);
@@ -1044,6 +1053,10 @@ private static int getFramePacingValue(Context context) {
         // Read custom values
         config.customResolution = prefs.getString(CUSTOM_RESOLUTION_PREF_STRING, null);
         config.customRefreshRate = prefs.getString(CUSTOM_REFRESH_RATE_PREF_STRING, null);
+        if (config.customRefreshRate != null) {
+            // An earlier version could store it the way the language writes it
+            config.customRefreshRate = config.customRefreshRate.replace(',', '.');
+        }
 //        config.customBitrate = prefs.getString(CUSTOM_BITRATE_PREF_STRING, null);
 
         config.rememberZoomPan = prefs.getBoolean(CHECKBOX_REMEMBER_ZOOM_PAN, DEFAULT_REMEMBER_ZOOM_PAN);

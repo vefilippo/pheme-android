@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The icon on op_external_button -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/op_on_accent" android:state_selected="true" />
+    <item android:color="@color/op_text" />
+</selector>

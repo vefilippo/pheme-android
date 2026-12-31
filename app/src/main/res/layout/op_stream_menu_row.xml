@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.appcompat.widget.AppCompatTextView xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/Opossum.SheetItem"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:minHeight="@dimen/stream_menu_row_height"
+    android:paddingLeft="@dimen/stream_menu_row_padding"
+    android:paddingTop="4dp"
+    android:paddingRight="@dimen/stream_menu_row_padding"
+    android:paddingBottom="4dp"
+    android:textSize="14sp" />

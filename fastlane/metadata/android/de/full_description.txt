@@ -1,4 +1,4 @@
-Diese App streamt Spiele, Programme oder den kompletten Desktop von NVIDIA GameStream-kompatiebelen PCs oder <a href="https://github.com/SunshineStream/Sunshine">Sunshine Stream</a> über das Lokale Netzwerk oder Internet. Gleichzeitig werden Maus-, Tastatur- und Gamepad-Eingaben von deinem Android Gerät zum PC übertragen.
+Opossum Play streamt Spiele, Programme oder den kompletten Desktop von NVIDIA GameStream-kompatiebelen PCs oder <a href="https://github.com/SunshineStream/Sunshine">Sunshine Stream</a> über das Lokale Netzwerk oder Internet. Gleichzeitig werden Maus-, Tastatur- und Gamepad-Eingaben von deinem Android Gerät zum PC übertragen.
 
 Die Streamingqualität kann aufgrund des verwendeten Android Geräts und der Netzwerkgegebenheiten variieren. HDR Unterstützung setzt ein HRD10-fähiges Gerät, eine GTX-1000-series GPU und HDR10-kompatibles Spiele voraus.
 
@@ -24,7 +24,7 @@ Die Streamingqualität kann aufgrund des verwendeten Android Geräts und der Net
 
 '''Anleitung zur Schnellkonfiguration'''
 # Stellen sie sicher dass GeForce Experience auf ihrem PC installiert ist. Aktivieren sie GameStream in den SHIELD Einstellungen.
-# Wählen Sie den PC in Moonlight aus und tippen sie den PIN auf ihrem PC ein.
+# Wählen Sie den PC in Opossum Play aus und tippen sie den PIN auf ihrem PC ein.
 # Streamen sie los!
 
 Für eine gutes Benutzungserlebnis benötigen sie einen mid- bist high-end WLAN-Router mit einer ungestörten Verbindung zu ihrem Android Gerät (5 GHz wird empfohlen) sowie eine gute Verbindung von ihrem PC zum Router (Ethernet empfohlen).
@@ -36,3 +36,5 @@ Besuchen die die vollständige Konfigurationsanleitung https://bit.ly/1skHFjN (E
 * Eine Eingabegerät das direkt mit dem PC verbunden ist zu nutzen
 * Den kompletten Desktop zu streamen
 * Individuelle Apps zum Streamen hinzuzufügen
+
+Opossum Play ist ein Fork von Artemis, das ein Fork von Moonlight für Android ist. Lizenz: GPL Version 3.

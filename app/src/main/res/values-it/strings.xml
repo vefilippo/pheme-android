@@ -1,334 +1,616 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Shortcut strings -->
-    <string name="scut_deleted_pc">PC eliminato</string>
-    <string name="scut_not_paired">PC non accoppiato</string>
-    <!-- Help strings -->
-    <string name="help_loading_title">Visualizza assistenza</string>
-    <string name="help_loading_msg">Caricamento pagina di assistenza…</string>
-    <!-- PC view menu entries -->
-    <string name="pcview_menu_app_list">Vedi Tutte le Applicazioni</string>
-    <string name="pcview_menu_pair_pc">Accoppia PC</string>
-    <string name="pcview_menu_unpair_pc">Disaccoppia PC</string>
-    <string name="pcview_menu_send_wol">Invia richiesta Wake-On-LAN</string>
-    <string name="pcview_menu_delete_pc">Rimuovi PC</string>
+    <string name="scut_deleted_pc">Questo PC è stato rimosso</string>
+    <string name="scut_not_paired">Questo PC non è associato</string>
+    <string name="scut_pc_not_found">PC non trovato.</string>
+    <string name="scut_invalid_uuid">Questa scorciatoia indica un PC non valido. Creala di nuovo.</string>
+    <string name="scut_invalid_app_id">Questa scorciatoia indica un gioco non valido. Creala di nuovo.</string>
+
+    <string name="menu_button">Menu</string>
+    <string name="configuration_mode_move_buttons">Trascina i pulsanti per spostarli</string>
+    <string name="configuration_mode_resize_buttons">Trascina su un pulsante per ridimensionarlo</string>
+    <string name="configuration_mode_disable_enable_buttons">Tocca un pulsante per mostrarlo o nasconderlo</string>
+    <string name="configuration_mode_exiting">Disposizione salvata</string>
+
+    <!-- Alignments -->
+    <string name="align_left">A sinistra</string>
+    <string name="align_center">Al centro</string>
+    <string name="align_right">A destra</string>
+
+    <string name="pcview_error_no_management_url">L’indirizzo del PC non è noto, quindi la sua pagina non si può aprire.</string>
+
+    <!-- Network test strings -->
+    <string name="nettest_title_waiting">Prova della rete</string>
+    <string name="nettest_text_waiting">Controllo delle porte che servono allo streaming, per vedere se questa rete le blocca. Può volerci qualche secondo.</string>
+    <string name="nettest_title_done">Prova della rete finita</string>
+    <string name="nettest_text_success">Questa rete non sembra bloccare Opossum Play. Se non riesci ancora a collegarti, controlla il firewall del PC.\n\nPer giocare via internet, controlla anche che il router inoltri le porte al PC.</string>
+    <string name="nettest_text_inconclusive">Non è stato possibile fare la prova: nessun server di prova ha risposto. Controlla la connessione a internet o riprova più tardi.</string>
+    <string name="nettest_text_failure">Questa rete sembra bloccare Opossum Play. Da qui potresti non riuscire a giocare via internet.\n\nPorte bloccate:\n</string>
+    <string name="nettest_text_blocked">Questa rete blocca Opossum Play. Da qui potresti non riuscire a giocare via internet.</string>
+
     <!-- Pair messages -->
-    <string name="pairing">Accoppiamento…</string>
-    <string name="pair_pc_offline">Il PC è offline</string>
-    <string name="pair_pc_ingame">PC con applicazione avviata. Devi chiudere l\'applicazione prima dell\'accoppiamento.</string>
-    <string name="pair_pairing_title">Accoppiamento</string>
-    <string name="pair_pairing_msg">Inserisci il seguente PIN sul PC:</string>
-    <string name="pair_incorrect_pin">PIN non corretto</string>
-    <string name="pair_fail">Accoppiamento fallito</string>
-    <string name="pair_already_in_progress">Accoppiamento già in corso</string>
+    <string name="pairing">Associazione in corso…</string>
+    <string name="pair_pc_offline">Il PC è spento o non raggiungibile.</string>
+    <string name="pair_pc_ingame">Sul PC c’è un gioco aperto. Chiudilo prima di associare.</string>
+    <string name="pair_incorrect_pin">PIN o password errati.</string>
+    <string name="pair_fail">Associazione non riuscita. Riprova.</string>
+    <string name="pair_already_in_progress">Il PC sta già associando un dispositivo.</string>
+
     <!-- WOL messages -->
-    <string name="wol_pc_online">PC già avviato</string>
-    <string name="wol_no_mac">Impossibile risvegliare il PC perché non è stato salvato nessun indirizzo MAC</string>
-    <string name="wol_waking_pc">Risveglio PC…</string>
-    <string name="wol_waking_msg">Il PC potrebbe impiegare qualche secondo per risvegliarsi.
-        Se non succede niente, assicurati che l\'opzione Wake-On-LAN sia configurata correttamente.
-    </string>
-    <string name="wol_fail">Invio pacchetti Wake-On-LAN fallito</string>
-    <!-- Unpair messages -->
-    <string name="unpairing">Disaccoppiamento…</string>
-    <string name="unpair_success">Disaccoppiato con successo</string>
-    <string name="unpair_fail">Disaccoppiamento fallito</string>
-    <string name="unpair_error">Il dispositivo non è stato accoppiato</string>
+    <string name="wol_pc_online">Il PC è già acceso.</string>
+    <string name="wol_no_mac">Non è possibile accendere questo PC: il suo indirizzo MAC non è noto.</string>
+    <string name="wol_waking_msg">Al PC può servire qualche secondo per accendersi. Se non succede niente, controlla che lì sia attivo il Wake-on-LAN.</string>
+    <string name="wol_fail">Non è stato possibile inviare il segnale di accensione.</string>
+
     <!-- Errors -->
-    <string name="error_pc_offline">PC offline</string>
-    <string name="error_manager_not_running">Il servizio ComputerManager non è avviato. Attendi qualche secondo o riavvia l\'applicazione.</string>
-    <string name="error_unknown_host">Risoluzione nome host fallita</string>
-    <string name="error_404">GFE ha ritornato un errore HTTP 404 error. Assicurati che il PC stia usando una GPU supportata.
-        Usare un software di desktop remoto può causare questo errore. Prova a riavviare il PC o a reinstallare GFE.
-    </string>
-    <string name="title_decoding_error">Il decodificatore video ha smesso di funzionare</string>
-    <string name="message_decoding_error">Moonlight ha smesso di funzionare per colpa di un problema al decodificatore video di questo dispositivo. Prova a modificare le impostazioni di stream se il problema persiste.</string>
-    <string name="title_decoding_reset">Ripristino impostazioni video</string>
-    <string name="message_decoding_reset">Il decodificatore video del dispositivo continua a funzionare in modo anomalo con le impostazioni di streaming selezionate. Le impostazioni di streaming sono state ripristinate ai valori predefiniti.</string>
-    <string name="error_usb_prohibited">L\'accesso USB è vietato dall\'amministratore del dispositivo. Verifica le impostazioni Knox o MDM.</string>
+    <string name="error_pc_offline">Il PC è spento o non raggiungibile.</string>
+    <string name="error_manager_not_running">L’app non è ancora pronta. Aspetta qualche secondo o riavviala.</string>
+    <string name="title_decoding_error">Il video ha smesso di funzionare</string>
+    <string name="message_decoding_error">Opossum Play si è chiuso per un problema con il decoder video di questo dispositivo. Se succede di nuovo, prova a cambiare le impostazioni in Immagine.</string>
+    <string name="title_decoding_reset">Impostazioni immagine ripristinate</string>
+    <string name="message_decoding_reset">Con le tue impostazioni il decoder video di questo dispositivo continuava a bloccarsi, quindi le impostazioni di streaming sono tornate a quelle predefinite.</string>
+    <string name="error_usb_prohibited">L’amministratore del dispositivo non permette l’accesso USB. Controlla le impostazioni Knox o MDM.</string>
+    <string name="unable_to_pin_shortcut">La tua schermata Home non permette scorciatoie dalle app.</string>
+    <string name="video_decoder_init_failed">Il video non è partito. Questo dispositivo potrebbe non supportare la risoluzione o i fotogrammi al secondo scelti.</string>
+    <string name="no_video_received_error">Dal PC non è arrivato nessun video.</string>
+    <string name="no_frame_received_error">La connessione non è abbastanza buona. Abbassa il bitrate o usa una connessione più veloce.</string>
+    <string name="early_termination_error">Qualcosa è andato storto sul PC all’avvio dello streaming.\n\nChiudi i contenuti protetti da DRM aperti lì, per esempio un film. Può aiutare anche riavviare il PC.</string>
+    <string name="frame_conversion_error">Il PC non è riuscito a codificare il video.\n\nProva a disattivare l’HDR o a cambiare la risoluzione dello streaming o dello schermo del PC.</string>
+    <string name="check_ports_msg">Controlla il firewall e l’inoltro delle porte sul router per:</string>
+
     <!-- Start application messages -->
     <string name="conn_establishing_title">Connessione in corso</string>
-    <string name="conn_establishing_msg">Avvio connessione</string>
-    <string name="conn_metered">Attenzione: la rete attiva prevede costi aggiuntivi in base all\'utilizzo!</string>
-    <string name="conn_client_latency">Latenza decodifica fotogrammi media:</string>
-    <string name="conn_client_latency_hw">latenza decodificatore hardware:</string>
-    <string name="conn_hardware_latency">Latenza decodificatore hardware media:</string>
-    <string name="conn_starting">Avvio in corso</string>
-    <string name="conn_error_title">Errore connessione</string>
-    <string name="conn_error_msg">Avvio fallito</string>
+    <string name="conn_metered">Questa connessione è a consumo: lo streaming usa molti dati.</string>
+    <string name="conn_client_latency">Tempo medio di decodifica:</string>
+    <string name="conn_client_latency_hw">decoder hardware:</string>
+    <string name="conn_hardware_latency">Tempo medio di decodifica hardware:</string>
+    <string name="conn_error_title">Connessione non riuscita</string>
     <string name="conn_terminated_title">Connessione interrotta</string>
-    <string name="conn_terminated_msg">La connessione è stata interrotta.</string>
+    <string name="conn_terminated_msg">La connessione al PC si è interrotta.</string>
+    <string name="error_code_prefix">Codice di errore:</string>
+
     <!-- General strings -->
-    <string name="ip_hint">Indirizzo IP del PC</string>
-    <string name="searching_pc">Ricerca di PC nella rete locale…
-\n
-\n Assicurati che Sunshine sia avviato o che GameStream sia abilitato nelle impostazioni SHIELD di GeForce Experience.</string>
-    <string name="yes">Sì</string>
     <string name="no">No</string>
-    <string name="lost_connection">Connessione con il PC persa</string>
-    <string name="help">Assistenza</string>
+    <string name="title_details">Dettagli</string>
+    <string name="help">Aiuto</string>
+    <string name="slow_connection_msg">Connessione al PC lenta\nAbbassa il bitrate</string>
+    <string name="poor_connection_msg">Connessione al PC scarsa</string>
+    <string name="perf_overlay_streamdetails">Video: %1$s a %2$.2f FPS</string>
+    <string name="perf_overlay_decoder">Decoder: %1$s</string>
+    <string name="perf_overlay_incomingfps">Fotogrammi in arrivo dalla rete: %1$.2f FPS</string>
+    <string name="perf_overlay_renderingfps">Fotogrammi sullo schermo: %1$.2f FPS</string>
+    <string name="perf_overlay_hostprocessinglatency">Tempo di elaborazione del PC min/max/medio: %1$.1f/%2$.1f/%3$.1f ms</string>
+    <string name="perf_overlay_netdrops">Fotogrammi persi dalla rete: %1$.2f%%</string>
+    <string name="perf_overlay_netlatency">Latenza media della rete: %1$d ms (varianza: %2$d ms)</string>
+    <string name="perf_overlay_dectime">Tempo medio di decodifica: %1$.2f ms</string>
+    <string name="perf_overlay_drawdelay">Ritardo: %1$.2f ms</string>
+
+    <!-- Performance Report Sharing -->
+    <string name="email_prefix_message">Invia questa email così com’è a artemistics.logs@gmail.com, un indirizzo della comunità di Artemis.\nI dati che condividi si aggiungeranno ai loro:\nhttps://tinyurl.com/artemis-performance\n\n</string>
+
+    <string name="email_chooser_title">Invia il registro delle prestazioni</string>
+    <string name="toast_no_email_clients">Non c’è nessuna app per le email.</string>
+    <string name="toast_no_logs">Non è stato ancora salvato nessun dato sulle prestazioni.</string>
+
     <!-- AppList activity -->
     <string name="applist_connect_msg">Connessione al PC in corso…</string>
-    <string name="applist_menu_resume">Riprendi sessione</string>
-    <string name="applist_menu_quit">Chiudi sessione</string>
-    <string name="applist_menu_quit_and_start">Chiudi sessione corrente e avvia</string>
-    <string name="applist_menu_cancel">Annulla</string>
-    <string name="applist_refresh_title">Lista applicazioni</string>
-    <string name="applist_refresh_msg">Aggiornamento lista in corso…</string>
-    <string name="applist_refresh_error_title">Errore</string>
-    <string name="applist_refresh_error_msg">Ricezione lista applicazioni fallita</string>
-    <string name="applist_quit_app">Chiusura in corso</string>
-    <string name="applist_quit_success">Sessione chiusa con successo</string>
-    <string name="applist_quit_fail">Chiusura sessione fallita</string>
-    <string name="applist_quit_confirmation">Sei sicuro di voler chiudere l\'applicazione avviata? Tutti i dati non salvati saranno persi.</string>
+
     <!-- Add computer manually activity -->
-    <string name="title_add_pc">Aggiungi PC manualmente</string>
     <string name="msg_add_pc">Connessione al PC in corso…</string>
-    <string name="addpc_fail">Impossibile connettersi al PC specificato. Assicurati che le porte nel firewall del PC siano configurate correttamente.</string>
-    <string name="addpc_success">PC aggiunto con successo</string>
-    <string name="addpc_unknown_host">Impossibile risovere l\'indirizzo del PC. Assicurati di aver scritto correttamente l\'indirizzo.</string>
-    <string name="addpc_enter_ip">Devi inserire un indirizzo IP</string>
-    <string name="addpc_wrong_sitelocal">Quell\'indirizzo non sembra corretto. È necessario utilizzare l\'indirizzo IP pubblico del router per lo streaming su Internet.</string>
+    <string name="addpc_fail">Il PC non è raggiungibile. Controlla che sia acceso e che il firewall lasci passare le porte necessarie.</string>
+    <string name="addpc_success">PC aggiunto</string>
+    <string name="addpc_unknown_host">A quell’indirizzo non c’è nessun PC. Controlla di averlo scritto bene.</string>
+    <string name="addpc_wrong_sitelocal">Quell’indirizzo non sembra giusto. Per giocare via internet usa l’indirizzo IP pubblico del router.</string>
+
     <!-- Preferences -->
-    <string name="category_basic_settings">Impostazioni generali</string>
-    <string name="title_resolution_list">Risoluzione video</string>
-    <string name="summary_resolution_list">Aumentare per migliorare la nitidezza dell\'immagine. Diminuire per aumentare le prestazioni su dispositivi di fascia più bassa e reti più lente.</string>
-    <string name="title_seekbar_bitrate">Velocità di trasmissione video</string>
-    <string name="summary_seekbar_bitrate">Aumentare per migliorare la qualità dell\'immagine. Diminuire per aumentare le prestazioni su reti più lente.</string>
-    <string name="title_checkbox_stretch_video">Forza video a schermo intero</string>
-    <string name="title_checkbox_disable_warnings">Disabilita messaggi di warning</string>
-    <string name="summary_checkbox_disable_warnings">Disabilita i messaggi di warning sullo schermo durante lo streaming</string>
-    <string name="title_checkbox_enable_pip">Abilita modalità spettatore Picture-in-Picture</string>
-    <string name="summary_checkbox_enable_pip">Permette di osservare (ma non di controllare) la stream in multitasking</string>
-    <string name="category_audio_settings">Impostazioni audio</string>
-    <string name="title_checkbox_multi_controller">Supporto a più controller</string>
-    <string name="summary_checkbox_multi_controller">Quando disabilitato, tutti i controller appaiono come uno solo</string>
-    <string name="title_seekbar_deadzone">Regola i punti morti degli stick analogici</string>
-    <string name="suffix_seekbar_deadzone">%</string>
-    <string name="title_checkbox_xb1_driver">Driver del controller Xbox 360/One</string>
-    <string name="summary_checkbox_xb1_driver">Abilita un driver USB integrato per dispositivi senza supporto al controller Xbox nativo</string>
-    <string name="title_checkbox_usb_bind_all">Sovrascrivi il supporto ai controller su Android</string>
-    <string name="summary_checkbox_usb_bind_all">Forza i driver USB di Moonlight di assumere il controllo su tutti i controller Xbox supportati</string>
-    <string name="title_checkbox_mouse_emulation">Emulazione del mouse tramite controller</string>
-    <string name="summary_checkbox_mouse_emulation">Tenendo premuto il pulsante Start, il controller passerà alla modalità mouse</string>
-    <string name="category_on_screen_controls_settings">Impostazioni dei controlli a schermo</string>
-    <string name="title_checkbox_show_onscreen_controls">Mostra controlli a schermo</string>
-    <string name="summary_checkbox_show_onscreen_controls">Mostra l\'overlay virtuale del controller su schermo</string>
-    <string name="title_only_l3r3">Mostra solo L3 e R3</string>
-    <string name="summary_only_l3r3">Nasconde tutti i pulsanti virtuali tranne L3 e R3</string>
-    <string name="title_reset_osc">Ripristina il layout personalizzato dei controlli a schermo</string>
-    <string name="summary_reset_osc">Ripristina tutti i controlli a schermo nelle loro posizioni e dimensioni predefinite</string>
-    <string name="dialog_title_reset_osc">Ripristino del layout</string>
-    <string name="dialog_text_reset_osc">Sei sicuro di voler ripristinare ai valori predefiniti i layout dei controlli a schermo?</string>
-    <string name="toast_reset_osc_success">I controlli a schermo sono stati ripristinati</string>
-    <string name="category_ui_settings">Impostazioni dell\'interfaccia</string>
-    <string name="title_language_list">Lingua</string>
-    <string name="summary_language_list">Lingua da usare in Moonlight</string>
-    <string name="title_checkbox_small_icon_mode">Usa icone piccole</string>
-    <string name="summary_checkbox_small_icon_mode">Usa icone piccole nella griglia per avere più oggetti a schermo</string>
-    <string name="category_host_settings">Impostazioni del PC host</string>
-    <string name="title_checkbox_enable_sops">Ottimizza le impostazioni dei giochi</string>
-    <string name="summary_checkbox_enable_sops">Permetti a GFE di modificare le impostazioni dei giochi per uno streaming ottimale</string>
-    <string name="title_checkbox_host_audio">Riproduci audio sul PC</string>
-    <string name="summary_checkbox_host_audio">Riproduce l\'audio sul PC e su questo dispositivo</string>
-    <string name="category_advanced_settings">Impostazioni avanzate</string>
-    <string name="title_disable_frame_drop">Non saltare i fotogrammi</string>
-    <string name="summary_disable_frame_drop">Potrebbe ridurre il micro-stuttering su alcuni dispositivi, ma può aumentare la latenza</string>
-    <string name="title_video_format">Modifica impostazioni del codec</string>
-    <string name="summary_video_format">I nuovi codec possono ridurre i requisiti di larghezza di banda video se il tuo dispositivo li supporta. La scelta del codec può essere ignorata se non è supportato dal software dell\'host o dalla GPU.</string>
-    <string name="title_enable_hdr">Abilita HDR (sperimentale)</string>
-    <string name="summary_enable_hdr">Utilizza l\'HDR quando il gioco e la scheda video del PC lo supportano. L\'HDR richiede una scheda video col supporto dell\'encoding HEVC Main 10.</string>
-    <string name="suffix_osc_opacity">%</string>
-    <string name="pcview_menu_header_online">Online</string>
-    <string name="scut_pc_not_found">PC non trovato</string>
-    <string name="scut_invalid_uuid">Il PC indicato non è valido</string>
-    <string name="scut_invalid_app_id">L\'App indicata non è valida</string>
-    <string name="pcview_menu_header_offline">Offline</string>
-    <string name="pcview_menu_header_unknown">Aggiornando</string>
-    <string name="pcview_menu_details">Mostra Dettagli</string>
-    <string name="pcview_menu_test_network">Controlla la Connessione di Rete</string>
-    <string name="title_details">Dettagli</string>
-    <string name="delete_pc_msg">Sei sicuro di voler rimuovere questo PC\?</string>
-    <string name="slow_connection_msg">Connessione lenta al PC
-\nRidurre il bitrate</string>
-    <string name="poor_connection_msg">Connessione al PC di bassa qualità</string>
-    <string name="applist_menu_hide_app">Nascondi App</string>
-    <string name="applist_menu_scut">Crea Collegamento</string>
-    <string name="applist_menu_tv_channel">Aggiungi al Canale</string>
-    <string name="applist_menu_details">Mostra Dettagli</string>
-    <string name="summary_fps_list">Aumentare per uno streaming video più fluido. Diminuire per prestazioni migliori su dispositivi di fascia più bassa.</string>
-    <string name="applist_details_id">ID Applicazione:</string>
-    <string name="perf_overlay_decoder">Decoder: %1$s</string>
-    <string name="perf_overlay_dectime">Tempo medio di decodifica: %1$.2f ms</string>
-    <string name="perf_overlay_streamdetails">Flusso video: %1$s %2$.2f FPS</string>
-    <string name="nettest_title_waiting">Prova della Connessione di Rete</string>
-    <string name="nettest_text_waiting">Moonlight sta testando la tua connessione di rete per controllare se ogni porta richiesta sia bloccata.
-\n
-\nPotrebbero volerci alcuni secondi…</string>
-    <string name="nettest_title_done">Test della Rete Completato</string>
-    <string name="nettest_text_inconclusive">Il test della rete non è stato effettuato perché nessuno dei server per il test della connessione di Moonlight era raggiungibile. Controlla la tua connessione ad Internet o riprova più tardi.</string>
-    <string name="nettest_text_success">La tua rete non sembra bloccare Moonlight. Se hai ancora problemi di connessione, controlla le impostazioni del firewall del PC.
-\n
-\nSe stai cercando di trasmettere via Internet, installa il Moonlight Internet Hosting Tool sul tuo PC ed avvia il Test per la trasmissione via Internet incluso per controllare la connessione ad Internet del tuo PC.</string>
-    <string name="title_checkbox_vibrate_osc">Abilita vibrazione</string>
-    <string name="title_audio_config_list">Configurazione suono surround</string>
-    <string name="title_checkbox_touchscreen_trackpad">Usa lo schermo touch come un trackpad</string>
-    <string name="summary_audio_config_list">Abilita il sourround 5.1 o 7.1 per sistemi home-theater</string>
-    <string name="title_fps_list">Frame rate video</string>
-    <string name="summary_checkbox_touchscreen_trackpad">Se abilitato, lo schermo touch si comporta come un trackpad. Se disabilitato, lo schermo touch controlla direttamente il cursore del mouse.</string>
-    <string name="title_checkbox_vibrate_fallback">Emula il supporto per la vibrazione</string>
-    <string name="title_checkbox_mouse_nav_buttons">Abilita i bottoni avanti e indietro del mouse</string>
-    <string name="title_osc_opacity">Cambia l\'opavità dei controlli a schermo</string>
-    <string name="title_unlock_fps">Sblocca tutti i frame rate possibili</string>
-    <string name="pacing_balanced">Bilanciato</string>
-    <string name="pacing_latency">Preferisci ritardi minori</string>
+    <string name="title_resolution_list">Risoluzione</string>
+    <string name="summary_resolution_list">Più è alta, più serve una connessione veloce.</string>
+    <string name="title_native_res_dialog">La risoluzione del tuo schermo</string>
+    <string name="text_native_res_dialog">Il PC potrebbe non supportare questa risoluzione o questi fotogrammi al secondo. Forse dovrai aggiungerli lì a mano, oppure usare uno schermo virtuale.\n\nSe crei una risoluzione personalizzata nel Pannello di controllo NVIDIA, leggi prima l’avviso di NVIDIA: può danneggiare il monitor o rendere instabile il PC. Non siamo responsabili dei problemi che ne derivano.\n\nSe il PC o questo dispositivo non ci riescono proprio, scegli un altro valore.</string>
+    <string name="title_fps_list">Fotogrammi al secondo</string>
+    <string name="summary_fps_list">60 va bene per quasi tutte le TV.</string>
+    <string name="title_seekbar_bitrate">Bitrate</string>
+    <string name="summary_seekbar_bitrate">Più è alto, meglio si vede, ma serve una connessione più veloce.</string>
+    <string name="title_seekbar_metered_bitrate">Bitrate sulle reti a consumo</string>
+    <string name="summary_seekbar_metered_bitrate">Più è basso, meno dati usi. 0 vuol dire un quarto del bitrate normale.</string>
     <string name="suffix_seekbar_bitrate_mbps">Mbps</string>
-    <string name="resolution_prefix_native">Nativo</string>
-    <string name="no_video_received_error">Nessun video ricevuto dal PC sorgente.</string>
-    <string name="resolution_prefix_native_fullscreen">Schermo intero nativo</string>
-    <string name="category_input_settings">Impostazioni di input</string>
-    <string name="title_native_res_dialog">Avviso Risoluzione Nativa</string>
-    <string name="dialog_title_osc_opacity">Cambia opacità</string>
-    <string name="pacing_smoothness">Preferisci video più fluido (potrebbe aumentare significativamente il ritardo)</string>
-    <string name="summary_osc_opacity">Rende i controlli a schermo più/meno trasparenti</string>
-    <string name="summary_checkbox_mouse_nav_buttons">Abilitare questa opzione può far smettere di funzionare il click destro su alcuni dispositivi</string>
-    <string name="title_checkbox_flip_face_buttons">Inverti i bottoni frontali</string>
-    <string name="summary_checkbox_flip_face_buttons">Inverte i bottoni A/B e X/Y sui controller e sui controlli a schermo</string>
-    <string name="summary_checkbox_vibrate_fallback">Fa vibrare il tuo dispositivo per emulare la vibrazione del controller se questo non la supporta</string>
-    <string name="summary_checkbox_vibrate_osc">Fa vibrare il tuo dispositivo per emulare la vibrazione con i controlli a schermo</string>
+    <string name="title_resolution_scale_factor">Dimensioni schermo virtuale</string>
+    <string name="summary_resolution_scale_factor">Oltre il 100% alcuni giochi sono più nitidi. La risoluzione dello streaming non cambia. Serve Apollo.</string>
+    <string name="resolution_prefix_native">Nativa</string>
+    <string name="resolution_prefix_native_fullscreen">Nativa, schermo intero</string>
+    <string name="resolution_prefix_native_landscape">(orizzontale)</string>
+    <string name="resolution_prefix_native_portrait">(verticale)</string>
+    <string name="resolution_prefix_custom">Personalizzata</string>
+    <string name="fps_suffix_fps">FPS</string>
+    <string name="title_native_fps_dialog">La frequenza del tuo schermo</string>
+    <string name="title_checkbox_auto_invert_video_resolution">Immagine verticale</string>
+    <string name="summary_checkbox_auto_invert_video_resolution">Se tieni il dispositivo in verticale, 1920x1080 diventa 1080x1920.</string>
+    <string name="title_video_scale_mode">Adatta allo schermo</string>
+    <string name="summary_video_scale_mode">Cosa succede se immagine e schermo hanno proporzioni diverse.</string>
+    <string name="video_scale_mode_fit">Immagine intera, con bande nere</string>
+    <string name="video_scale_mode_fill">Schermo pieno, bordi tagliati</string>
+    <string name="video_scale_mode_stretch">Allungata</string>
+
+    <string name="title_audio_config_list">Audio surround</string>
+    <string name="summary_audio_config_list">Scegli 5.1 o 7.1 se il tuo impianto lo supporta.</string>
+    <string name="title_checkbox_enable_audiofx">Equalizzatore di sistema</string>
+    <string name="summary_checkbox_enable_audiofx">Fa funzionare gli effetti audio di Android durante lo streaming. Può ritardare l’audio.</string>
+    <string name="title_usb_sound_on_tv">Audio sulla TV, non in cuffia</string>
+    <string name="summary_usb_sound_on_tv">Anche con le cuffie USB collegate. Il loro microfono intanto è spento. Si cambia anche dal menu dello streaming.</string>
+    <string name="title_checkbox_enable_microphone">Microfono</string>
+    <string name="summary_checkbox_enable_microphone">Invia la tua voce al PC, se il suo programma di streaming lo supporta.</string>
+    <string name="title_microphone_device_list">Quale microfono</string>
+    <string name="summary_microphone_device_list">Quello predefinito segue la scelta di Android.</string>
+    <string name="microphone_device_default">Microfono predefinito</string>
+    <string name="usb_headset_volume">Volume cuffie %1$d%%</string>
+    <string name="usb_sound_now_tv">Audio sulla TV. Il microfono delle cuffie è spento.</string>
+    <string name="usb_sound_now_headset">Audio sulle cuffie</string>
+    <string name="microphone_device_usb_headset">%1$s (cuffie USB)</string>
+    <string name="title_microphone_preview">Prova del microfono</string>
+    <string name="microphone_preview_inactive">Non in ascolto</string>
+    <string name="microphone_preview_permission_required">L’app ha bisogno del permesso per usare il microfono.</string>
+    <string name="microphone_preview_signal_detected">Il microfono funziona: il suono arriva.</string>
+    <string name="microphone_preview_signal_missing">Ancora nessun suono. Di’ qualcosa.</string>
+    <string name="microphone_preview_selected_missing">Il microfono scelto non c’è. È in ascolto quello predefinito.</string>
+    <string name="microphone_preview_default_active">In ascolto: microfono predefinito</string>
+    <string name="microphone_preview_selected_active">In ascolto: microfono scelto</string>
+    <string name="microphone_preview_open_failed">Non è stato possibile aprire il microfono.</string>
+    <string name="microphone_encoder_setup_failed">Non è stato possibile preparare l’audio del microfono per il PC.</string>
+    <string name="microphone_capture_start_failed">Il microfono non è partito.</string>
+    <string name="microphone_permission_denied">L’app non ha il permesso di usare il microfono.</string>
+    <string name="microphone_host_not_negotiated">Il PC non accetta il microfono, quindi resta spento.</string>
+    <string name="microphone_stream_permission_revoked">Il microfono è spento: l’app non ha il permesso di usarlo.</string>
+    <string name="microphone_stream_start_failed">Il microfono non è partito. Lo streaming continua senza.</string>
+
+    <string name="title_checkbox_multi_controller">Più di un controller</string>
+    <string name="summary_checkbox_multi_controller">Se è disattivato, tutti i controller giocano come giocatore 1 e il PC ne vede sempre uno.</string>
+    <string name="title_checkbox_vibrate_fallback">Vibrazione sul dispositivo</string>
+    <string name="summary_checkbox_vibrate_fallback">Se il controller non può vibrare, vibra questo dispositivo.</string>
+    <string name="title_seekbar_vibrate_fallback_strength">Forza vibrazione dispositivo</string>
+    <string name="summary_seekbar_vibrate_fallback_strength">Quanto vibra questo dispositivo al posto del controller.</string>
+    <string name="suffix_seekbar_vibrate_fallback_strength">%</string>
+    <string name="title_seekbar_deadzone">Zona morta degli stick</string>
+    <string name="summary_seekbar_deadzone">Quanto muovere lo stick perché conti. Sotto 0 compensa la zona morta dei giochi, ma lo stick può muoversi da solo.</string>
+    <string name="suffix_seekbar_deadzone">%</string>
+    <string name="title_checkbox_xb1_driver">Xbox e Switch Pro via USB</string>
+    <string name="summary_checkbox_xb1_driver">Fa funzionare questi controller via cavo quando Android non li supporta.</string>
+    <string name="title_checkbox_usb_bind_all">Sempre il driver USB dell’app</string>
+    <string name="summary_checkbox_usb_bind_all">Anche per i controller che Android supporta già.</string>
+    <string name="title_checkbox_mouse_emulation">Mouse col controller</string>
+    <string name="summary_checkbox_mouse_emulation">Tieni premuto Start per passare da controller a mouse e viceversa.</string>
+    <string name="title_checkbox_remember_mouse_mode">Ricorda la modalità mouse</string>
+    <string name="summary_checkbox_remember_mouse_mode">Mantiene la modalità mouse che scegli durante lo streaming.</string>
+    <string name="title_checkbox_flip_face_buttons">Scambia A/B e X/Y</string>
+    <string name="summary_checkbox_flip_face_buttons">Sui controller e sul gamepad a schermo.</string>
+    <string name="title_checkbox_gamepad_touchpad_as_mouse">Usa il touchpad come mouse</string>
+    <string name="summary_checkbox_gamepad_touchpad_as_mouse">Il touchpad muove sempre il mouse del PC, anche se il gioco potrebbe usarlo.</string>
+    <string name="title_checkbox_gamepad_motion_sensors">Sensori di movimento</string>
+    <string name="summary_checkbox_gamepad_motion_sensors">Per i giochi che li usano. Disattivarli può far risparmiare un po’ di batteria.</string>
+    <string name="title_checkbox_gamepad_motion_fallback">Usa i sensori del dispositivo</string>
+    <string name="summary_checkbox_gamepad_motion_fallback">Se il controller non ne ha. Il PC potrebbe vederlo come un controller PlayStation.</string>
+    <string name="title_checkbox_force_device_motion">Sempre i sensori del dispositivo</string>
+    <string name="summary_checkbox_force_device_motion">Anche se il controller ha i suoi.</string>
+    <string name="title_enable_rumble">Vibrazione</string>
+    <string name="summary_enable_rumble">I controller vibrano quando lo chiede il gioco.</string>
+    <string name="title_checkbox_absolute_mouse_mode">Mouse per usare il desktop</string>
+    <string name="summary_checkbox_absolute_mouse_mode">Più naturale sul desktop del PC, ma non funziona con molti giochi.</string>
+    <string name="title_checkbox_mouse_nav_buttons">Tasti laterali del mouse</string>
+    <string name="summary_checkbox_mouse_nav_buttons">Avanti e indietro funzionano sul PC. Su alcuni dispositivi il clic destro smette di funzionare.</string>
+
+    <string name="title_checkbox_show_onscreen_controls">Gamepad a schermo</string>
+    <string name="summary_checkbox_show_onscreen_controls">Mostra un gamepad sul touchscreen.</string>
+    <string name="title_hide_osc_when_has_gamepad">Nascondi se c’è un controller</string>
+    <string name="summary_hide_osc_when_has_gamepad">Il gamepad a schermo sparisce quando colleghi un controller.</string>
+    <string name="title_checkbox_vibrate_osc">Vibra con il gioco</string>
+    <string name="summary_checkbox_vibrate_osc">Il dispositivo vibra mentre giochi con il gamepad a schermo.</string>
+    <string name="title_only_l3r3">Solo L3 e R3</string>
+    <string name="summary_only_l3r3">Nasconde tutti gli altri pulsanti del gamepad a schermo.</string>
+    <string name="title_show_guide_button">Tasto Guida</string>
+    <string name="summary_show_guide_button">Lo mostra sul gamepad a schermo.</string>
+    <string name="title_reset_osc">Ripristina il gamepad</string>
+    <string name="summary_reset_osc">Riporta i pulsanti alle dimensioni e ai posti iniziali.</string>
+    <string name="dialog_title_reset_osc">Ripristinare la disposizione?</string>
+    <string name="dialog_text_reset_osc">Le modifiche che hai fatto andranno perse.</string>
+    <string name="toast_reset_osc_success">Disposizione ripristinata</string>
+    <string name="summary_osc_opacity">Più è bassa, più si vede il gioco dietro.</string>
+    <string name="dialog_title_osc_opacity">Opacità di gamepad e tasti</string>
+    <string name="suffix_osc_opacity">%</string>
+
+    <string name="title_checkbox_enable_pip">Picture-in-picture</string>
+    <string name="summary_checkbox_enable_pip">Continui a vedere lo streaming in un riquadro mentre usi altre app. Lì non puoi giocare.</string>
+    <string name="title_language_list">Lingua</string>
+    <string name="summary_language_list">La lingua di questa app.</string>
+    <string name="title_checkbox_small_icon_mode">Copertine piccole</string>
+    <string name="summary_checkbox_small_icon_mode">Mostra più giochi sullo schermo.</string>
+
+    <string name="title_checkbox_enable_sops">Adatta le impostazioni di gioco</string>
+    <string name="summary_checkbox_enable_sops">Il PC può cambiare le sue impostazioni per lo streaming, per esempio la risoluzione.</string>
+    <string name="title_checkbox_host_audio">Audio anche sul PC</string>
+    <string name="summary_checkbox_host_audio">L’audio esce dal PC e da questo dispositivo.</string>
+
+    <string name="title_unlock_fps">Mostra 90 e 120 FPS</string>
+    <string name="summary_unlock_fps">Compaiono anche se lo schermo potrebbe non supportarli. In quel caso vanno a scatti.</string>
+    <string name="title_checkbox_reduce_refresh_rate">Frequenza dello schermo ridotta</string>
+    <string name="summary_checkbox_reduce_refresh_rate">Fa risparmiare energia, ma aggiunge un po’ di ritardo.</string>
+    <string name="title_checkbox_disable_warnings">Nascondi gli avvisi in gioco</string>
+    <string name="summary_checkbox_disable_warnings">Per esempio quello sulla connessione lenta.</string>
+    <string name="title_video_format">Formato video</string>
+    <string name="summary_video_format">I formati nuovi si vedono meglio a parità di bitrate. Se uno non è supportato, se ne usa un altro.</string>
+    <string name="title_enable_hdr">HDR</string>
+    <string name="summary_enable_hdr">Colori più vivi e luminosi. Devono supportarlo il gioco e la scheda grafica del PC.</string>
+    <string name="title_full_range">Gamma completa (sperimentale)</string>
+    <string name="summary_full_range">Zone scure e chiare perdono dettagli se il dispositivo non la mostra bene.</string>
+    <string name="title_prevent_packet_loss">Riduci i pacchetti persi</string>
+    <string name="summary_prevent_packet_loss">Provalo se la connessione perde dati senza un motivo chiaro.</string>
+    <string name="title_enable_perf_overlay">Statistiche</string>
+    <string name="summary_enable_perf_overlay">Mostra come va lo streaming mentre giochi.</string>
+    <string name="title_enable_post_stream_toast">Tempo di decodifica alla fine</string>
+    <string name="summary_enable_post_stream_toast">Alla fine dello streaming mostra un messaggio con il tempo medio di decodifica.</string>
+
+    <string name="title_special_key_help">Aiuto sui tasti personalizzati</string>
+    <string name="summary_special_key_help">Come scrivere un file con i tuoi tasti.</string>
+    <string name="summary_performance_link">Guarda come vanno gli altri dispositivi. Questi dati li raccoglie la comunità di Artemis, non Opossum Play.</string>
+    <string name="title_performance_link">Prestazioni di altri dispositivi</string>
+
+    <!-- Toasts -->
+    <string name="toast_controller_type_changed">Il PC potrebbe vedere un altro tipo di controller, perché sono in uso i sensori di questo dispositivo.</string>
+
+    <!-- Array strings -->
     <string name="resolution_360p">360p</string>
     <string name="resolution_480p">480p</string>
     <string name="resolution_720p">720p</string>
     <string name="resolution_1080p">1080p</string>
     <string name="resolution_1440p">1440p</string>
     <string name="resolution_4k">4K</string>
+
     <string name="fps_30">30 FPS</string>
     <string name="fps_60">60 FPS</string>
     <string name="fps_90">90 FPS</string>
     <string name="fps_120">120 FPS</string>
+
     <string name="audioconf_stereo">Stereo</string>
     <string name="audioconf_51surround">Surround 5.1</string>
     <string name="audioconf_71surround">Surround 7.1</string>
-    <string name="videoformat_auto">Automatico (Consigliato)</string>
-    <string name="videoformat_hevcalways">Preferisci HEVC</string>
-    <string name="title_frame_pacing">Bilanciamento frame video</string>
-    <string name="summary_frame_pacing">Specifica come bilanciare il ritardo video e la fluidità</string>
-    <string name="summary_enable_perf_overlay">Mostra informazioni real time sulla trasmissione</string>
-    <string name="nettest_text_failure">Sembra che l\'attuale connessione di rete del tuo dispositivo stia bloccando Moonlight. Trasmettere via Internet potrebbe non funzionare mentre sei connesso a questa rete.
-\n
-\nQueste porte di rete sono bloccate:
-\n</string>
-    <string name="nettest_text_blocked">L\'attuale connessione di rete del tuo dispositivo sta bloccando Moonlight. Trasmettere via Internet potrebbe non funzionare mentre sei connesso a questa rete.</string>
-    <string name="unable_to_pin_shortcut">Il tuo launcher non permette la creazione di scorciatoie appuntate.</string>
-    <string name="video_decoder_init_failed">Il decoder video non è riuscito ad inizializzarsi. Il tuo dispositivo potrebbe non supportare la risoluzione o il frame rate selezionati.</string>
-    <string name="check_ports_msg">Controlla il tuo firewall e le regole di inoltro delle seguenti porte:</string>
-    <string name="title_enable_perf_overlay">Mostra le statistiche delle performance durante la trasmissione</string>
-    <string name="title_enable_post_stream_toast">Mostra un messaggio sulla latenza dopo la trasmissione</string>
-    <string name="no_frame_received_error">La tua connessione di rete non sta funzionando bene. Riduci il bitrate video o prova ad usare una connessione più veloce.</string>
-    <string name="early_termination_error">Qualcosa è andato storto sul PC sorgente mentre la trasmissione veniva avviata.
-\n
-\nAssicurati di non avere nessun contenuto protetto da DRM aperto sul PC sorgente. Puoi anche provare a spengere e riaccendere il PC sorgente.</string>
-    <string name="summary_unlock_fps">Trasmettere a 90 o 120 FPS potrebbe ridurre il ritardo su dispositivi di fascia alta, ma può provocare ritardi i instabilità sui dispositivi che non lo supportano</string>
-    <string name="summary_enable_post_stream_toast">Molstra un messaggio con informazioni sulla latenza dopo che la trasmissione è conclusa</string>
-    <string name="text_native_res_dialog">Le impostazioni di risoluzione nativa e/o di FPS possono non essere supportate dal server per lo streaming. Dovrai aggiungerle manualmente all\'interno delle impostazioni del PC o del server.
-\n
-\nSe scegli di create una risoluzione personalizzata nel Pannello di Controllo NVIDIA per copiare la risoluzione dello schermo, assicurati di aver letto e capito il messaggio di attenzione di NVIDIA a proposito dei possibili danni al monitor, all\'instabilità del PC e altri potenziali problemi.
-\n
-\nNon saremo responsabili per qualsiasi problema risultante dalla creazione di una risoluzione personalizzata sul tuo PC.
-\n
-\nPuò capitare che il tuo monitor potrebbe non supportare una risoluzione dello schermo richiesta. In questo caso, prova a impostare un monitor virtuale. Infine, se il tuo dispositivo o PC sorgente non supportano la trasmissione ad una specifica risoluzione dello schermo o della frequenza di aggiornamento, sfortunatamente non ci sono altre soluzioni.</string>
-    <string name="perf_overlay_incomingfps">Frame rate in ingresso dalla rete: %1$.2f FPS</string>
-    <string name="perf_overlay_renderingfps">Frame rate renderizzato: %1$.2f FPS</string>
-    <string name="perf_overlay_netdrops">Frame scartati dalla tua connessione di rete: %1$.2f%%</string>
-    <string name="perf_overlay_netlatency">Latenza media della rete: %1$d ms (varianza: %2$d ms)</string>
-    <string name="category_help">Aiuto</string>
-    <string name="title_setup_guide">Guida configurazione</string>
-    <string name="pacing_balanced_alt">Bilanciato con il limite FPS</string>
-    <string name="summary_seekbar_deadzone">Nota: Alcuni giochi possono imporre una deadzone più grande di quella che Moonlight è configurato per utilizzare.</string>
-    <string name="title_checkbox_absolute_mouse_mode">Modalità mouse desktop remoto</string>
-    <string name="summary_checkbox_absolute_mouse_mode">Questo può rendere l\'accelerazione del mouse più naturale per l\'utilizzo del desktop remoto, ma è incompatibile con molti giochi.</string>
-    <string name="summary_setup_guide">Visualizza le istruzioni su come configurare il tuo PC da gaming per lo streaming</string>
-    <string name="title_troubleshooting">Guida alla risoluzione dei problemi</string>
-    <string name="title_privacy_policy">Informativa sulla privacy</string>
-    <string name="summary_troubleshooting">Visualizza i suggerimenti per la diagnosi e la risoluzione dei problemi di streaming più comuni</string>
-    <string name="summary_privacy_policy">Visualizza l\'informativa sulla privacy di Moonlight</string>
-    <string name="frame_conversion_error">Il PC host ha segnalato un errore fatale di codifica video.
-\n
-\nProva a disabilitare la modalità HDR, modificare la risoluzione dello streaming o la risoluzione del display del tuo PC host.</string>
-    <string name="summary_checkbox_reduce_refresh_rate">Una minore frequenza di aggiornamento del display può risparmiare energia a scapito di una latenza video aggiuntiva</string>
-    <string name="resolution_prefix_native_landscape">(Panorama)</string>
-    <string name="resolution_prefix_native_portrait">(Ritratto)</string>
-    <string name="title_checkbox_enable_audiofx">Abilita il supporto per l\'equalizzatore di sistema</string>
-    <string name="summary_checkbox_enable_audiofx">Consente agli effetti audio di funzionare durante lo streaming, ma può aumentare la latenza audio</string>
-    <string name="title_usb_sound_on_tv">Audio sulla TV invece che sulle cuffie USB</string>
-    <string name="summary_usb_sound_on_tv">L’audio del gioco va alla TV anche con le cuffie USB collegate. Nel frattempo il microfono delle cuffie è spento. Si può cambiare anche dal menu durante lo streaming.</string>
-    <string name="title_checkbox_reduce_refresh_rate">Consenti riduzione della frequenza di aggiornamento</string>
-    <string name="summary_full_range">Ciò causerà la perdita di dettagli in aree chiare e scure se il dispositivo non visualizza correttamente i contenuti video a gamma completa.</string>
-    <string name="title_full_range">Forza video full range (sperimentale)</string>
-    <string name="title_native_fps_dialog">Avviso FPS nativi</string>
-    <string name="videoformat_av1always">Preferisci AV1 (Sperimentale)</string>
-    <string name="pcview_menu_eol">Terminazione del servizio NVIDIA GameStream</string>
-    <string name="title_checkbox_gamepad_motion_sensors">Permetti l\'uso dei sensori giroscopici del gamepad</string>
-    <string name="summary_checkbox_gamepad_touchpad_as_mouse">Forza l\'input del touchpad del gamepad a controllare il mouse dell\'host, anche quando si sta emulando un gamepad col touchpad.</string>
-    <string name="toast_controller_type_changed">Il tipo di gamepad potrebbe cambiare se è attiva l\'emulazione dei sensori giroscopici</string>
-    <string name="summary_checkbox_gamepad_motion_sensors">Abilita per gli host supportati la trasmissione dei dati dai sensori giroscopici quando si simula un gamepad con sensori giroscopici. Disabilitandolo può ridurre il consumo di batteria e la rete richiesta per lo stream se i sensori giroscopici non vengono utilizzati nel gioco.</string>
-    <string name="summary_checkbox_gamepad_motion_fallback">Usa i sensori giroscopici integrati nel tuo dispositivo se il tuo gamepad non possiede i sensori giroscopici o non sono compatibili con la tua versione Android.
-\nNota: Abilitare questa opzione farà apparire il tuo gamepad come un controller Playstation all\'host.</string>
-    <string name="videoformat_h264always">Preferisci H.264</string>
-    <string name="fps_suffix_fps">FPS</string>
-    <string name="category_gamepad_settings">Impostazioni del gamepad</string>
-    <string name="title_checkbox_gamepad_motion_fallback">Emula il supporto dei sensori giroscopici del gamepad</string>
-    <string name="pair_pairing_help">Se il tuo PC host sta eseguendo Sunshine, vai nella pagina web locale di Sunshine ed inserisci il PIN.</string>
-    <string name="title_checkbox_gamepad_touchpad_as_mouse">Controlla sempre il mouse col touchpad</string>
-    <string name="perf_overlay_hostprocessinglatency">Latenza di codifica da parte dell\'host min/max/average: %1$.1f/%2$.1f/%3$.1f ms</string>
-    <string name="error_code_prefix">Codice di errore:</string>
-    <string name="title_seekbar_vibrate_fallback_strength">Aggiusta l\'intensità della vibrazione emulata</string>
-    <string name="summary_seekbar_vibrate_fallback_strength">Amplifica o riduci l\'intensità della vibrazione sul tuo dispositivo</string>
-    <string name="suffix_seekbar_vibrate_fallback_strength">%</string>
-    <string name="title_analog_scrolling">Utilizza lo stick analogico per scorrere</string>
-    <string name="summary_analog_scrolling">Seleziona uno stick analogico per scorrere durante la modalità di emulazione del mouse</string>
-    <string name="analogscroll_none">Nessuna (entrambi gli stick muovono il mouse)</string>
-    <string name="analogscroll_right">Stick analogico destro</string>
-    <string name="analogscroll_left">Stick analogico sinistro</string>
-    <string name="title_enable_commit_text">Abilita input commit-text (swipe/voce)</string>
-    <string name="summary_enable_commit_text">Invia al PC testi multi-carattere provenienti dalle tastiere software (scrittura a gesto, suggerimenti, dettatura vocale). Può causare problemi ai giochi che richiedono la pressione singola dei tasti.</string>
 
-    <string name="game_menu_phone_keyboard">Tastiera dal telefono</string>
+    <string name="videoformat_auto">Automatico (consigliato)</string>
+    <string name="videoformat_av1always">Preferisci AV1 (sperimentale)</string>
+    <string name="videoformat_hevcalways">Preferisci HEVC</string>
+    <string name="videoformat_h264always">Preferisci H.264</string>
+
+    <string name="title_frame_pacing">Ritmo dei fotogrammi</string>
+    <string name="summary_frame_pacing">Per ora cambiano qualcosa solo 2× e 4×: chiedono più fotogrammi al PC.</string>
+    <string name="pacing_warp">Fotogrammi 2× (sperimentale)</string>
+    <string name="pacing_warp2">Fotogrammi 4× (sperimentale)</string>
+    <string name="pacing_latency">Minor ritardo</string>
+    <string name="pacing_balanced">Bilanciato</string>
+    <string name="pacing_balanced_alt">Bilanciato, con limite di fotogrammi</string>
+    <string name="pacing_smoothness">Più fluido (può aggiungere ritardo)</string>
+
+    <string name="keyboard_service_label">Tastiera fisica di Opossum Play</string>
+    <string name="accessibility_description_text">Attivalo solo se Android tiene per sé alcune scorciatoie della tua tastiera fisica. Così arrivano al PC.\n\nOpossum Play non guarda quello che scrivi e non raccoglie password, numeri di carte o altri dati privati.</string>
+
+    <!-- In Game menu -->
+
+    <string name="game_menu_send_keys_esc">Esc</string>
+    <string name="game_menu_send_keys_f11">F11</string>
+    <string name="game_menu_send_keys_alt_f4">Alt + F4</string>
+    <string name="game_menu_send_keys_ctrl_v">Ctrl + V</string>
+    <string name="game_menu_send_keys_win">Tasto Windows</string>
+    <string name="game_menu_send_keys_win_d">Win + D</string>
+    <string name="game_menu_send_keys_win_g">Win + G (Xbox Game Bar)</string>
+    <string name="game_menu_send_keys_ctrl_alt_tab">Ctrl + Alt + Tab</string>
+    <string name="game_menu_send_keys_shift_tab">Maiusc + Tab (overlay di Steam)</string>
+    <string name="game_menu_send_keys_alt_enter">Alt + Invio</string>
+    <string name="game_menu_send_keys_win_shift_left">Win + Maiusc + freccia sinistra (sposta l’app su un altro schermo)</string>
+    <string name="game_menu_send_keys_ctrl_alt_shift_f1">Ctrl + Alt + Maiusc + F1 (cambia monitor)</string>
+    <string name="game_menu_send_keys_ctrl_alt_shift_f12">Ctrl + Alt + Maiusc + F12 (cambia monitor)</string>
+
+    <string name="toggle_pan_zoom_mode">Attiva o disattiva lo zoom</string>
+    <string name="pan_zoom_mode_enabled">Zoom attivato</string>
+    <string name="pan_zoom_mode_disabled">Zoom disattivato</string>
+
+    <string name="title_analog_scrolling">Scorri con uno stick</string>
+    <string name="summary_analog_scrolling">Mentre il controller fa da mouse.</string>
+    <string name="analogscroll_none">Nessuno (entrambi muovono il mouse)</string>
+    <string name="analogscroll_right">Stick destro</string>
+    <string name="analogscroll_left">Stick sinistro</string>
+
+    <string name="perf_overlay_lite_net">%1$dms</string>
+    <string name="perf_overlay_lite_dectime">%1$.2fms</string>
+    <string name="perf_overlay_lite_netdrops">%1$.2f%%</string>
+    <string name="perf_overlay_lite_fps">%1$.2f</string>
+    <string name="perf_overlay_ai_fps">FPS 3D:</string>
+    <string name="perf_overlay_ai_delegate">Il 3D usa:</string>
+    <string name="title_import_keyboard_layout">Importa una disposizione</string>
+    <string name="title_export_keyboard_layout">Esporta la disposizione</string>
+    <string name="summary_import_keyboard_layout">Sostituisce la disposizione in uso.</string>
+    <string name="summary_export_keyboard_layout">Salva in un file la disposizione in uso.</string>
+    <string name="title_manual_enter_bitrate">Bitrate personalizzato</string>
+    <string name="summary_manual_enter_bitrate">Scrivilo tu. Può superare il massimo del cursore.</string>
+    <string name="dialog_manual_enter_bitrate">In Mbps, a passi di 0,5.</string>
+    <string name="title_custom_refresh_rate">Fotogrammi personalizzati</string>
+    <string name="summary_custom_refresh_rate">Aggiunge un valore a Fotogrammi al secondo. Serve Apollo.</string>
+    <string name="dialog_custom_refresh_rate">In Hz. Vanno bene i decimali, per esempio 59.94.</string>
+    <string name="title_render_mode">2D o 3D</string>
+    <string name="title_render_mode_convergence_title">Posizione del 3D</string>
+    <string name="title_render_mode_convergence_description">0 porta l’immagine davanti allo schermo, 100 dietro. 50 è a metà.</string>
+    <string name="title_render_mode_balance_shift_title">Bilanciamento 3D tra gli occhi</string>
+    <string name="title_render_mode_balance_shift_description">50 divide l’effetto in parti uguali. 0 e 100 sono i più nitidi, ma un occhio vede più vicino dell’altro.</string>
+    <string name="title_render_mode_strength_title">Intensità del 3D</string>
+    <string name="title_render_mode_strength_description">Più è alta, più c’è profondità, ma può stancare gli occhi.</string>
+    <string name="title_touchscreen_mode">Modalità mouse</string>
+    <string name="summary_render_mode">Il 3D raddoppia la larghezza dell’immagine, metà per occhio. La profondità la aggiunge l’IA.</string>
+    <string name="summary_touchscreen_mode">Cosa fanno le dita sullo schermo. La penna funziona sempre. Su uno schermo esterno: solo trackpad o Disattivato.</string>
+    <string name="title_checkbox_mouse_local_cursor">Cursore di questo dispositivo</string>
+    <string name="summary_checkbox_mouse_local_cursor">Mostra il cursore di Android per un mouse collegato qui.</string>
+    <string name="title_checkbox_multi_touch_gestures">Gesti con le dita</string>
+    <string name="summary_checkbox_multi_touch_gestures">In Multi-touch, tocca con 3 dita per la tastiera, 4 per la tastiera completa, 5 per il menu.</string>
+    <string name="title_checkbox_onscreen_style_official">Stile semplice</string>
+    <string name="summary_checkbox_onscreen_style_official">Pulsanti con il solo contorno per il gamepad a schermo.</string>
+    <string name="title_checkbox_enable_perf_overlay_lite">Statistiche ridotte</string>
+    <string name="summary_checkbox_enable_perf_overlay_lite">Una riga: velocità di rete, ritardo, pacchetti persi e FPS.</string>
+    <string name="title_checkbox_enable_perf_logging">Registro delle prestazioni</string>
+    <string name="summary_checkbox_enable_perf_logging">Conserva le statistiche solo su questo dispositivo. Se lo disattivi, si cancellano.</string>
+    <string name="title_checkbox_enable_perf_overlay_lite_dialog">Tocca le statistiche per il menu</string>
+    <string name="summary_checkbox_enable_perf_overlay_lite_dialog">Toccando le statistiche ridotte si apre il menu dello streaming.</string>
+    <string name="title_show_overlay_zoom_toggle_button">Pulsante zoom</string>
+    <string name="summary_show_overlay_zoom_toggle_button">Un pulsante sullo streaming attiva e disattiva lo zoom. Puoi trascinarlo.</string>
+    <string name="title_quit_dialog">Indietro apre il menu</string>
+    <string name="summary_quit_dialog">Se è disattivato, Indietro esce subito dallo streaming.</string>
+    <string name="title_floating_button">Pulsante mobile</string>
+    <string name="summary_floating_button">Un pulsante sullo streaming apre il menu. Puoi trascinarlo.</string>
+    <string name="dialog_custom_resolution">Larghezza x altezza</string>
+    <string name="summary_custom_resolution">Scrivila come 1920x1080. Si aggiunge a Risoluzione. Quelle insolite potrebbero non funzionare.</string>
+    <string name="title_custom_resolution">Risoluzione personalizzata</string>
+    <string name="title_auto_orientation">Segui l’orientamento</string>
+    <string name="summary_auto_orientation">Lo streaming parte in verticale o in orizzontale, come tieni il dispositivo.</string>
+    <string name="title_import_special_button">Importa tasti personalizzati</string>
+    <string name="summary_import_special_button">Compaiono in Invia tasti e nei tasti virtuali. Sostituiscono quelli importati prima.</string>
+    <string name="summary_share_performance_logs">Invia per email le statistiche salvate.</string>
+    <string name="title_share_performance_logs_button">Condividi il registro</string>
+    <string name="title_software_update">Cerca aggiornamenti</string>
+    <string name="summary_software_update">Opossum Play %1$s, basato su Artemis di ClassicOldSong. Le nuove versioni sono su GitHub.</string>
+    <string name="title_show_virtual_key">Tasti virtuali</string>
+    <string name="summary_show_virtual_key">Mostra i tasti del PC sul touchscreen.</string>
+    <string name="title_default_layout_scheme">Disposizione dei tasti</string>
+    <string name="summary_default_layout_scheme">All’inizio sono tutte e cinque uguali. Sistema ognuna come preferisci.</string>
+    <string name="summary_vibrate_keyboard">Per i tasti virtuali, la tastiera completa e il gamepad a schermo.</string>
+    <string name="title_square_buttons">Tasti quadrati</string>
+    <string name="summary_square_buttons">Altrimenti sono rotondi. Vale anche per lo stile semplice del gamepad.</string>
+    <string name="title_reset_keyboard_layout">Ripristina i tasti</string>
+    <string name="summary_reset_keyboard_layout">Riporta i tasti virtuali della disposizione in uso com’erano all’inizio.</string>
+    <string name="title_joyconfix">Joy-Con di Nintendo</string>
+    <string name="summary_joyconfix">Provalo se i pulsanti dei Joy-Con non sono riconosciuti. Per Android 10 e successivi.</string>
+    <string name="title_keyboard_opacity">Opacità tastiera completa</string>
+    <string name="title_onscreen_keyboard_autofit">Tastiera completa su misura</string>
+    <string name="title_onscreen_keyboard_height">Altezza tastiera completa</string>
+    <string name="title_onscreen_keyboard_width">Larghezza tastiera completa</string>
+    <string name="title_onscreen_keyboard_align_mode">Posizione tastiera completa</string>
+    <string name="summary_onscreen_keyboard_height">Quanto è alta sullo schermo.</string>
+    <string name="summary_onscreen_keyboard_autofit">Altezza e larghezza della tastiera completa le scegli tu. Se è disattivato, si adatta da sola.</string>
+    <string name="summary_onscreen_keyboard_width">A 1000 occupa tutta la larghezza.</string>
+    <string name="summary_onscreen_keyboard_align_mode">Da che parte dello schermo sta.</string>
+    <string name="title_free_analog_stick">Stick liberi</string>
+    <string name="summary_free_analog_stick">Il centro dello stick è dove appoggi il dito.</string>
+    <string name="summary_free_analog_stick_opacity">A 0 lo sfondo si vede solo mentre muovi lo stick.</string>
+    <string name="title_free_analog_stick_opacity">Sfondo degli stick liberi</string>
+    <string name="title_fullexdisplay_mode">Gioca su schermo esterno (beta)</string>
+    <string name="summary_fullexdisplay_mode">Usa la risoluzione e i fotogrammi di quello schermo. Qui restano i comandi.</string>
+    <string name="title_top_center_display">Immagine in alto</string>
+    <string name="summary_top_center_display">Se l’immagine non riempie lo schermo, sta in alto invece che al centro.</string>
+    <string name="title_touch_sensitivity">Sensibilità touch</string>
+    <string name="summary_touch_sensitivity">Ti fa scegliere quanto veloce gira la visuale quando trascini. Per Multi-touch.</string>
+    <string name="title_global_touch_sensitivity">Su tutto lo schermo</string>
+    <string name="summary_global_touch_sensitivity">Se è disattivato, vale solo per la metà destra.</string>
+    <string name="title_auto_touch_sensitivity">Al bordo riparti dal centro</string>
+    <string name="summary_auto_touch_sensitivity">Al bordo il tocco torna al centro, così la visuale continua a girare.</string>
+    <string name="title_touch_sensitivity_x">Touch in orizzontale</string>
+    <string name="summary_touch_sensitivity_x">Oltre il 100% la visuale gira più veloce di lato.</string>
+    <string name="title_touch_sensitivity_y">Touch in verticale</string>
+    <string name="summary_touch_sensitivity_y">Oltre il 100% la visuale si muove più veloce in verticale.</string>
+    <string name="title_debug_info">Informazioni di debug</string>
+    <string name="summary_debug_info">Il dispositivo, i suoi controller e una prova della vibrazione.</string>
+    <string name="title_touchpad_sensitivity_x">Trackpad touch in orizzontale</string>
+    <string name="summary_touchpad_sensitivity_x">Vale per “Trackpad per giocare” e per i tasti trackpad virtuali.</string>
+    <string name="title_touchpad_sensitivity_y">Trackpad touch in verticale</string>
+    <string name="summary_touchpad_sensitivity_y">Vale per “Trackpad per giocare” e per i tasti trackpad virtuali.</string>
+    <string name="title_device_rumble">Vibra sempre il dispositivo</string>
+    <string name="summary_device_rumble">Al posto del controller. Non con il driver USB dell’app.</string>
+    <string name="title_clear_default_special_button">Solo i miei tasti</string>
+    <string name="summary_clear_default_special_button">Nasconde i tasti già pronti in Invia tasti.</string>
+    <string name="title_trackpad_sensitivity_x">Trackpad in orizzontale</string>
+    <string name="summary_trackpad_sensitivity_x">Velocità di un trackpad collegato. Sotto 0 inverte la direzione.</string>
+    <string name="title_trackpad_sensitivity_y">Trackpad in verticale</string>
+    <string name="summary_trackpad_sensitivity_y">Velocità di un trackpad collegato. Sotto 0 inverte la direzione.</string>
+    <string name="title_trackpad_drag_drop_vibration">Vibra quando inizi a trascinare</string>
+    <string name="summary_trackpad_drag_drop_vibration">Sui trackpad Samsung.</string>
+    <string name="title_trackpad_drag_drop_threshold">Pressione prima di trascinare</string>
+    <string name="summary_trackpad_drag_drop_threshold">Quanto tenere premuto un trackpad Samsung prima di trascinare.</string>
+    <string name="title_trackpad_swap_axis">Scambia direzioni del trackpad</string>
+    <string name="summary_trackpad_swap_axis">Provalo se muovi il dito di lato e il cursore va su e giù.</string>
+    <string name="title_checkbox_force_qwerty">Usa sempre QWERTY</string>
+    <string name="summary_checkbox_force_qwerty">Disattivalo per usare un’altra disposizione. GeForce Experience lo vuole attivo.</string>
+    <string name="title_checkbox_back_as_meta">Indietro come tasto Windows</string>
+    <string name="summary_back_as_meta">Indietro sul telecomando o sulla tastiera invia il tasto Windows e non apre più il menu.</string>
+    <string name="title_checkbox_right_alt_as_meta">Alt destro come Comando (Mac)</string>
+    <string name="summary_right_alt_as_meta">Per un Mac. L’Alt sinistro non cambia.</string>
+    <string name="title_back_as_guide">Back del controller come Guida</string>
+    <string name="summary_back_as_guide">Back invia il tasto Guida (PS o Home).</string>
+    <string name="title_checkbox_ignore_synth_events">Ignora i tasti simulati</string>
+    <string name="summary_ignore_synth_events">Provalo se i clic del mouse premono dei tasti. La tastiera a schermo di Android smette di funzionare.</string>
+    <string name="title_smart_clipboard_sync">Appunti condivisi (sperimentale)</string>
+    <string name="summary_smart_clipboard_sync">Invia i tuoi quando lo streaming parte o riprende, e copia quelli del PC quando esci. Serve Apollo.</string>
+    <string name="title_smart_clipboard_sync_toast">Messaggi sugli appunti</string>
+    <string name="summary_smart_clipboard_sync_toast">Ti dice se gli appunti sono stati copiati o inviati.</string>
+    <string name="title_hide_clipboard_content">Nascondi ciò che copi dal PC</string>
+    <string name="summary_hide_clipboard_content">Android lo tratta come privato e non ne mostra l’anteprima.</string>
+    <string name="perf_overlay_lite_bandwidth">Rete</string>
+    <string name="perf_overlay_lite_network_decoding_delay">Ritardo rete/decodifica</string>
+    <string name="perf_overlay_lite_packet_loss">Pacchetti persi</string>
+    <string name="wrong_import_format">Questo file non ha il formato giusto.</string>
+    <string name="title_checkbox_gamepad_enable_battery_report">Batteria del controller</string>
+    <string name="summary_checkbox_gamepad_enable_battery_report">Dice al PC quanto è carica. Disattivalo se ogni tanto touch, mouse o penna vanno a scatti.</string>
+    <string name="title_checkbox_enforce_display_mode">Forza la modalità dello schermo</string>
+    <string name="summary_checkbox_enforce_display_mode">Provalo se risoluzione o fotogrammi sono sbagliati. Non su un Chromecast 4K.</string>
+    <string name="title_checkbox_ultra_low_latency">Ritardo minimo (sperimentale)</string>
+    <string name="summary_checkbox_ultra_low_latency">Solo per i chip MediaTek e Snapdragon 8 Gen 2, 8(s) Gen 3 e 8 Elite.</string>
+    <string name="title_checkbox_forceTightThresholds">VSync stretto (sperimentale)</string>
+    <string name="summary_checkbox_forceTightThresholds">Limiti di VSync più stretti per meno ritardo. Può perdere più fotogrammi.</string>
+    <string name="title_checkbox_use_virtual_display">Schermo virtuale</string>
+    <string name="summary_checkbox_use_virtual_display">Avvia i giochi su uno schermo virtuale con la tua risoluzione e i tuoi fotogrammi. Serve Apollo.</string>
+    <string name="title_checkbox_resume_without_confirm">Riprendi subito</string>
+    <string name="summary_checkbox_resume_without_confirm">Selezionando il gioco aperto lo riprendi, senza passare dal menu.</string>
+    <string name="title_checkbox_enable_sticky_modifier_key_virtual_keyboard">Blocca Ctrl, Alt, Maiusc e Win</string>
+    <string name="summary_checkbox_enable_sticky_modifier_key_virtual_keyboard">Tienine premuto uno per bloccarlo, sulla tastiera completa e sui tasti virtuali.</string>
+    <string name="virtual_keyboard_hide">Nascondi\ntasti</string>
+    <string name="mouse_mode_multi_touch">Multi-touch</string>
+    <string name="render_mode_2d">2D</string>
+    <string name="render_mode_3d_sbs">3D affiancato (IA)</string>
+    <string name="render_mode_3d_sbs_movie">3D affiancato per i film (IA)</string>
+    <string name="mouse_mode_absolute_touch">Tocco diretto</string>
+    <string name="mouse_mode_track_pad_natural">Trackpad (doppio tocco per trascinare)</string>
+    <string name="mouse_mode_track_pad_gaming">Trackpad per giocare (tieni premuto per trascinare)</string>
+    <string name="mouse_mode_disabled">Disattivato</string>
+    <string name="mouse_mode_absolute_touch_swapped">Tocco diretto (clic sinistro e destro scambiati)</string>
+    <string name="keyboard_layout_set_1">Disposizione 1</string>
+    <string name="keyboard_layout_set_2">Disposizione 2</string>
+    <string name="keyboard_layout_set_3">Disposizione 3</string>
+    <string name="keyboard_layout_set_4">Disposizione 4</string>
+    <string name="keyboard_layout_set_5">Disposizione 5</string>
+    <string name="toggle_local_mouse_cursor">Mostra o nascondi il cursore del dispositivo (serve un mouse vero)</string>
+    <string name="debug_info_app_version">Versione dell’app:</string>
+    <string name="debug_info_android_version">Versione di Android:</string>
+    <string name="debug_info_api_version">Versione API:</string>
+    <string name="debug_info_kernel_version">Versione del kernel:</string>
+    <string name="debug_info_brand_model">Marca e modello:</string>
+    <string name="debug_info_has_vibration_motor">può vibrare</string>
+    <string name="debug_info_no_vibration_motor">non può vibrare</string>
+    <string name="debug_info_test_device_vibration">Prova la vibrazione del dispositivo (%s)</string>
+    <string name="debug_info_simple_vibration">Vibra per 1 secondo</string>
+    <string name="debug_info_continuous_hd_vibration">Vibrazione continua (HD)</string>
+    <string name="debug_info_please_choose">Scegli</string>
+    <string name="debug_info_no_gamepad_detected">Nessun controller trovato. Collegane uno, aggiorna l’elenco e riprova.</string>
+    <string name="debug_info_no_vibrator">Questo controller non può vibrare.</string>
+    <string name="debug_info_name">"Nome: "</string>
+    <string name="debug_info_sensors">"Sensori: "</string>
+    <string name="debug_info_no_relevant_driver">Nessuno (manca il driver o il controller non ne ha)</string>
+    <string name="debug_info_no_api_below_android12">Non disponibile prima di Android 12</string>
+    <string name="debug_info_vid_pid">"VID_PID: "</string>
+    <string name="debug_info_vibration">"Vibrazione: "</string>
+    <string name="debug_info_supported">Sì</string>
+    <string name="debug_info_not_supported">No</string>
+    <string name="debug_info_details">Dettagli:</string>
+    <string name="debug_info_number_of_gamepads">"Controller: "</string>
+    <string name="debug_info_accelerometer">"accelerometro "</string>
+    <string name="debug_info_gyroscope">"giroscopio "</string>
+    <string name="debug_info_stop_vibration">Ferma la vibrazione</string>
+    <string name="debug_info_refresh_gamepad_list">Aggiorna l’elenco</string>
+    <string name="debug_info_test_gamepad_rumble">Prova la vibrazione di un controller</string>
+    <string name="pref_enter_value_0_9999">Scrivi un numero maggiore di 0.</string>
+    <string name="pref_resolution_format">Scrivila così: 1920x1080.</string>
+    <string name="pref_set_success">Salvato</string>
+    <string name="pref_empty_file">Il file è vuoto.</string>
+    <string name="pref_import_success">Importato</string>
+    <string name="pref_error_occurred">"Qualcosa è andato storto. "</string>
+    <string name="pref_save_keyboard_profile">Salva la disposizione dei tasti</string>
+    <string name="clipboard_sync_unsupported">Questo PC non può condividere gli appunti. Installa Apollo lì, o aggiornalo.</string>
+    <string name="send_clipboard_failed">"Gli appunti non sono stati inviati. "</string>
+    <string name="external_display_info">Schermo esterno: %1$dx%2$d a %3$.1f Hz</string>
+    <string name="notification_channel_name">Comandi per lo schermo esterno</string>
+    <string name="notification_title">Stai giocando sullo schermo esterno</string>
+    <string name="notification_text">Tocca per aprire i comandi</string>
+    <string name="permission_denied">Le notifiche non sono permesse, quindi lì non vedrai i comandi.</string>
+    <string name="no_external_display">Nessuno schermo esterno trovato.</string>
+    <string name="get_clipboard_failed">"Gli appunti non sono stati copiati. "</string>
+    <string name="send_clipboard_success">Appunti inviati al PC</string>
+    <string name="get_clipboard_success">Appunti copiati dal PC</string>
+    <string name="unlocking_or_starting">Il PC si sta avviando o sbloccando. Aspetta un momento…</string>
+    <string name="error_msg_permission_denied">Questo dispositivo non può avviare giochi sul PC.</string>
+    <string name="error_msg_timeout">Il PC non ha risposto in tempo.</string>
+    <string name="permission_launch_app">“Launch Apps” nella pagina di Apollo</string>
+
+    <!-- Keyboard -->
+    <string name="keyboard_clear_all">Nascondi tutti</string>
+    <string name="keyboard_add_keys">Aggiungi tasti</string>
+    <string name="keyboard_select_keys">Quali tasti vuoi aggiungere?</string>
+    <string name="keyboard_clear_all_confirm_title">Nascondere tutti i tasti virtuali?</string>
+    <string name="keyboard_clear_all_confirm_message">Puoi aggiungerli di nuovo mentre modifichi la disposizione.</string>
+    <string name="keyboard_keys_added">Tasti aggiunti: %d</string>
+    <string name="keyboard_duplicates_skipped">Già presenti: %d</string>
+    <string name="keyboard_configure_movable">Ora puoi trascinare questo pulsante.</string>
+    <string name="keyboard_load_error">Non è stato possibile caricare i tasti virtuali: %s</string>
+    <string name="keyboard_add">Aggiungi</string>
+    <string name="keyboard_key_custom">%s (personalizzato)</string>
+
+    <!-- ShortcutHelper Toast Messages -->
+    <string name="export_launcher_computer_details_incomplete">Esportazione non riuscita: mancano dei dati del PC.</string>
+    <string name="export_launcher_app_details_incomplete">Esportazione non riuscita: mancano dei dati del gioco.</string>
+    <string name="failed_to_initiate_file_export">Esportazione non avviata: %s</string>
+    <string name="file_export_failed_no_location_selected">Esportazione non riuscita: non hai scelto dove salvare il file.</string>
+    <string name="file_export_failed_no_content_to_write">Esportazione non riuscita: non c’è niente da salvare.</string>
+    <string name="file_exported_successfully">File esportato.</string>
+    <string name="failed_to_open_file_for_writing">Non è stato possibile aprire il file per salvarlo.</string>
+    <string name="error_writing_file">Non è stato possibile salvare il file: %s</string>
+    <string name="unexpected_error_during_file_export">Esportazione non riuscita per un errore imprevisto.</string>
+
+    <!-- AppView Toast Messages -->
+    <string name="file_export_cancelled">Esportazione annullata.</string>
+    <string name="app_removed_from_pc">Questo gioco è stato tolto dal PC</string>
+
+    <string name="title_enable_commit_text">Scrittura a gesti e dettatura</string>
+    <string name="summary_enable_commit_text">Invia parole intere dalla tastiera di Android. I giochi che leggono i singoli tasti possono avere problemi.</string>
+    <string name="title_checkbox_remember_zoom_pan">Ricorda lo zoom</string>
+    <string name="summary_checkbox_remember_zoom_pan">Mantiene zoom e posizione per il prossimo streaming.</string>
+    <string name="title_checkbox_enable_perf_overlay_bottom">Statistiche in basso</string>
+    <string name="summary_checkbox_enable_perf_overlay_bottom">Comodo se Immagine in alto lascia spazio lì.</string>
+    <string name="title_edit_profile">Modifica profilo</string>
+    <string name="profile_manager_profile_not_found">Questo profilo non esiste più.</string>
+    <string name="profile_manager_profile">"Profilo "</string>
+    <string name="profile_manager_profile_saved">%s è stato salvato</string>
+    <string name="profile_manager_name_cannot_be_blank">Scrivi prima un nome.</string>
+    <string name="profile_manager_failed_to_save">Non è stato possibile salvare il profilo.</string>
+    <string name="profile_manager_failed_to_load">Non è stato possibile caricare i profili.</string>
+    <string name="title_low_latency_frame_balance">Meno attesa (sperimentale)</string>
+    <string name="summary_low_latency_frame_balance">Un altro modo di mostrare i fotogrammi. Provalo se il ritardo ti dà fastidio. Il video può essere meno fluido.</string>
+
+    <string name="title_checkbox_full_screen">Schermo intero</string>
+    <string name="summary_checkbox_full_screen">Nasconde le barre di Android.</string>
+
     <string name="phone_keyboard_title">Scrivi dal telefono</string>
-    <string name="phone_keyboard_scan">Scansiona con il telefono. Aggiungi la pagina ai preferiti per riutilizzarla.</string>
+    <string name="phone_keyboard_scan">Inquadra il codice con il telefono. Aggiungi la pagina ai preferiti per riusarla.</string>
     <string name="phone_keyboard_paired">Telefono associato. Puoi chiudere.</string>
-    <string name="phone_keyboard_ip_tip">Se il preferito smette di funzionare, assegna un IP fisso alla TV nel router oppure associa di nuovo il telefono.</string>
-    <string name="phone_keyboard_apollo_tip">Non scrive niente? Nell\'interfaccia web di Apollo, consenti l\'input da tastiera per questo client.</string>
-    <string name="phone_keyboard_no_network">Collega prima la TV al Wi-Fi o all\'Ethernet.</string>
-    <string name="phone_keyboard_server_failed">Impossibile avviare la tastiera del telefono. Riavvia Pheme e riprova.</string>
+    <string name="phone_keyboard_ip_tip">Se il preferito smette di funzionare, assegna un IP fisso a questo dispositivo nel router oppure associa di nuovo il telefono.</string>
+    <string name="phone_keyboard_apollo_tip">Non scrive niente? Nella pagina di Apollo, consenti l’input da tastiera per questo dispositivo.</string>
+    <string name="phone_keyboard_no_network">Collega prima questo dispositivo al Wi-Fi o all’Ethernet.</string>
+    <string name="phone_keyboard_server_failed">La tastiera del telefono non è partita. Riavvia Opossum Play e riprova.</string>
     <string name="title_phone_keyboard_paired_phones">Telefoni associati</string>
-    <string name="summary_phone_keyboard_paired_phones">Telefoni che possono scrivere sul PC tramite Pheme</string>
+    <string name="summary_phone_keyboard_paired_phones">Telefoni che possono scrivere sul PC con Opossum Play.</string>
     <string name="title_voice_typing_server_url">Indirizzo del server Whisper</string>
-    <string name="summary_voice_typing_server_url">Lascia vuoto per trovarlo automaticamente sul PC da cui trasmetti</string>
-    <string name="dialog_voice_typing_server_url">Lascia vuoto per trovarlo automaticamente sul PC da cui trasmetti. Altrimenti inizia con http:// o https://, es. http://192.168.178.10:8767</string>
+    <string name="summary_voice_typing_server_url">Lascialo vuoto per trovare il server sul PC da cui giochi.</string>
+    <string name="dialog_voice_typing_server_url">Lascialo vuoto per trovare il server sul PC da cui giochi. Altrimenti inizia con http:// o https://, per esempio http://192.168.178.10:8767</string>
     <string name="title_voice_typing_server_token">Token del server Whisper</string>
-    <string name="summary_voice_typing_server_token">Facoltativo. Solo se il server lo richiede.</string>
+    <string name="summary_voice_typing_server_token">Solo se il server lo richiede.</string>
     <string name="title_voice_typing_enter_first">Premi Invio prima di scrivere</string>
-    <string name="summary_voice_typing_enter_first">La scrittura vocale preme Invio per aprire prima la chat del gioco</string>
-    <string name="title_voice_typing_badge_corner">Posizione del badge microfono</string>
+    <string name="summary_voice_typing_enter_first">Apre la chat del gioco prima di scrivere le tue parole.</string>
+    <string name="title_voice_typing_badge_corner">Posizione indicatore vocale</string>
     <string name="voice_typing_badge_top_right">In alto a destra</string>
     <string name="voice_typing_badge_bottom_right">In basso a destra</string>
     <string name="voice_typing_badge_bottom_left">In basso a sinistra</string>
     <string name="voice_typing_badge_top_left">In alto a sinistra</string>
-    <string name="title_voice_typing_badge_hide_idle">Badge microfono solo mentre parli</string>
-    <string name="summary_voice_typing_badge_hide_idle">Nasconde il badge 🎙 mentre la scrittura vocale aspetta. Le tue parole, il conto alla rovescia, gli avvisi e i problemi restano visibili.</string>
-    <string name="game_menu_move_voice_badge">Sposta badge microfono (ora %1$s)</string>
+    <string name="title_voice_typing_badge_hide_idle">Indicatore solo mentre parli</string>
+    <string name="summary_voice_typing_badge_hide_idle">Nasconde il 🎙 mentre la scrittura vocale aspetta. Parole, conto alla rovescia e problemi si vedono ancora.</string>
     <string name="title_voice_typing_test">Prova il server Whisper</string>
-    <string name="summary_voice_typing_test">Verifica che il server risponda e mostra il modello</string>
+    <string name="summary_voice_typing_test">Controlla che risponda e mostra il suo modello.</string>
     <string name="voice_typing_test_running">Prova del server Whisper in corso…</string>
-    <string name="voice_typing_test_not_configured">L\'indirizzo del server Whisper in Avanzate deve iniziare con http:// o https://, oppure essere vuoto</string>
+    <string name="voice_typing_test_not_configured">L’indirizzo del server Whisper deve iniziare con http:// o https://, oppure essere vuoto.</string>
     <string name="voice_typing_test_connected">Connesso: modello %1$s</string>
-    <string name="voice_typing_test_failed">Impossibile raggiungere il server Whisper: %1$s</string>
+    <string name="voice_typing_test_failed">Il server Whisper non è raggiungibile: %1$s</string>
     <string name="voice_typing_test_too_old">(server troppo vecchio per i controlli di sicurezza)</string>
-    <string name="category_voice_typing_advanced">Avanzate</string>
     <string name="voice_typing_test_found">Server Whisper trovato su %1$s (modello %2$s)</string>
-    <string name="voice_typing_test_not_found">Server Whisper non trovato su %1$s</string>
-    <string name="voice_typing_test_no_stream_yet">Avvia una volta una trasmissione così Pheme conosce il tuo PC, oppure imposta l\'indirizzo in Avanzate.</string>
+    <string name="voice_typing_test_not_found">Nessun server Whisper trovato su %1$s</string>
+    <string name="voice_typing_test_no_stream_yet">Gioca una volta, così l’app conosce il tuo PC. Oppure scrivi l’indirizzo del server Whisper.</string>
+    <string name="voice_typing_overlay_idle">🎙</string>
     <string name="voice_typing_overlay_countdown">Invio tra %1$d…</string>
     <string name="voice_typing_overlay_sent">Inviato ✓</string>
     <string name="voice_typing_overlay_cancelled">Annullato</string>
@@ -338,16 +620,69 @@
     <string name="voice_typing_overlay_problem_unreachable">⚠ Server Whisper non raggiungibile</string>
     <string name="voice_typing_overlay_problem_not_configured">⚠ Server Whisper non configurato</string>
     <string name="voice_typing_overlay_problem_permission">⚠ Nessun permesso per il microfono</string>
-    <string name="game_menu_sound_output">Audio: %1$s</string>
-    <string name="game_menu_refresh_video">Aggiorna video</string>
-    <string name="usb_sound_headset">Cuffie</string>
-    <string name="usb_sound_tv">TV</string>
-    <string name="usb_sound_now_tv">Audio sulla TV. Il microfono delle cuffie è spento.</string>
-    <string name="usb_sound_now_headset">Audio sulle cuffie</string>
     <string name="voice_typing_overlay_problem_microphone">⚠ Microfono non disponibile</string>
+    <string name="voice_typing_overlay_unclear">\?</string>
     <string name="phone_keyboard_pair_new">Associa un nuovo telefono</string>
-    <string name="phone_keyboard_remove_confirm">Rimuovere %1$s? Il suo link smetterà di funzionare.</string>
     <string name="phone_keyboard_none">Nessun telefono associato.</string>
-    <string name="phone_keyboard_last_used">ultimo utilizzo %1$s</string>
-    <string name="phone_keyboard_never_used">mai utilizzato</string>
-</resources>
+    <string name="phone_keyboard_last_used">ultimo uso %1$s</string>
+
+    <!-- Details of a PC or a game, microphones, and what a phone shows when it types -->
+    <string name="title_vibrate_keyboard">Vibra quando premi</string>
+    <string name="language_default">Come il dispositivo</string>
+    <string name="mic_builtin">Microfono integrato</string>
+    <string name="mic_bluetooth">Microfono delle cuffie Bluetooth</string>
+    <string name="mic_bluetooth_audio">Microfono Bluetooth</string>
+    <string name="mic_wired">Microfono delle cuffie con filo</string>
+    <string name="mic_usb">Microfono USB</string>
+    <string name="mic_other">Microfono %1$d</string>
+    <string name="usb_headset">Cuffie USB</string>
+    <string name="voice_status_no_permission">L’app non può usare il microfono: permettilo nelle impostazioni di Android.</string>
+    <string name="voice_status_sound_on_tv">Il microfono delle cuffie è spento mentre l’audio è sulla TV.</string>
+    <string name="voice_status_mic_failed">Il microfono non è partito.</string>
+    <string name="voice_status_searching">Ricerca del server Whisper su %1$s…</string>
+    <string name="phone_link_invalid">Questo link non funziona più. Associa di nuovo il telefono da Opossum Play, sul dispositivo su cui giochi.</string>
+    <string name="details_name">Nome: %1$s</string>
+    <string name="details_state">Stato: %1$s</string>
+    <string name="details_state_on">acceso</string>
+    <string name="details_state_off">spento o non raggiungibile</string>
+    <string name="details_state_unknown">non ancora noto</string>
+    <string name="details_paired">Associato: %1$s</string>
+    <string name="details_yes">sì</string>
+    <string name="details_no">no</string>
+    <string name="details_address">Indirizzo in uso: %1$s</string>
+    <string name="details_address_local">Indirizzo locale: %1$s</string>
+    <string name="details_address_remote">Indirizzo internet: %1$s</string>
+    <string name="details_address_ipv6">Indirizzo IPv6: %1$s</string>
+    <string name="details_address_manual">Indirizzo scritto da te: %1$s</string>
+    <string name="details_mac">Indirizzo MAC: %1$s</string>
+    <string name="details_running">Gioco aperto (ID): %1$s</string>
+    <string name="details_id">ID: %1$s</string>
+    <string name="details_hdr">HDR: %1$s</string>
+    <string name="details_permissions">Cosa può fare questo dispositivo sul PC:</string>
+    <string name="details_permission_line">%1$s: %2$s</string>
+    <string name="details_permission_controller">Controller</string>
+    <string name="details_permission_touch">Touch</string>
+    <string name="details_permission_pen">Penna</string>
+    <string name="details_permission_mouse">Mouse</string>
+    <string name="details_permission_keyboard">Tastiera</string>
+    <string name="details_permission_commands">Comandi del PC</string>
+    <string name="details_permission_list">Vedere i giochi</string>
+    <string name="details_permission_view">Guardare lo streaming</string>
+    <string name="details_permission_launch">Avviare i giochi</string>
+    <string name="details_https_port">Porta HTTPS: %1$d</string>
+    <string name="phone_link_expired">Questo link per l’associazione è scaduto. Mostra di nuovo il codice QR sul dispositivo su cui giochi.</string>
+    <string name="phone_no_page">A questo indirizzo non c’è niente. Apri la pagina che hai salvato, oppure associa di nuovo il telefono.</string>
+    <string name="phone_page_missing">Manca la pagina della tastiera. Installa di nuovo Opossum Play.</string>
+    <string name="phone_android">Telefono Android</string>
+    <string name="phone_other">Telefono</string>
+    <string name="mouse_needs_root">Questo dispositivo non ha i permessi di root, quindi non è possibile catturare il mouse.</string>
+
+    <!-- Details of a PC or a game, microphones, and what a phone shows when it types -->
+
+    <!-- Details of a PC or a game, microphones, and what a phone shows when it types -->
+    <string name="details_uuid">UUID: %1$s</string>
+
+    <!-- Details of a PC or a game, microphones, and what a phone shows when it types -->
+
+    <!-- Details of a PC or a game, microphones, and what a phone shows when it types -->
+</resources>

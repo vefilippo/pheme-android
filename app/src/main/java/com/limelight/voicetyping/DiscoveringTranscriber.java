@@ -23,17 +23,22 @@ public final class DiscoveringTranscriber implements VoiceTypingEngine.Transcrib
     private final WhisperDiscovery discovery;
     private final String host;
     private final String token;
+    private final String searchNote;
     /** Null until found and after a connection failure. */
     private volatile WhisperClient client;
     private volatile String baseUrl;
 
-    /** {@code token} may be null or empty for a server without authentication. */
+    /**
+     * {@code token} may be null or empty for a server without authentication. {@code searchNote} is
+     * what the user reads while the server is searched for.
+     */
     public DiscoveringTranscriber(OkHttpClient http, WhisperDiscovery discovery, String host,
-                                  String token) {
+                                  String token, String searchNote) {
         this.http = http;
         this.discovery = discovery;
         this.host = host;
         this.token = token;
+        this.searchNote = searchNote;
     }
 
     @Override
@@ -50,7 +55,7 @@ public final class DiscoveringTranscriber implements VoiceTypingEngine.Transcrib
 
     @Override
     public String searchNote() {
-        return "Searching for the Whisper server on " + host + "…";
+        return searchNote;
     }
 
     /**

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Half of each gap is on either side of a game, so the page's padding is the margin less half a gap. For a TV see values-television. -->
+    <dimen name="op_home_page_padding">10dp</dimen>
+    <dimen name="op_home_game_half_gap">6dp</dimen>
+    <dimen name="op_home_card_half_gap">6dp</dimen>
+    <!-- Half a game gap less half a card gap: cards and games start on the same line -->
+    <dimen name="op_home_row_padding">0dp</dimen>
+
+    <!-- Between the buttons at the top and "Add a console", with room for an outline -->
+    <dimen name="op_home_button_gap">12dp</dimen>
+    <!-- Between the buttons on one line -->
+    <dimen name="op_home_button_side_gap">14dp</dimen>
+    <!-- The longest a profile's name gets where all is on one line -->
+    <dimen name="op_home_profile_max">240dp</dimen>
+    <!-- Where the buttons need the whole width of the page -->
+    <dimen name="op_home_narrow_button_padding">14dp</dimen>
+
+    <dimen name="op_home_card_width">260dp</dimen>
+    <!-- As many columns as fit with covers at least this wide. A TV has a fixed number. -->
+    <dimen name="op_home_cover_min">150dp</dimen>
+    <dimen name="op_home_cover_min_small">110dp</dimen>
+    <!-- From this width the logo and the buttons share a line -->
+    <dimen name="op_home_wide">600dp</dimen>
+</resources>

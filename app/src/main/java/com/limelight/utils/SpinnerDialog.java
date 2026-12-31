@@ -1,120 +1,79 @@
 package com.limelight.utils;
 
-import java.util.ArrayList;
-import java.util.Iterator;
-
 import android.app.Activity;
-import android.app.ProgressDialog;
-import android.content.DialogInterface;
-import android.content.DialogInterface.OnCancelListener;
 
-public class SpinnerDialog implements Runnable,OnCancelListener {
-    private final String title;
-    private final String message;
+import androidx.annotation.Nullable;
+
+import com.limelight.ui.kit.ProgressWindow;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Says what the app is busy with, over a screen. Every method can be called on any thread, at any time: also before the
+ * window is there, after it has closed, and while its screen is closing.
+ */
+public class SpinnerDialog {
+    /** Those on screen. Main thread only. */
+    private static final List<SpinnerDialog> open = new ArrayList<>();
+
     private final Activity activity;
-    private ProgressDialog progress;
     private final boolean finish;
+    // Main thread only
+    private String message;
+    @Nullable
+    private ProgressWindow window;
+    private boolean closed;
 
-    private static final ArrayList<SpinnerDialog> rundownDialogs = new ArrayList<>();
-
-    private SpinnerDialog(Activity activity, String title, String message, boolean finish)
-    {
+    private SpinnerDialog(Activity activity, String message, boolean finish) {
         this.activity = activity;
-        this.title = title;
         this.message = message;
-        this.progress = null;
         this.finish = finish;
     }
 
-    public static SpinnerDialog displayDialog(Activity activity, String title, String message, boolean finish)
-    {
-        SpinnerDialog spinner = new SpinnerDialog(activity, title, message, finish);
-        activity.runOnUiThread(spinner);
+    /** @param finish Back ends the activity. Otherwise Back does nothing. */
+    public static SpinnerDialog displayDialog(Activity activity, String title, String message, boolean finish) {
+        SpinnerDialog spinner = new SpinnerDialog(activity, message, finish);
+        activity.runOnUiThread(() -> spinner.show(title));
         return spinner;
     }
 
-    public static void closeDialogs(Activity activity)
-    {
-        synchronized (rundownDialogs) {
-            Iterator<SpinnerDialog> i = rundownDialogs.iterator();
-            while (i.hasNext()) {
-                SpinnerDialog dialog = i.next();
-                if (dialog.activity == activity) {
-                    i.remove();
-                    if (dialog.progress.isShowing()) {
-                        dialog.progress.dismiss();
-                    }
-                }
+    /** On the main thread. */
+    public static void closeDialogs(Activity activity) {
+        for (SpinnerDialog spinner : new ArrayList<>(open)) {
+            if (spinner.activity == activity) {
+                spinner.close();
             }
         }
     }
 
-    public void dismiss()
-    {
-        // Running again with progress != null will destroy it
-        activity.runOnUiThread(this);
+    public void dismiss() {
+        activity.runOnUiThread(this::close);
     }
 
-    public void setMessage(final String message)
-    {
-        activity.runOnUiThread(new Runnable() {
-            @Override
-            public void run() {
-                progress.setMessage(message);
+    public void setMessage(String message) {
+        activity.runOnUiThread(() -> {
+            this.message = message;
+            if (window != null) {
+                window.setMessage(message);
             }
         });
     }
 
-    @Override
-    public void run() {
-
-        // If we're dying, don't bother doing anything
-        if (activity.isFinishing()) {
+    private void show(String title) {
+        if (closed || activity.isFinishing() || activity.isDestroyed()) {
             return;
         }
-
-        if (progress == null)
-        {
-            progress = new ProgressDialog(activity);
-
-            progress.setTitle(title);
-            progress.setMessage(message);
-            progress.setProgressStyle(ProgressDialog.STYLE_SPINNER);
-            progress.setOnCancelListener(this);
-
-            // If we want to finish the activity when this is killed, make it cancellable
-            if (finish)
-            {
-                progress.setCancelable(true);
-                progress.setCanceledOnTouchOutside(false);
-            }
-            else
-            {
-                progress.setCancelable(false);
-            }
-
-            synchronized (rundownDialogs) {
-                rundownDialogs.add(this);
-                progress.show();
-            }
-        }
-        else
-        {
-            synchronized (rundownDialogs) {
-                if (rundownDialogs.remove(this) && progress.isShowing()) {
-                    progress.dismiss();
-                }
-            }
-        }
+        window = new ProgressWindow(activity, title, message, finish ? activity::finish : null);
+        window.setOnClosed(() -> open.remove(this));
+        open.add(this);
+        window.show();
     }
 
-    @Override
-    public void onCancel(DialogInterface dialog) {
-        synchronized (rundownDialogs) {
-            rundownDialogs.remove(this);
+    private void close() {
+        closed = true;
+        if (window != null) {
+            window.dismiss();
         }
-
-        // This will only be called if finish was true, so we don't need to check again
-        activity.finish();
     }
 }

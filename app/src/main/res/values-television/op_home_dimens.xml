@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="op_home_page_padding">38dp</dimen>
+    <dimen name="op_home_game_half_gap">10dp</dimen>
+    <dimen name="op_home_card_half_gap">7dp</dimen>
+    <dimen name="op_home_row_padding">3dp</dimen>
+    <dimen name="op_home_button_gap">16dp</dimen>
+</resources>

@@ -14,7 +14,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
-import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -30,7 +29,6 @@ import android.view.inputmethod.InputMethodManager;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
@@ -46,9 +44,12 @@ import com.limelight.GameMenu;
 import com.limelight.LimeLog;
 import com.limelight.R;
 import com.limelight.StartExternalDisplayControlReceiver;
+import com.limelight.binding.input.GameInputDevice;
 import com.limelight.binding.input.virtual_controller.keyboard.KeyBoardLayoutController;
 import com.limelight.preferences.PreferenceConfiguration;
 import com.limelight.ui.ExternalControllerView;
+import com.limelight.ui.kit.FocusOutline;
+import com.limelight.ui.kit.ShortMessage;
 
 /**
  * A standalone Activity providing a full-screen touchpad controller for the secondary display.
@@ -102,13 +103,25 @@ public class ExternalDisplayControlActivity extends AppCompatActivity implements
         }
     }
 
-    public static void toggleGameMenu() {
-        if (instance != null) {
-            instance.showGameMenu();
+    public static void showGameMenu(GameInputDevice device) {
+        if (instance != null && instance.gameMenu != null) {
+            instance.gameMenu.showMenu(device);
         }
     }
 
+    /** Null while this screen isn't there. */
+    public static GameMenu getGameMenu() {
+        return instance != null ? instance.gameMenu : null;
+    }
+
     // --- Activity Lifecycle ---
+
+    /** The language belongs to the activity itself, so that no change of the device takes it away. */
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        applyOverrideConfiguration(UiHelper.languageOverride(newBase));
+        super.attachBaseContext(newBase);
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -122,16 +135,18 @@ public class ExternalDisplayControlActivity extends AppCompatActivity implements
             if (gameIntent == null) {
                 finish();
             } else {
+                if (savedInstanceState != null) {
+                    // Made again, maybe hours later: what the user agreed to then doesn't count
+                    gameIntent.removeExtra(Game.EXTRA_AGREED_TO_QUIT);
+                }
                 Display secondaryDisplay = getSecondaryDisplay(this);
                 if (secondaryDisplay != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                     ActivityOptions options = ActivityOptions.makeBasic();
                     options.setLaunchDisplayId(secondaryDisplay.getDisplayId());
-                    Toast.makeText(this,
-                            getString(R.string.external_display_info,
+                    ShortMessage.show(this, getString(R.string.external_display_info,
                                     secondaryDisplay.getMode().getPhysicalWidth(),
                                     secondaryDisplay.getMode().getPhysicalHeight(),
-                                    secondaryDisplay.getMode().getRefreshRate()),
-                            Toast.LENGTH_LONG).show();
+                                    secondaryDisplay.getMode().getRefreshRate()), true);
 
                     startActivity(gameIntent, options.toBundle());
                 } else {
@@ -148,8 +163,9 @@ public class ExternalDisplayControlActivity extends AppCompatActivity implements
     private void initViews() {
         if (Game.instance == null) {
             if (failCount > 10) {
-                Toast.makeText(this, getString(R.string.no_game_instance), Toast.LENGTH_LONG).show();
+                ShortMessage.show(this, getString(R.string.screens_display_no_stream), true);
                 finish();
+                return;
             }
             // Wait for the intent to get started
             handler.postDelayed(this::initViews, 500);
@@ -214,7 +230,12 @@ public class ExternalDisplayControlActivity extends AppCompatActivity implements
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        instance = null;
+        // It may still be waiting for the stream, or for dimming the screen
+        handler.removeCallbacksAndMessages(null);
+        // A new one may already be there
+        if (instance == this) {
+            instance = null;
+        }
     }
 
     @Override
@@ -309,7 +330,7 @@ public class ExternalDisplayControlActivity extends AppCompatActivity implements
      * Initializes core components needed for this controller Activity.
      */
     private void initializeComponents() {
-        this.gameMenu = new GameMenu(Game.instance, instance);
+        this.gameMenu = new GameMenu(Game.instance, this);
     }
 
     @Override
@@ -318,6 +339,8 @@ public class ExternalDisplayControlActivity extends AppCompatActivity implements
             Game.instance.onConfigurationChanged(newConfig);
         }
         super.onConfigurationChanged(newConfig);
+        // Android doesn't make this screen again for another language of the device. "Default" follows it here.
+        UiHelper.setLocale(this);
     }
 
     @Override
@@ -397,18 +420,14 @@ public class ExternalDisplayControlActivity extends AppCompatActivity implements
         rootLayout.setInputCallbacks(Game.instance);
         rootLayout.setCommitTextEnabled(prefConfig.enableCommitText);
 
+        rootLayout.setBackgroundColor(ContextCompat.getColor(this, R.color.op_bg));
         setContentView(rootLayout);
 
         // Top-left buttons
         LinearLayout topLeftButtons = createButtonContainer(Gravity.TOP | Gravity.START);
         topLeftButtons.setFocusable(false);
-//        topLeftButtons.addView(createImageButton(R.drawable.ic_focus_secondary, v -> requestFocusToGameActivity(false)));
-        zoomButton = createImageButton(R.drawable.ic_zoom_toggle, v -> toggleZoomMode(true));
-        if (Game.instance != null && Game.instance.isZoomModeEnabled()) {
-            zoomButton.setAlpha(1.0f);
-        } else {
-            zoomButton.setAlpha(0.5f);
-        }
+        zoomButton = createImageButton(R.drawable.ic_zoom_toggle, R.string.stream_menu_zoom, v -> toggleZoomMode(true));
+        zoomButton.setSelected(Game.instance != null && Game.instance.isZoomModeEnabled());
         topLeftButtons.addView(zoomButton);
         rootLayout.addView(topLeftButtons);
 
@@ -420,14 +439,14 @@ public class ExternalDisplayControlActivity extends AppCompatActivity implements
         // Top-right buttons
         LinearLayout topRightButtons = createButtonContainer(Gravity.TOP | Gravity.END);
         topRightButtons.setFocusable(false);
-        topRightButtons.addView(createImageButton(R.drawable.ic_menu_external, v -> showGameMenu()));
-        topRightButtons.addView(createImageButton(R.drawable.ic_close_external, v -> finish()));
+        topRightButtons.addView(createImageButton(R.drawable.ic_menu_external, R.string.screens_display_menu, v -> showGameMenu(null)));
+        topRightButtons.addView(createImageButton(R.drawable.ic_close_external, R.string.screens_display_close, v -> finish()));
         rootLayout.addView(topRightButtons);
 
         // Bottom-left button: Android keyboard toggle
         LinearLayout bottomLeftButton = createButtonContainer(Gravity.BOTTOM | Gravity.START);
         bottomLeftButton.setFocusable(false);
-        bottomLeftButton.addView(createImageButton(R.drawable.ic_android_keyboard, v -> _toggleKeyboard()));
+        bottomLeftButton.addView(createImageButton(R.drawable.ic_android_keyboard, R.string.stream_menu_show_keyboard, v -> _toggleKeyboard()));
         rootLayout.addView(bottomLeftButton);
 
         // Bottom-center buttons
@@ -438,7 +457,7 @@ public class ExternalDisplayControlActivity extends AppCompatActivity implements
         // Bottom-right button: Custom keyboard toggle
         LinearLayout bottomRightButton = createButtonContainer(Gravity.BOTTOM | Gravity.END);
         bottomRightButton.setFocusable(false);
-        bottomRightButton.addView(createImageButton(R.drawable.ic_fullscreen_keyboard, v -> _toggleFullKeyboard()));
+        bottomRightButton.addView(createImageButton(R.drawable.ic_fullscreen_keyboard, R.string.stream_menu_full_keyboard, v -> _toggleFullKeyboard()));
         rootLayout.addView(bottomRightButton);
     }
 
@@ -473,21 +492,9 @@ public class ExternalDisplayControlActivity extends AppCompatActivity implements
         if (Game.instance != null) {
             if (callGame) {
                 Game.instance.toggleZoomMode();
-            } else {
-                if (Game.instance.isZoomModeEnabled()) {
-                    zoomButton.setAlpha(1.0f);
-                } else {
-                    zoomButton.setAlpha(0.5f);
-                }
+            } else if (zoomButton != null) {
+                zoomButton.setSelected(Game.instance.isZoomModeEnabled());
             }
-        }
-    }
-
-    // --- Public methods to interact with the GameMenu instance ---
-
-    public void showGameMenu() {
-        if (gameMenu != null) {
-            gameMenu.showMenu(null);
         }
     }
 
@@ -502,12 +509,18 @@ public class ExternalDisplayControlActivity extends AppCompatActivity implements
         return layout;
     }
 
-    private ImageButton createImageButton(int imageResourceId, View.OnClickListener listener) {
+    private ImageButton createImageButton(int imageResourceId, int description, View.OnClickListener listener) {
         ImageButton button = new ImageButton(this);
         button.setImageResource(imageResourceId);
-        button.setBackgroundColor(Color.TRANSPARENT);
+        button.setImageTintList(ContextCompat.getColorStateList(this, R.color.op_external_icon));
+        button.setBackgroundResource(R.drawable.op_external_button);
+        button.setContentDescription(getString(description));
+        FocusOutline.apply(button, R.drawable.op_focus_control);
         button.setOnClickListener(listener);
-        button.setLayoutParams(new LinearLayout.LayoutParams(dpToPx(56), dpToPx(56)));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dpToPx(56), dpToPx(56));
+        int margin = dpToPx(6);
+        params.setMargins(margin, margin, margin, margin);
+        button.setLayoutParams(params);
         return button;
     }
 
@@ -537,7 +550,7 @@ public class ExternalDisplayControlActivity extends AppCompatActivity implements
         NotificationCompat.Builder notificationBuilder = new NotificationCompat.Builder(this, NOTIFICATION_CHANNEL_ID)
                 .setContentTitle(getString(R.string.notification_title))
                 .setContentText(getString(R.string.notification_text))
-                .setSmallIcon(R.drawable.app_icon)
+                .setSmallIcon(R.drawable.ic_stat_opossum)
                 .setContentIntent(pendingIntent)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setOngoing(true);
@@ -554,7 +567,7 @@ public class ExternalDisplayControlActivity extends AppCompatActivity implements
             if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                 showStickyNotification();
             } else {
-                Toast.makeText(this, getString(R.string.permission_denied), Toast.LENGTH_SHORT).show();
+                ShortMessage.show(this, getString(R.string.permission_denied), false);
             }
         }
     }

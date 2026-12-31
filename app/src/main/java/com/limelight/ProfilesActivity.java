@@ -1,5 +1,6 @@
 package com.limelight;
 
+import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
@@ -8,46 +9,51 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import android.widget.ImageButton;
-
-import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.limelight.profiles.ProfilesAdapter;
 import com.limelight.profiles.ProfilesManager;
+import com.limelight.ui.kit.FocusOutline;
 import com.limelight.utils.UiHelper;
 
+/** The profiles. OK on one opens what can be done with it. */
 public class ProfilesActivity extends AppCompatActivity implements ProfilesManager.ProfileChangeListener {
     private ProfilesAdapter adapter;
     private RecyclerView recyclerView;
-    private View emptyState;
+    private View emptyState, newProfile;
+
+    /** The language belongs to the activity itself, so that no change of the device takes it away. */
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        applyOverrideConfiguration(UiHelper.languageOverride(newBase));
+        super.attachBaseContext(newBase);
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_profiles);
+        setContentView(R.layout.op_profiles);
+        UiHelper.notifyOpossumPage(this);
 
-        // Setup RecyclerView
         recyclerView = findViewById(R.id.profilesRecyclerView);
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
-
+        // Rows change at once
+        recyclerView.setItemAnimator(null);
         adapter = new ProfilesAdapter(this);
         recyclerView.setAdapter(adapter);
-
-        // Setup empty state
         emptyState = findViewById(R.id.emptyState);
 
-        // Setup FloatingActionButton
-        FloatingActionButton fab = findViewById(R.id.addProfileFab);
-        fab.setOnClickListener(v -> {
-            Intent intent = new Intent(this, EditProfileActivity.class);
-            startActivity(intent);
-        });
+        newProfile = findViewById(R.id.op_profiles_new);
+        FocusOutline.apply(newProfile, R.drawable.op_focus_pill);
+        newProfile.setOnClickListener(v -> startActivity(new Intent(this, EditProfileActivity.class)));
 
-        // Register for profile changes
         ProfilesManager.getInstance().addListener(this);
-
         updateUI();
+    }
 
-        UiHelper.notifyNewRootView(this);
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // The times
+        updateUI();
     }
 
     @Override
@@ -62,14 +68,14 @@ public class ProfilesActivity extends AppCompatActivity implements ProfilesManag
     }
 
     private void updateUI() {
-        int profileCount = ProfilesManager.getInstance().getProfiles().size();
-        if (profileCount == 0) {
-            recyclerView.setVisibility(View.GONE);
-            emptyState.setVisibility(View.VISIBLE);
-        } else {
-            recyclerView.setVisibility(View.VISIBLE);
-            emptyState.setVisibility(View.GONE);
-        }
+        boolean empty = ProfilesManager.getInstance().getProfiles().isEmpty();
+        boolean hadFocus = recyclerView.hasFocus();
+        recyclerView.setVisibility(empty ? View.GONE : View.VISIBLE);
+        findViewById(R.id.op_profiles_frame).setVisibility(empty ? View.GONE : View.VISIBLE);
+        emptyState.setVisibility(empty ? View.VISIBLE : View.GONE);
         adapter.notifyDataSetChanged();
+        if (empty && hadFocus) {
+            newProfile.requestFocus();
+        }
     }
 }

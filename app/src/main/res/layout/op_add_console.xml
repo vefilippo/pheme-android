@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:paddingLeft="@dimen/op_margin_horizontal"
+    android:paddingTop="@dimen/op_margin_vertical"
+    android:paddingRight="@dimen/op_margin_horizontal"
+    android:paddingBottom="@dimen/op_margin_vertical">
+
+    <com.limelight.ui.kit.TextCard
+        android:id="@+id/op_add_card"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        app:opError="@+id/op_add_error"
+        app:opMaxWidth="@dimen/op_window_width"
+        app:opTitle="@+id/op_add_title">
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@id/op_add_title"
+            style="@style/Opossum.Heading"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:accessibilityHeading="true"
+            android:paddingLeft="24dp"
+            android:paddingTop="18dp"
+            android:paddingRight="24dp"
+            android:text="@string/screens_add_title" />
+
+        <com.limelight.ui.kit.OutlineScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_weight="1">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:orientation="vertical"
+                android:paddingLeft="24dp"
+                android:paddingTop="8dp"
+                android:paddingRight="24dp"
+                android:paddingBottom="@dimen/op_focus_room">
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    style="@style/Opossum.Muted"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/screens_add_help" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    style="@style/Opossum.Body.Strong"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:layout_marginBottom="8dp"
+                    android:labelFor="@+id/hostTextView"
+                    android:text="@string/screens_add_address" />
+
+                <androidx.appcompat.widget.AppCompatEditText
+                    android:id="@id/hostTextView"
+                    style="@style/Opossum.Field"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:imeOptions="actionDone"
+                    android:inputType="textNoSuggestions" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/op_add_error"
+                    style="@style/Opossum.Muted"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:accessibilityLiveRegion="assertive"
+                    android:textColor="@color/op_danger"
+                    android:visibility="gone" />
+            </LinearLayout>
+        </com.limelight.ui.kit.OutlineScrollView>
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:paddingLeft="24dp"
+            android:paddingTop="12dp"
+            android:paddingRight="24dp"
+            android:paddingBottom="18dp">
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/addPcButton"
+                style="@style/Opossum.Pill.Primary"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="end"
+                android:minWidth="96dp"
+                android:text="@string/screens_add_button" />
+        </FrameLayout>
+    </com.limelight.ui.kit.TextCard>
+</FrameLayout>

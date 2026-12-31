@@ -36,10 +36,6 @@ android {
                 }
             }
 
-            resValue "string",
-                    "obtainium_app_url",
-                    "data:text/html;base64,PGgxPlJvb3QgYnVpbGQgaXMgbm90IGF2YWlsYWJsZTwvaDE+"
-
             applicationId "com.limelight.root"
             dimension "root"
             buildConfigField "boolean", "ROOT_BUILD", "true"
@@ -51,10 +47,6 @@ android {
                     arguments "PRODUCT_FLAVOR=nonRoot"
                 }
             }
-
-            resValue "string",
-                    "obtainium_app_url",
-                    "https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.limelight.noir%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FClassicOldSong%2Fmoonlight-android%22%2C%22author%22%3A%22ClassicOldSong%22%2C%22name%22%3A%22Artemis%22%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%5C%22nonRoot%5C%22%2C%5C%22matchGroutToUse%5C%22%3A%5C%22%241%5C%22%2C%5C%22versionExtractionRegEx%5C%22%3A%5C%22v(.%2B)%5C%22%7D%22%7D"
 
             applicationId "com.limelight"
             dimension "root"
@@ -96,10 +88,13 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix ".noirdebug"
-            resValue "string", "app_label", "Pheme"
-            resValue "string", "app_label_root", "Pheme (Root)"
-            resValue "string", "app_label_game", "Pheme"
+            resValue "string", "app_label", "Opossum Play"
+            resValue "string", "app_label_root", "Opossum Play (Root)"
+            resValue "string", "app_label_game", "Opossum Play"
 
+            // The published app is this build type (same id and key as every earlier version).
+            // It must not be debuggable: a debuggable app is never compiled ahead of time.
+            debuggable false
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
@@ -135,9 +130,9 @@ android {
             //
             // TL;DR: Leave the following line alone!
             applicationIdSuffix ".noir"
-            resValue "string", "app_label", "Pheme"
-            resValue "string", "app_label_root", "Pheme (Root)"
-            resValue "string", "app_label_game", "Pheme"
+            resValue "string", "app_label", "Opossum Play"
+            resValue "string", "app_label_root", "Opossum Play (Root)"
+            resValue "string", "app_label_game", "Opossum Play"
 
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
@@ -160,6 +155,11 @@ android {
 
     testOptions {
         unitTests.includeAndroidResources = true
+        // Test classes run in four processes side by side. The default of 512 MB each isn't enough for the screens' tests.
+        unitTests.all {
+            maxHeapSize = '1g'
+            maxParallelForks = 4
+        }
     }
 }
 

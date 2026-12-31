@@ -81,6 +81,8 @@ public class ComputerDetails {
     public String runningGameUUID;
     public String rawAppList;
     public boolean nvidiaServer;
+    /** When the poll that brought this was sent, on the clock of SystemClock.elapsedRealtime(). 0 if none was. */
+    public volatile long polledAtMs;
 
     // VDisplay info
     public boolean vDisplaySupported = false;
@@ -121,6 +123,9 @@ public class ComputerDetails {
     }
 
     public void update(ComputerDetails details) {
+        // Read first and written last: another thread that copies this meanwhile can get new values with the old time,
+        // but never old values with the new time
+        long polledAt = details.polledAtMs;
         this.state = details.state;
         this.name = details.name;
         this.uuid = details.uuid;
@@ -165,6 +170,7 @@ public class ComputerDetails {
         this.vDisplaySupported = details.vDisplaySupported;
 
         this.serverCommands = details.serverCommands;
+        this.polledAtMs = polledAt;
     }
 
     @NonNull

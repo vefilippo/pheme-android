@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:paddingLeft="@dimen/op_margin_horizontal"
+    android:paddingTop="8dp"
+    android:paddingRight="@dimen/op_margin_horizontal"
+    android:paddingBottom="8dp">
+
+    <com.limelight.ui.kit.SheetCard
+        android:id="@+id/op_sheet"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        app:opMaxWidth="@dimen/op_sheet_width">
+
+        <!-- With the keyboard up there is little room: the text goes before the buttons do -->
+        <com.limelight.ui.kit.OutlineScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_weight="1">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:orientation="vertical"
+                android:paddingLeft="24dp"
+                android:paddingTop="20dp"
+                android:paddingRight="24dp"
+                android:paddingBottom="@dimen/op_focus_room">
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/op_input_title"
+                    style="@style/Opossum.Heading"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/op_input_message"
+                    style="@style/Opossum.Muted"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp" />
+
+                <androidx.appcompat.widget.AppCompatEditText
+                    android:id="@+id/op_input_text"
+                    style="@style/Opossum.Body"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/op_settings_input"
+                    android:focusable="true"
+                    android:focusableInTouchMode="true"
+                    android:imeOptions="actionDone"
+                    android:importantForAutofill="no"
+                    android:minHeight="@dimen/op_control_height"
+                    android:paddingLeft="14dp"
+                    android:paddingTop="8dp"
+                    android:paddingRight="14dp"
+                    android:paddingBottom="8dp" />
+            </LinearLayout>
+        </com.limelight.ui.kit.OutlineScrollView>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:baselineAligned="false"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:orientation="horizontal"
+            android:paddingLeft="24dp"
+            android:paddingTop="10dp"
+            android:paddingRight="24dp"
+            android:paddingBottom="20dp">
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/op_input_cancel"
+                style="@style/Opossum.Pill"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginEnd="16dp"
+                android:layout_weight="1"
+                android:text="@string/settings_cancel" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/op_input_ok"
+                style="@style/Opossum.Pill.Primary"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:text="@string/settings_ok" />
+        </LinearLayout>
+    </com.limelight.ui.kit.SheetCard>
+</FrameLayout>

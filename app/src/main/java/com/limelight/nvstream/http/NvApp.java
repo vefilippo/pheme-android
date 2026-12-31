@@ -25,6 +25,11 @@ public class NvApp {
         this.initialized = true;
     }
     
+    /** Whether this is the game that a PC says it runs. Only Apollo knows UUIDs: without them the id alone decides. */
+    public boolean isRunning(int runningId, String runningUUID) {
+        return runningId == appId || runningUUID != null && !runningUUID.isEmpty() && runningUUID.equals(appUUID);
+    }
+
     public void setAppName(String appName) {
         this.appName = appName;
     }

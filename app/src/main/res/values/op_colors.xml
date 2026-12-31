@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Opossum Play look. Colour codes live here and nowhere else. -->
+<resources>
+    <color name="op_bg">#1D0F1D</color>
+    <color name="op_surface">#2A172A</color>
+    <color name="op_surface_2">#3B1F3A</color>
+    <color name="op_border">#55354F</color>
+    <color name="op_border_strong">#8E7A88</color>
+    <color name="op_text">#FBF4E9</color>
+    <color name="op_text_muted">#C4B2BD</color>
+    <color name="op_accent">#F2A33A</color>
+    <color name="op_on_accent">#1D0F1D</color>
+    <color name="op_danger">#FF8F4D</color>
+    <!-- op_bg, with some of the picture of a stream showing through -->
+    <color name="op_over_picture">#CC1D0F1D</color>
+</resources>

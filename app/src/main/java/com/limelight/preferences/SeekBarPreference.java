@@ -1,205 +1,134 @@
 package com.limelight.preferences;
 
 import android.content.Context;
+import android.content.res.Configuration;
 import android.util.AttributeSet;
-import android.view.Gravity;
-import android.widget.LinearLayout;
+import android.view.KeyEvent;
+import android.view.View;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
-import androidx.appcompat.app.AlertDialog;
+import androidx.annotation.NonNull;
+import androidx.core.os.ConfigurationCompat;
 import androidx.preference.Preference;
+import androidx.preference.PreferenceViewHolder;
 
 import com.limelight.R;
 
 import java.util.Locale;
 
-// Based on a Stack Overflow example: http://stackoverflow.com/questions/1974193/slider-on-my-preferencescreen
-public class SeekBarPreference extends Preference
-{
+/** A number: left and right change it, and on a touchscreen a bar can be dragged. */
+public class SeekBarPreference extends Preference {
     private static final String ANDROID_SCHEMA_URL = "http://schemas.android.com/apk/res/android";
     private static final String SEEKBAR_SCHEMA_URL = "http://schemas.moonlight-stream.com/apk/res/seekbar";
 
-    private AlertDialog dialog;
-    private SeekBar seekBar;
-    private TextView valueText;
-    private final Context context;
-
-    private final String dialogMessage;
     private final String suffix;
     private final int defaultValue;
-    private final int maxValue;
-    private final int minValue;
-    private final int stepSize;
-    private final int keyStepSize;
     private final int divisor;
-    private int currentValue;
-
-    private final int seekbarMax;
+    private final SliderSteps steps;
 
     public SeekBarPreference(Context context, AttributeSet attrs) {
         super(context, attrs);
-        this.context = context;
 
-        // Read the message from XML
-        int dialogMessageId = attrs.getAttributeResourceValue(ANDROID_SCHEMA_URL, "dialogMessage", 0);
-        if (dialogMessageId == 0) {
-            dialogMessage = attrs.getAttributeValue(ANDROID_SCHEMA_URL, "dialogMessage");
-        }
-        else {
-            dialogMessage = context.getString(dialogMessageId);
-        }
-
-        // Get the suffix for the number displayed in the dialog
         int suffixId = attrs.getAttributeResourceValue(ANDROID_SCHEMA_URL, "text", 0);
-        if (suffixId == 0) {
-            suffix = attrs.getAttributeValue(ANDROID_SCHEMA_URL, "text");
-        }
-        else {
-            suffix = context.getString(suffixId);
-        }
+        suffix = suffixId == 0 ? attrs.getAttributeValue(ANDROID_SCHEMA_URL, "text") : context.getString(suffixId);
 
-        // Get default, min, and max seekbar values
         defaultValue = attrs.getAttributeIntValue(ANDROID_SCHEMA_URL, "defaultValue", PreferenceConfiguration.getDefaultBitrate(context));
-        maxValue = attrs.getAttributeIntValue(ANDROID_SCHEMA_URL, "max", 100);
-        minValue = attrs.getAttributeIntValue(SEEKBAR_SCHEMA_URL, "min", 1);
-        stepSize = attrs.getAttributeIntValue(SEEKBAR_SCHEMA_URL, "step", 1);
         divisor = attrs.getAttributeIntValue(SEEKBAR_SCHEMA_URL, "divisor", 1);
-        keyStepSize = attrs.getAttributeIntValue(SEEKBAR_SCHEMA_URL, "keyStep", 0);
-        seekbarMax = maxValue - minValue;
+        steps = new SliderSteps(
+                attrs.getAttributeIntValue(SEEKBAR_SCHEMA_URL, "min", 1),
+                attrs.getAttributeIntValue(ANDROID_SCHEMA_URL, "max", 100),
+                attrs.getAttributeIntValue(SEEKBAR_SCHEMA_URL, "step", 1),
+                attrs.getAttributeIntValue(SEEKBAR_SCHEMA_URL, "keyStep", 0));
     }
 
-    protected AlertDialog getDialog() {
-        if (dialog != null) {
-            return dialog;
-        }
-
-        LinearLayout.LayoutParams params;
-        LinearLayout layout = new LinearLayout(context);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(6, 6, 6, 6);
-
-        TextView splashText = new TextView(context);
-        splashText.setPadding(30, 10, 30, 10);
-        if (dialogMessage != null) {
-            splashText.setText(dialogMessage);
-        }
-        layout.addView(splashText);
-
-        valueText = new TextView(context);
-        valueText.setGravity(Gravity.CENTER_HORIZONTAL);
-        valueText.setTextSize(32);
-        // Default text for value; hides bug where OnSeekBarChangeListener isn't called when opacity is 0%
-        valueText.setText("0%");
-        params = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT);
-        layout.addView(valueText, params);
-
-        seekBar = new SeekBar(context);
-        seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override
-            public void onProgressChanged(SeekBar seekBar, int value, boolean b) {
-                value += minValue;
-                if (value < minValue) {
-                    seekBar.setProgress(0);
-                    return;
-                }
-
-                int roundedValue = Math.round((float)value / stepSize) * stepSize;
-                if (roundedValue != value) {
-                    seekBar.setProgress(roundedValue - minValue);
-                    return;
-                }
-
-                String t;
-                if (divisor != 1) {
-                    float floatValue = roundedValue / (float)divisor;
-                    t = String.format((Locale)null, "%.1f", floatValue);
-                }
-                else {
-                    t = String.valueOf(value);
-                }
-                valueText.setText(suffix == null ? t : t.concat(suffix.length() > 1 ? " "+suffix : suffix));
-            }
-
-            @Override
-            public void onStartTrackingTouch(SeekBar seekBar) {}
-
-            @Override
-            public void onStopTrackingTouch(SeekBar seekBar) {}
-        });
-
-        layout.addView(seekBar, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-
-        if (shouldPersist()) {
-            currentValue = getPersistedInt(defaultValue);
-        }
-
-        seekBar.setMax(seekbarMax);
-        if (keyStepSize != 0) {
-            seekBar.setKeyProgressIncrement(keyStepSize);
-        }
-        seekBar.setProgress(currentValue - minValue);
-
-        AlertDialog.Builder dialogBuilder = new AlertDialog.Builder(context);
-        dialogBuilder.setTitle(getTitle());
-        dialogBuilder.setView(layout);
-
-        dialogBuilder.setPositiveButton("OK", (dialog, which) -> {
-            if (shouldPersist()) {
-                currentValue = seekBar.getProgress() + minValue;
-                persistInt(currentValue);
-                callChangeListener(currentValue);
-            }
-
-            dialog.dismiss();
-        });
-        dialogBuilder.setNegativeButton(context.getString(R.string.cancel), (dialog, which) -> dialog.dismiss());
-
-        dialog = dialogBuilder.create();
-        return dialog;
+    int getValue() {
+        return getPersistedInt(defaultValue);
     }
 
-    protected void updateSeekbar() {
-        seekBar.setMax(seekbarMax);
-        if (keyStepSize != 0) {
-            seekBar.setKeyProgressIncrement(keyStepSize);
+    private void setValue(int value) {
+        if (isEnabled() && value != getValue() && callChangeListener(value)) {
+            persistInt(value);
+            notifyChanged();
         }
-        seekBar.setProgress(currentValue - minValue);
+    }
+
+    /** Something else has stored a value for this row. */
+    void onStoredElsewhere() {
+        notifyChanged();
+    }
+
+    String describe(int value) {
+        String number;
+        if (divisor != 1) {
+            Configuration config = getContext().getResources().getConfiguration();
+            Locale locale = ConfigurationCompat.getLocales(config).get(0);
+            number = String.format(locale, value % divisor == 0 ? "%.0f" : "%.1f", value / (float) divisor);
+        } else {
+            number = String.valueOf(value);
+        }
+        return suffix == null ? number : number + (suffix.length() > 1 ? " " : "") + suffix;
     }
 
     @Override
-    protected void onSetInitialValue(boolean restore, Object defaultValue)
-    {
-        super.onSetInitialValue(restore, defaultValue);
-        if (restore) {
-            currentValue = shouldPersist() ? getPersistedInt(this.defaultValue) : 0;
-        }
-        else {
-            currentValue = (Integer) defaultValue;
-        }
-    }
+    public void onBindViewHolder(@NonNull PreferenceViewHolder holder) {
+        super.onBindViewHolder(holder);
+        TextView text = (TextView) holder.findViewById(R.id.op_settings_value);
+        SettingsRows.showValue(text, describe(getValue()), true);
 
-    public void setProgress(int progress) {
-        this.currentValue = progress;
-        if (seekBar != null) {
-            seekBar.setProgress(progress - minValue);
-        }
-    }
-    public int getProgress() {
-        return currentValue + minValue;
-    }
+        holder.itemView.setOnKeyListener((v, key, event) -> {
+            // Switched off, it leaves the arrows to the page, like any other row
+            if (!isEnabled() || (key != KeyEvent.KEYCODE_DPAD_LEFT && key != KeyEvent.KEYCODE_DPAD_RIGHT)) {
+                return false;
+            }
+            if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                setValue(steps.press(getValue(), key == KeyEvent.KEYCODE_DPAD_RIGHT, event.getRepeatCount()));
+            }
+            return true;
+        });
 
-    public void showDialog() {
-        AlertDialog dialog = getDialog();
-        updateSeekbar();
-        dialog.show();
-    }
+        // Without a touchscreen there is no bar, but there may be a mouse
+        holder.itemView.setOnClickListener(v -> {
+            int side = ((SettingsRow) v).takeClickedSide();
+            if (side != 0) {
+                setValue(steps.press(getValue(), side > 0, 0));
+            }
+        });
 
-    @Override
-    protected void onClick() {
-        super.onClick();
-        showDialog();
+        SeekBar bar = (SeekBar) holder.findViewById(R.id.op_settings_slider);
+        bar.setOnSeekBarChangeListener(null);
+        bar.setMax(steps.max - steps.min);
+        bar.setProgress(steps.within(getValue()) - steps.min);
+        bar.setContentDescription(getTitle());
+        bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            private boolean dragging, moved;
+
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int position, boolean fromUser) {
+                if (!fromUser) {
+                    return;
+                }
+                moved = true;
+                SettingsRows.showValue(text, describe(steps.drag(position)), true);
+                if (!dragging) {
+                    // A screen reader moves it without touching it
+                    setValue(steps.drag(position));
+                }
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar seekBar) {
+                dragging = true;
+                moved = false;
+            }
+
+            @Override
+            public void onStopTrackingTouch(SeekBar seekBar) {
+                dragging = false;
+                if (moved) {
+                    setValue(steps.drag(seekBar.getProgress()));
+                }
+            }
+        });
     }
 }

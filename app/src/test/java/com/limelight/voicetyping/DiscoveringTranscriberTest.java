@@ -58,7 +58,7 @@ public class DiscoveringTranscriberTest {
         OkHttpClient http = new OkHttpClient();
         WhisperDiscovery discovery = new WhisperDiscovery(http, prefs, 2,
                 (host, port) -> port == WhisperDiscovery.FIRST_PORT ? firstBase : secondBase);
-        transcriber = new DiscoveringTranscriber(http, discovery, "pc", "");
+        transcriber = new DiscoveringTranscriber(http, discovery, "pc", "", "Searching");
     }
 
     @After public void tearDown() throws IOException {
@@ -151,11 +151,12 @@ public class DiscoveringTranscriberTest {
     /** A server that accepted the connection but is slow keeps its port: no forget, no re-scan. */
     @Test public void timeoutOnAnAcceptedConnectionKeepsTheServer() throws Exception {
         String key = WhisperDiscovery.KEY_PORT_PREFIX + "pc";
-        OkHttpClient slowReads = new OkHttpClient.Builder()
+        OkHttpClient impatient = new OkHttpClient.Builder()
                 .readTimeout(300, TimeUnit.MILLISECONDS).build();
-        WhisperDiscovery discovery = new WhisperDiscovery(slowReads, prefs, 2,
+        // Only the transcription is in a hurry: finding the server has the usual time
+        WhisperDiscovery discovery = new WhisperDiscovery(new OkHttpClient(), prefs, 2,
                 (host, port) -> port == WhisperDiscovery.FIRST_PORT ? firstBase : secondBase);
-        transcriber = new DiscoveringTranscriber(slowReads, discovery, "pc", "");
+        transcriber = new DiscoveringTranscriber(impatient, discovery, "pc", "", "Searching");
         answer(first, 200, HEALTH);
         transcriber.findServer();
         first.enqueue(new MockResponse().setBody(RESULT).setHeadersDelay(2, TimeUnit.SECONDS));

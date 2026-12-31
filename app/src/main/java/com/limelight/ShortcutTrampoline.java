@@ -5,18 +5,26 @@ import static com.limelight.utils.ServerHelper.getSecondaryDisplay;
 import android.app.Activity;
 import android.app.Service;
 import android.content.ComponentName;
+import android.content.Context;
 import android.content.Intent;
 import android.content.ServiceConnection;
+import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
+import android.os.SystemClock;
 import android.util.Log;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.limelight.computers.ComputerDatabaseManager;
 import com.limelight.computers.ComputerManagerListener;
 import com.limelight.computers.ComputerManagerService;
+import com.limelight.home.HomeContract;
+import com.limelight.home.PendingQuits;
 import com.limelight.nvstream.http.ComputerDetails;
 import com.limelight.nvstream.http.NvApp;
 import com.limelight.nvstream.http.NvHTTP;
@@ -41,7 +49,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.UUID;
 
 public class ShortcutTrampoline extends AppCompatActivity {
@@ -57,6 +64,14 @@ public class ShortcutTrampoline extends AppCompatActivity {
     private ComputerManagerService.ComputerManagerBinder managerBinder;
 
     private static final String TAG = "ShortcutTrampoline";
+
+    /** How long a shortcut waits for the end of a game that is being quit. */
+    private static final long LONGEST_QUIT_WAIT_MS = 5000;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private boolean waitingForQuit, waitedTooLong;
+    /** A PC that has said nothing for this long is silent. It is asked about every second and a half. */
+    private static final long SILENT_AFTER_MS = 3500;
+    private volatile long lastAnswerMs;
 
     private final ServiceConnection serviceConnection = new ServiceConnection() {
         public void onServiceConnected(ComponentName className, IBinder binder) {
@@ -77,10 +92,7 @@ public class ShortcutTrampoline extends AppCompatActivity {
                     computer = managerBinder.getComputer(uuidString);
 
                     if (computer == null) {
-                        Dialog.displayDialog(ShortcutTrampoline.this,
-                                getResources().getString(R.string.conn_error_title),
-                                getResources().getString(R.string.scut_pc_not_found),
-                                true);
+                        showError(R.string.scut_pc_not_found);
 
                         if (blockingLoadSpinner != null) {
                             blockingLoadSpinner.dismiss();
@@ -107,6 +119,18 @@ public class ShortcutTrampoline extends AppCompatActivity {
                                 return;
                             }
 
+                            if (details.state == ComputerDetails.State.ONLINE) {
+                                lastAnswerMs = SystemClock.elapsedRealtime();
+                            }
+
+                            // A game that is being quit still counts as running for the PC. Don't go back to it: a later
+                            // report says what comes after.
+                            if (details.state == ComputerDetails.State.ONLINE
+                                    && PendingQuits.mayPrecedeEnd(details.uuid, details.polledAtMs)) {
+                                runOnUiThread(ShortcutTrampoline.this::waitForQuit);
+                                return;
+                            }
+
                             // Try to wake the target PC if it's not online (up to some retry limit)
                             if (details.state != ComputerDetails.State.ONLINE && details.macAddress != null && --wakeHostTries >= 0) {
                                 try {
@@ -128,6 +152,10 @@ public class ShortcutTrampoline extends AppCompatActivity {
                                 runOnUiThread(new Runnable() {
                                     @Override
                                     public void run() {
+                                        if (waitedTooLong) {
+                                            return;
+                                        }
+
                                         // Stop showing the spinner
                                         if (blockingLoadSpinner != null) {
                                             blockingLoadSpinner.dismiss();
@@ -143,9 +171,9 @@ public class ShortcutTrampoline extends AppCompatActivity {
 
                                         if (details.state == ComputerDetails.State.ONLINE && details.pairState == PairingManager.PairState.PAIRED) {
                                             
-                                            // Launch game if provided app ID, otherwise launch app view
+                                            // Launch game if provided app ID, otherwise open the home screen
                                             if (app != null) {
-                                                if (details.runningGameId == 0 || details.runningGameId == app.getAppId() || Objects.equals(details.runningGameUUID, app.getAppUUID())) {
+                                                if (details.runningGameId == 0 || app.isRunning(details.runningGameId, details.runningGameUUID)) {
                                                     intentStack.add(ServerHelper.createStartIntent(ShortcutTrampoline.this, app, details, managerBinder, prefConfig.useVirtualDisplay));
 
                                                     // Close this activity
@@ -156,9 +184,9 @@ public class ShortcutTrampoline extends AppCompatActivity {
                                                 } else {
                                                     // Create the start intent immediately, so we can safely unbind the managerBinder
                                                     // below before we return.
-                                                    final Intent startIntent = ServerHelper.createStartIntent(ShortcutTrampoline.this, app, details, managerBinder, prefConfig.useVirtualDisplay);
+                                                    final Intent startIntent = ServerHelper.createStartIntent(ShortcutTrampoline.this, app, details, managerBinder, prefConfig.useVirtualDisplay, details.runningGameId);
 
-                                                    UiHelper.displayQuitConfirmationDialog(ShortcutTrampoline.this, new Runnable() {
+                                                    UiHelper.askQuitAndStart(ShortcutTrampoline.this, new Runnable() {
                                                         @Override
                                                         public void run() {
                                                             intentStack.add(startIntent);
@@ -181,17 +209,8 @@ public class ShortcutTrampoline extends AppCompatActivity {
                                                 // Close this activity
                                                 finish();
 
-                                                // Add the PC view at the back (and clear the task)
-                                                Intent i;
-                                                i = new Intent(ShortcutTrampoline.this, PcView.class);
-                                                i.setAction(Intent.ACTION_MAIN);
-                                                i.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK | Intent.FLAG_ACTIVITY_NEW_TASK);
-                                                intentStack.add(i);
-
-                                                // Take this intent's data and create an intent to start the app view
-                                                i = new Intent(getIntent());
-                                                i.setClass(ShortcutTrampoline.this, AppView.class);
-                                                intentStack.add(i);
+                                                // Open the home screen with this PC (and clear the task)
+                                                intentStack.add(createHomeIntent());
 
                                                 // If a game is running, we'll make the stream the top level activity
                                                 if (details.runningGameId != 0) {
@@ -205,17 +224,12 @@ public class ShortcutTrampoline extends AppCompatActivity {
                                             
                                         }
                                         else if (details.state == ComputerDetails.State.OFFLINE) {
-                                            // Computer offline - display an error dialog
-                                            Dialog.displayDialog(ShortcutTrampoline.this,
-                                                    getResources().getString(R.string.conn_error_title),
-                                                    getResources().getString(R.string.error_pc_offline),
-                                                    true);
+                                            // It was asked to close a game, and then said nothing more
+                                            showError(PendingQuits.isPending(uuidString)
+                                                    ? R.string.screens_shortcut_pc_silent : R.string.error_pc_offline);
                                         } else if (details.pairState != PairingManager.PairState.PAIRED) {
                                             // Computer not paired - display an error dialog
-                                            Dialog.displayDialog(ShortcutTrampoline.this,
-                                                    getResources().getString(R.string.conn_error_title),
-                                                    getResources().getString(R.string.scut_not_paired),
-                                                    true);
+                                            showError(R.string.scut_not_paired);
                                         }
 
                                         // We don't want any more callbacks from now on, so go ahead
@@ -239,13 +253,58 @@ public class ShortcutTrampoline extends AppCompatActivity {
         }
     };
 
+    /** On any thread. OK and Back both leave: there is nothing else on this screen. */
+    private void showError(int message) {
+        Dialog.displayDialog(this, getString(R.string.screens_shortcut_title), getString(message), true);
+    }
+
+    private void waitForQuit() {
+        if (!waitingForQuit) {
+            waitingForQuit = true;
+            handler.postDelayed(this::onQuitTakesLong, LONGEST_QUIT_WAIT_MS);
+        }
+    }
+
+    /** Home can be opened meanwhile, but no stream. */
+    private void onQuitTakesLong() {
+        // Without the service, a later report has been acted on, or the activity has ended
+        if (managerBinder == null || isFinishing()) {
+            return;
+        }
+        waitedTooLong = true;
+        if (blockingLoadSpinner != null) {
+            blockingLoadSpinner.dismiss();
+            blockingLoadSpinner = null;
+        }
+        if (app == null) {
+            finish();
+            startActivity(createHomeIntent());
+        } else {
+            // The PC reports every few seconds, unless it has gone silent
+            boolean answers = SystemClock.elapsedRealtime() - lastAnswerMs < SILENT_AFTER_MS;
+            showError(answers ? R.string.home_quit_busy : R.string.screens_shortcut_pc_silent);
+        }
+        managerBinder.stopPolling();
+        unbindService(serviceConnection);
+        managerBinder = null;
+    }
+
+    /** Only what names the PC goes on: this activity can be called by any app. */
+    private Intent createHomeIntent() {
+        Intent home = new Intent(this, PcView.class);
+        home.setAction(Intent.ACTION_MAIN);
+        home.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK | Intent.FLAG_ACTIVITY_NEW_TASK);
+        home.putExtra(HomeContract.UUID_EXTRA, uuidString);
+        home.putExtra(HomeContract.NAME_EXTRA, getIntent().getStringExtra(HomeContract.NAME_EXTRA));
+        home.putExtra(HomeContract.NEW_PAIR_EXTRA, getIntent().getBooleanExtra(HomeContract.NEW_PAIR_EXTRA, false));
+        home.putExtra(HomeContract.SHOW_HIDDEN_APPS_EXTRA, getIntent().getBooleanExtra(HomeContract.SHOW_HIDDEN_APPS_EXTRA, false));
+        return home;
+    }
+
     protected boolean validateHostInput(String hostUUID, String hostName) {
         // Validate PC UUID/Name
         if (hostUUID == null && hostName == null) {
-            Dialog.displayDialog(ShortcutTrampoline.this,
-                    getResources().getString(R.string.conn_error_title),
-                    getResources().getString(R.string.scut_invalid_uuid),
-                    true);
+            showError(R.string.scut_invalid_uuid);
             return false;
         }
 
@@ -253,19 +312,13 @@ public class ShortcutTrampoline extends AppCompatActivity {
             try {
                 UUID.fromString(hostUUID);
             } catch (IllegalArgumentException ex) {
-                Dialog.displayDialog(ShortcutTrampoline.this,
-                        getResources().getString(R.string.conn_error_title),
-                        getResources().getString(R.string.scut_invalid_uuid),
-                        true);
+                showError(R.string.scut_invalid_uuid);
                 return false;
             }
         } else {
             // UUID is null, so fallback to Name
             if (hostName == null || hostName.isEmpty()) {
-                Dialog.displayDialog(ShortcutTrampoline.this,
-                        getResources().getString(R.string.conn_error_title),
-                        getResources().getString(R.string.scut_invalid_uuid),
-                        true);
+                showError(R.string.scut_invalid_uuid);
                 return false;
             }
         }
@@ -276,7 +329,7 @@ public class ShortcutTrampoline extends AppCompatActivity {
 
     protected boolean validateAppInput(String appUUID, String appIDStr, String appName) {
         if (appUUID == null && appIDStr == null && appName == null) {
-            // We're just going to the AppView
+            // We're just going to the PC's games
             return false;
         }
 
@@ -284,10 +337,7 @@ public class ShortcutTrampoline extends AppCompatActivity {
             try {
                 UUID.fromString(appUUID);
             } catch (IllegalArgumentException ex) {
-                Dialog.displayDialog(ShortcutTrampoline.this,
-                        getResources().getString(R.string.conn_error_title),
-                        getResources().getString(R.string.scut_invalid_app_id),
-                        true);
+                showError(R.string.scut_invalid_app_id);
                 return false;
             }
         } else {
@@ -296,10 +346,7 @@ public class ShortcutTrampoline extends AppCompatActivity {
                 try {
                     Integer.parseInt(appIDStr);
                 } catch (NumberFormatException ex) {
-                    Dialog.displayDialog(ShortcutTrampoline.this,
-                            getResources().getString(R.string.conn_error_title),
-                            getResources().getString(R.string.scut_invalid_app_id),
-                            true);
+                    showError(R.string.scut_invalid_app_id);
                     return false;
                 }
             }
@@ -340,14 +387,27 @@ public class ShortcutTrampoline extends AppCompatActivity {
                     }
                 }
             }
-        } catch (IOException e) {
+        } catch (IOException | RuntimeException e) {
+            // Any app can send this intent, so the file may be anything, or not ours to read
             Log.e(TAG, "Error reading .art file", e);
-            Dialog.displayDialog(ShortcutTrampoline.this,
-                    getResources().getString(R.string.conn_error_title),
-                    "Error reading .art file: " + e.getMessage(),
-                    true);
+            showError(R.string.screens_shortcut_bad_file);
+            return null;
         }
         return artData;
+    }
+
+    /** The language belongs to the activity itself, so that no change of the device takes it away. */
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        applyOverrideConfiguration(UiHelper.languageOverride(newBase));
+        super.attachBaseContext(newBase);
+    }
+
+    @Override
+    public void onConfigurationChanged(@NonNull Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        // Android doesn't make this screen again for another language of the device. "Default" follows it here.
+        UiHelper.setLocale(this);
     }
 
     @Override
@@ -373,22 +433,23 @@ public class ShortcutTrampoline extends AppCompatActivity {
         if (Intent.ACTION_VIEW.equals(action) && dataUri != null) {
             Map<String, String> artData = parseArtFileData(dataUri);
 
-            if (artData != null) {
-                hostUUID = artData.get(ShortcutHelper.KEY_HOST_UUID);
-                hostName = artData.get(ShortcutHelper.KEY_HOST_NAME);
-                appName = artData.get(ShortcutHelper.KEY_APP_NAME);
-                appUUID = artData.get(ShortcutHelper.KEY_APP_UUID);
-                appIDStr = artData.get(ShortcutHelper.KEY_APP_ID);
+            if (artData == null) {
+                return;
             }
+            hostUUID = artData.get(ShortcutHelper.KEY_HOST_UUID);
+            hostName = artData.get(ShortcutHelper.KEY_HOST_NAME);
+            appName = artData.get(ShortcutHelper.KEY_APP_NAME);
+            appUUID = artData.get(ShortcutHelper.KEY_APP_UUID);
+            appIDStr = artData.get(ShortcutHelper.KEY_APP_ID);
         }
 
         {
             // PC arguments, both are optional, but at least one must be provided
             if (hostUUID == null) {
-                hostUUID = getIntent().getStringExtra(AppView.UUID_EXTRA);
+                hostUUID = getIntent().getStringExtra(HomeContract.UUID_EXTRA);
             }
             if (hostName == null) {
-                hostName = getIntent().getStringExtra(AppView.NAME_EXTRA);
+                hostName = getIntent().getStringExtra(HomeContract.NAME_EXTRA);
             }
 
             // App arguments, all optional, but one must be provided in order to start an app
@@ -414,10 +475,7 @@ public class ShortcutTrampoline extends AppCompatActivity {
             _computer = dbManager.getComputerByName(hostName);
 
             if (_computer == null) {
-                Dialog.displayDialog(ShortcutTrampoline.this,
-                        getResources().getString(R.string.conn_error_title),
-                        getResources().getString(R.string.scut_pc_not_found),
-                        true);
+                showError(R.string.scut_pc_not_found);
 //                    finish();
                 return;
             }
@@ -427,8 +485,8 @@ public class ShortcutTrampoline extends AppCompatActivity {
 
         uuidString = hostUUID;
 
-        // Set the AppView UUID intent
-        setIntent(new Intent(getIntent()).putExtra(AppView.UUID_EXTRA, uuidString));
+        // Keep the UUID for the home screen
+        setIntent(new Intent(getIntent()).putExtra(HomeContract.UUID_EXTRA, uuidString));
 
         if (validateAppInput(appUUID, appIDStr, appName)) {
             // If app data came from .art file or was determined by appNameString from extras
@@ -451,10 +509,8 @@ public class ShortcutTrampoline extends AppCompatActivity {
                     String rawAppList = CacheHelper.readInputStreamToString(CacheHelper.openCacheFileForInput(getCacheDir(), "applist", uuidString));
 
                     if (rawAppList.isEmpty()) {
-                        Dialog.displayDialog(ShortcutTrampoline.this,
-                                getResources().getString(R.string.conn_error_title),
-                                getResources().getString(R.string.scut_invalid_app_id) + " (applist cache empty or unreadable)",
-                                true);
+                        Log.w(TAG, "Shortcut to a game: no saved list of games");
+                        showError(R.string.screens_shortcut_no_game);
 //                    finish();
                         return;
                     }
@@ -468,10 +524,8 @@ public class ShortcutTrampoline extends AppCompatActivity {
                         }
                     }
                     if (appID < 0 && appUuidFromFile == null) { // Need at least one
-                        Dialog.displayDialog(ShortcutTrampoline.this,
-                                getResources().getString(R.string.conn_error_title),
-                                getResources().getString(R.string.scut_invalid_app_id) + " (app not found in cache)",
-                                true);
+                        Log.w(TAG, "Shortcut to a game: no such game in the saved list");
+                        showError(R.string.screens_shortcut_no_game);
 //                    finish();
                         return;
                     }
@@ -490,14 +544,14 @@ public class ShortcutTrampoline extends AppCompatActivity {
                             getIntent().getBooleanExtra(Game.EXTRA_APP_HDR, false));
                 } catch (IOException | XmlPullParserException e) {
                     Log.e(TAG, "Error processing app list from cache", e);
-                    Dialog.displayDialog(ShortcutTrampoline.this,
-                            getResources().getString(R.string.conn_error_title),
-                            getResources().getString(R.string.scut_invalid_app_id) + " (error parsing applist cache)",
-                            true);
+                    showError(R.string.screens_shortcut_no_game);
 //                finish();
                     return;
                 }
             }
+        } else if (appUUID != null || appIDStr != null || appName != null) {
+            // Not a game that can be started, and that is on screen now
+            return;
         }
 
         // Bind to the computer manager service
@@ -517,7 +571,7 @@ public class ShortcutTrampoline extends AppCompatActivity {
             blockingLoadSpinner = null;
         }
 
-        Dialog.closeDialogs();
+        Dialog.closeDialogs(this);
 
         if (managerBinder != null) {
             managerBinder.stopPolling();

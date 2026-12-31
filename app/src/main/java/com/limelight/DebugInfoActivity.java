@@ -1,9 +1,6 @@
 package com.limelight;
 
-import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.Context;
-import android.content.DialogInterface;
 import android.hardware.Sensor;
 import android.media.AudioAttributes;
 import android.os.Build;
@@ -12,164 +9,75 @@ import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.view.InputDevice;
 import android.view.MotionEvent;
-import android.view.View;
 import android.view.WindowManager;
-import android.widget.Button;
 import android.widget.SeekBar;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.limelight.ui.kit.ActionItem;
+import com.limelight.ui.kit.ActionSheet;
+import com.limelight.ui.kit.FocusOutline;
+import com.limelight.ui.kit.ShortMessage;
 import com.limelight.utils.DeviceUtils;
+import com.limelight.utils.UiHelper;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
-public class DebugInfoActivity extends AppCompatActivity implements View.OnClickListener {
-
-    private TextView tx_gamepad_info;
+/** For whoever looks for a problem: what this device is, its gamepads, and whether they vibrate. */
+public class DebugInfoActivity extends AppCompatActivity {
+    private TextView gamepadInfo, strength;
     private Vibrator vibrator;
-    private Button bt_vibrator;
-    private List<InputDevice> ids = new ArrayList<>();
+    private final List<InputDevice> gamepads = new ArrayList<>();
+    /** The gamepad that was made to vibrate last. */
     private Vibrator vibratorOnline;
-    private Button bt_vibrator_value;
     private int simulatedAmplitude = 220;
+
+    /** The language belongs to the activity itself, so that no change of the device takes it away. */
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        applyOverrideConfiguration(UiHelper.languageOverride(newBase));
+        super.attachBaseContext(newBase);
+    }
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_axitest);
+        setContentView(R.layout.op_debug_info);
+        UiHelper.notifyOpossumPage(this);
 
-        tx_gamepad_info = findViewById(R.id.tx_game_pad_info);
-        TextView tx_content = findViewById(R.id.tx_content);
-        bt_vibrator = findViewById(R.id.bt_vibrator);
-        bt_vibrator_value = findViewById(R.id.bt_vibrator_value);
+        gamepadInfo = findViewById(R.id.tx_game_pad_info);
+        strength = findViewById(R.id.op_debug_strength);
+        TextView device = findViewById(R.id.tx_content);
 
-        vibrator = (Vibrator) this.getSystemService(VIBRATOR_SERVICE);
+        vibrator = (Vibrator) getSystemService(VIBRATOR_SERVICE);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
-        String kernelVersion = System.getProperty("os.version");
-        StringBuffer sb = new StringBuffer();
-        sb.append(getString(R.string.debug_info_app_version) + getString(R.string.app_label) + " "
-                + BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ")");
-        sb.append("\n" + getString(R.string.debug_info_android_version) + DeviceUtils.getSDKVersionName());
-        sb.append("\t" + getString(R.string.debug_info_api_version) + Build.VERSION.SDK_INT);
-        sb.append("\n" + getString(R.string.debug_info_kernel_version) + kernelVersion);
-        sb.append("\n" + getString(R.string.debug_info_brand_model) + DeviceUtils.getManufacturer() + "\t-\t" + DeviceUtils.getModel());
-        tx_content.setText(sb.toString());
+        device.setText(getString(R.string.debug_info_app_version) + " " + getString(R.string.app_label) + " "
+                + BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ")"
+                + "\n" + getString(R.string.debug_info_android_version) + " " + DeviceUtils.getSDKVersionName()
+                + "\n" + getString(R.string.debug_info_api_version) + " " + Build.VERSION.SDK_INT
+                + "\n" + getString(R.string.debug_info_kernel_version) + " " + System.getProperty("os.version")
+                + "\n" + getString(R.string.debug_info_brand_model) + " " + DeviceUtils.getManufacturer() + " - " + DeviceUtils.getModel());
 
-        boolean hasVibrator = ((Vibrator) getSystemService(Context.VIBRATOR_SERVICE)).hasVibrator();
-        String content = hasVibrator ? getString(R.string.debug_info_has_vibration_motor) : getString(R.string.debug_info_no_vibration_motor);
-        bt_vibrator.setText(getString(R.string.debug_info_test_device_vibration, content));
+        TextView testDevice = button(R.id.bt_vibrator, () -> askVibration(vibrator, getString(R.string.screens_debug_title)));
+        testDevice.setText(getString(R.string.debug_info_test_device_vibration,
+                getString(vibrator.hasVibrator() ? R.string.debug_info_has_vibration_motor : R.string.debug_info_no_vibration_motor)));
+        button(R.id.bt_vibrator_gamepad, this::askGamepad);
+        button(R.id.bt_vibrator_cancle, this::cancelRumble);
+        button(R.id.bt_update_gamepad, this::updateGamePad);
 
-        showSimlateAmp();
-    }
-
-    private void showSimlateAmp() {
-        bt_vibrator_value.setText(getString(R.string.debug_info_vibration_amplitude, simulatedAmplitude));
-    }
-
-    private void cancleRumble() {
-        if (vibratorOnline != null) {
-            vibratorOnline.cancel();
-        }
-        if (vibrator != null) {
-            vibrator.cancel();
-        }
-    }
-
-    @Override
-    public void onClick(View v) {
-        if (v.getId() == R.id.bt_vibrator_cancle) {
-            cancleRumble();
-            return;
-        }
-        // Device Vibration
-        if (v.getId() == R.id.bt_vibrator) {
-            String[] titles = new String[]{getString(R.string.debug_info_simple_vibration), getString(R.string.debug_info_continuous_hd_vibration)};
-            new AlertDialog.Builder(this).setItems(titles, new DialogInterface.OnClickListener() {
-                @Override
-                public void onClick(DialogInterface dialog, int which) {
-                    dialog.dismiss();
-                    switch (which) {
-                        case 0:
-                            vibrator.vibrate(1000);
-                            break;
-                        case 1:
-                            rumble(vibrator);
-                            break;
-                    }
-                }
-            }).setTitle(getString(R.string.debug_info_please_choose)).create().show();
-            return;
-        }
-
-        // Gamepad Vibration
-        if (v.getId() == R.id.bt_vibrator_gamepad) {
-            if (ids.isEmpty()) {
-                Toast.makeText(DebugInfoActivity.this, getString(R.string.debug_info_no_gamepad_detected), Toast.LENGTH_LONG).show();
-                return;
-            }
-            String[] strings = new String[ids.size()];
-            for (int i = 0; i < ids.size(); i++) {
-                strings[i] = ids.get(i).getName();
-            }
-            new AlertDialog.Builder(this).setItems(strings, new DialogInterface.OnClickListener() {
-                @Override
-                public void onClick(DialogInterface dialog, int which) {
-                    dialog.dismiss();
-                    if (ids.get(which).getVibrator().hasVibrator()) {
-                        String[] titles = new String[]{getString(R.string.debug_info_simple_vibration), getString(R.string.debug_info_continuous_hd_vibration)};
-                        new AlertDialog.Builder(DebugInfoActivity.this).setItems(titles, new DialogInterface.OnClickListener() {
-                            @Override
-                            public void onClick(DialogInterface dialog, int which2) {
-                                dialog.dismiss();
-                                switch (which2) {
-                                    case 0:
-                                        ids.get(which).getVibrator().vibrate(1000);
-                                        break;
-                                    case 1:
-                                        cancleRumble();
-                                        vibratorOnline = ids.get(which).getVibrator();
-                                        rumble(vibratorOnline);
-                                        break;
-                                }
-                            }
-                        }).setTitle(getString(R.string.debug_info_please_choose)).create().show();
-                    } else {
-                        Toast.makeText(DebugInfoActivity.this, getString(R.string.debug_info_no_vibrator), Toast.LENGTH_SHORT).show();
-                    }
-                }
-            }).setTitle(getString(R.string.debug_info_please_choose)).create().show();
-            return;
-        }
-
-        // Refresh Gamepad Info
-        if (v.getId() == R.id.bt_update_gamepad) {
-            updateGamePad();
-            return;
-        }
-
-        if (v.getId() == R.id.bt_vibrator_value) {
-            SeekBar mSeekBar = getSeekBar();
-            AlertDialog.Builder editDialog = new AlertDialog.Builder(this);
-            editDialog.setTitle(getString(R.string.debug_info_set_amplitude));
-            editDialog.setView(mSeekBar);
-            editDialog.create().show();
-        }
-    }
-
-    private SeekBar getSeekBar() {
-        SeekBar mSeekBar = new SeekBar(this);
-        mSeekBar.setMax(255);
-        mSeekBar.setProgress(simulatedAmplitude);
-        mSeekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+        SeekBar bar = findViewById(R.id.op_debug_strength_bar);
+        FocusOutline.apply(bar, R.drawable.op_focus_control);
+        bar.setProgress(simulatedAmplitude);
+        bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
             public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
                 simulatedAmplitude = progress;
-                showSimlateAmp();
+                showStrength();
             }
 
             @Override
@@ -178,7 +86,62 @@ public class DebugInfoActivity extends AppCompatActivity implements View.OnClick
             @Override
             public void onStopTrackingTouch(SeekBar seekBar) {}
         });
-        return mSeekBar;
+        showStrength();
+        updateGamePad();
+    }
+
+    private TextView button(int id, Runnable action) {
+        TextView button = findViewById(id);
+        FocusOutline.apply(button, R.drawable.op_focus_pill);
+        button.setOnClickListener(v -> action.run());
+        return button;
+    }
+
+    private void showStrength() {
+        strength.setText(getString(R.string.screens_debug_strength, simulatedAmplitude));
+    }
+
+    private void cancelRumble() {
+        if (vibratorOnline != null) {
+            vibratorOnline.cancel();
+        }
+        vibrator.cancel();
+    }
+
+    private void askVibration(Vibrator target, String title) {
+        ActionSheet.show(this, title, getString(R.string.debug_info_please_choose), Arrays.asList(
+                new ActionItem(0, getString(R.string.debug_info_simple_vibration), false, null),
+                new ActionItem(1, getString(R.string.debug_info_continuous_hd_vibration), false, null)), id -> {
+            if (id == 0) {
+                target.vibrate(1000);
+            } else {
+                cancelRumble();
+                if (target != vibrator) {
+                    vibratorOnline = target;
+                }
+                rumble(target);
+            }
+        }, null);
+    }
+
+    private void askGamepad() {
+        if (gamepads.isEmpty()) {
+            ShortMessage.show(this, R.string.debug_info_no_gamepad_detected, true);
+            return;
+        }
+        List<InputDevice> shown = new ArrayList<>(gamepads);
+        List<ActionItem> items = new ArrayList<>();
+        for (int i = 0; i < shown.size(); i++) {
+            items.add(new ActionItem(i, shown.get(i).getName(), false, null));
+        }
+        ActionSheet.show(this, getString(R.string.debug_info_test_gamepad_rumble), getString(R.string.debug_info_please_choose), items, id -> {
+            InputDevice gamepad = shown.get(id);
+            if (gamepad.getVibrator().hasVibrator()) {
+                askVibration(gamepad.getVibrator(), gamepad.getName());
+            } else {
+                ShortMessage.show(this, R.string.debug_info_no_vibrator, false);
+            }
+        }, null);
     }
 
     private void rumble(Vibrator vibrator) {
@@ -198,25 +161,27 @@ public class DebugInfoActivity extends AppCompatActivity implements View.OnClick
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        if (vibratorOnline != null) {
-            vibratorOnline.cancel();
-        }
+        cancelRumble();
     }
 
     private void updateGamePad() {
-        ids.clear();
+        gamepads.clear();
         StringBuffer sb = new StringBuffer();
         sb.append("\n");
         int[] deviceIds = InputDevice.getDeviceIds();
         for (int deviceId : deviceIds) {
             InputDevice dev = InputDevice.getDevice(deviceId);
+            if (dev == null) {
+                // Unplugged just now
+                continue;
+            }
             int sources = dev.getSources();
             if (((sources & InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD)
                     || ((sources & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK)) {
                 if (getMotionRangeForJoystickAxis(dev, MotionEvent.AXIS_X) != null &&
                         getMotionRangeForJoystickAxis(dev, MotionEvent.AXIS_Y) != null) {
                     // This is a gamepad
-                    ids.add(dev);
+                    gamepads.add(dev);
                     sb.append(getString(R.string.debug_info_name) + dev.getName());
                     sb.append("\n");
                     sb.append(getString(R.string.debug_info_sensors));
@@ -249,7 +214,7 @@ public class DebugInfoActivity extends AppCompatActivity implements View.OnClick
                 }
             }
         }
-        tx_gamepad_info.setText(getString(R.string.debug_info_number_of_gamepads) + ids.size() + "\n" + sb.toString());
+        gamepadInfo.setText(getString(R.string.debug_info_number_of_gamepads) + gamepads.size() + "\n" + sb);
     }
 
     private static InputDevice.MotionRange getMotionRangeForJoystickAxis(InputDevice dev, int axis) {

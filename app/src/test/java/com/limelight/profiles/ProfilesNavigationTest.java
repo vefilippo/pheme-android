@@ -10,10 +10,10 @@ import android.app.GameManager;
 import com.limelight.PcView;
 import com.limelight.ProfilesActivity;
 import com.limelight.R;
-import com.limelight.AppView;
 
 import androidx.test.core.app.ApplicationProvider;
 
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
@@ -22,6 +22,7 @@ import org.robolectric.Shadows;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.junit.BeforeClass;
+import com.limelight.ReleaseMocks;
 import com.limelight.TestLogSuppressor;
 
 import static org.junit.Assert.*;
@@ -30,6 +31,8 @@ import static org.mockito.Mockito.mock;
 @Config(sdk = {33}, shadows = {com.limelight.shadows.ShadowMoonBridge.class, com.limelight.shadows.ShadowGameManager.class})
 @RunWith(RobolectricTestRunner.class)
 public class ProfilesNavigationTest {
+    @Rule
+    public final ReleaseMocks releaseMocks = new ReleaseMocks();
 
     @BeforeClass
     public static void suppressInvalidIdLogs() {
@@ -64,8 +67,6 @@ public class ProfilesNavigationTest {
         org.robolectric.Shadows.shadowOf((android.app.Application) ctx)
                 .setComponentNameAndServiceForBindService(cn, binder);
 
-        // Apply an AppCompat theme required by ProfilesActivity
-        // ApplicationProvider.getApplicationContext().setTheme(R.style.SettingsTheme);
     }
 
     @Test
@@ -85,22 +86,22 @@ public class ProfilesNavigationTest {
     }
 
     @Test
-    public void clickingProfileButton_launchesProfilesActivityFromAppView() {
+    public void clickingProfileButton_launchesProfilesActivityFromAPcsGames() {
         prepareEnvironment();
-        Intent intent = new Intent(ApplicationProvider.getApplicationContext(), AppView.class);
+        Intent intent = new Intent(ApplicationProvider.getApplicationContext(), PcView.class);
         intent.putExtra("UUID", "test-uuid");
         intent.putExtra("Name", "Test PC");
 
-        ActivityController<AppView> controller = Robolectric.buildActivity(AppView.class, intent).setup();
-        AppView appView = controller.get();
+        ActivityController<PcView> controller = Robolectric.buildActivity(PcView.class, intent).setup();
+        PcView home = controller.get();
 
-        View btn = appView.findViewById(R.id.profilesButton);
-        assertNotNull("profilesButton not found in AppView", btn);
+        View btn = home.findViewById(R.id.profilesButton);
+        assertNotNull("profilesButton not found", btn);
 
         btn.performClick();
 
-        Intent next = Shadows.shadowOf(appView).getNextStartedActivity();
-        assertNotNull("ProfilesActivity should be launched from AppView", next);
+        Intent next = Shadows.shadowOf(home).getNextStartedActivity();
+        assertNotNull("ProfilesActivity should be launched", next);
         assertEquals(ProfilesActivity.class.getName(), next.getComponent().getClassName());
     }
 

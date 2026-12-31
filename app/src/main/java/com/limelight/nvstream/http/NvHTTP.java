@@ -71,6 +71,8 @@ public class NvHTTP {
     public static final int SHORT_CONNECTION_TIMEOUT = 3000;
     public static final int LONG_CONNECTION_TIMEOUT = 5000;
     public static final int READ_TIMEOUT = 7000;
+    /** For all of the request to quit. A slow PC needs a while, but the caller has to know that it is over. */
+    private static final int QUIT_TIMEOUT = 30000;
 
     // Print URL and content to logcat on debug builds
     private static boolean verbose = BuildConfig.DEBUG;
@@ -82,6 +84,7 @@ public class NvHTTP {
     private OkHttpClient httpClientLongConnectTimeout;
     private OkHttpClient httpClientLongConnectNoReadTimeout;
     private OkHttpClient httpClientShortConnectTimeout;
+    private OkHttpClient httpClientQuit;
 
     private X509TrustManager defaultTrustManager;
     private X509TrustManager trustManager;
@@ -188,6 +191,10 @@ public class NvHTTP {
 
         httpClientLongConnectNoReadTimeout = httpClientLongConnectTimeout.newBuilder()
                 .readTimeout(0, TimeUnit.MILLISECONDS)
+                .build();
+
+        httpClientQuit = httpClientLongConnectNoReadTimeout.newBuilder()
+                .callTimeout(QUIT_TIMEOUT, TimeUnit.MILLISECONDS)
                 .build();
     }
 
@@ -506,7 +513,8 @@ public class NvHTTP {
         }
         
         if (response.code() == 404) {
-            throw new FileNotFoundException(completeUrl.toString());
+            // Callers log and show this message, and the query can hold the session key or pairing data
+            throw new FileNotFoundException(completeUrl.newBuilder().query(null).toString());
         }
         else {
             throw new HostHttpResponseException(response.code(), response.message());
@@ -902,8 +910,9 @@ public class NvHTTP {
         }
     }
     
+    /** Returns or throws in finite time: see {@link com.limelight.home.PendingQuits}. */
     public boolean quitApp() throws IOException, XmlPullParserException {
-        String xmlStr = openHttpConnectionToString(httpClientLongConnectNoReadTimeout, getHttpsUrl(true), "cancel");
+        String xmlStr = openHttpConnectionToString(httpClientQuit, getHttpsUrl(true), "cancel");
         if (getXmlString(xmlStr, "cancel", true).equals("0")) {
             return false;
         }

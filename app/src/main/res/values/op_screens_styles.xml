@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- More of the look in op_styles.xml, for the windows and the smaller screens -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- A line to type in. On an EditText. Outline: op_focus_control. -->
+    <style name="Opossum.Field" parent="Opossum.Body">
+        <item name="android:background">@drawable/op_field</item>
+        <item name="android:textColorHint">@color/op_text_muted</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:minHeight">@dimen/op_control_height</item>
+        <item name="android:paddingLeft">14dp</item>
+        <item name="android:paddingRight">14dp</item>
+        <item name="android:paddingTop">8dp</item>
+        <item name="android:paddingBottom">8dp</item>
+        <item name="android:maxLines">1</item>
+    </style>
+
+    <!-- A PIN to read from the sofa -->
+    <style name="Opossum.Code" parent="Opossum.Title">
+        <item name="android:textSize">@dimen/op_code_size</item>
+        <item name="android:textColor">@color/op_accent</item>
+        <item name="android:letterSpacing">0.12</item>
+        <item name="android:gravity">center</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:paddingTop">8dp</item>
+    </style>
+
+    <!-- Text over the picture of a stream. Digits of one width, so that numbers don't push each other around. -->
+    <style name="Opossum.Overlay" parent="Opossum.Body">
+        <item name="android:textSize">@dimen/op_text_overlay</item>
+        <item name="android:background">@drawable/op_overlay</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:paddingLeft">10dp</item>
+        <item name="android:paddingRight">10dp</item>
+        <item name="android:paddingTop">6dp</item>
+        <item name="android:paddingBottom">6dp</item>
+        <item name="android:focusable">false</item>
+    </style>
+</resources>

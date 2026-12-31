@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Its row is what gets pressed -->
+<CheckBox xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/checkbox"
+    android:layout_width="42dp"
+    android:layout_height="24dp"
+    android:background="@drawable/op_settings_switch"
+    android:button="@null"
+    android:clickable="false"
+    android:focusable="false"
+    android:scrollbars="none"
+    android:minWidth="0dp"
+    android:minHeight="0dp" />

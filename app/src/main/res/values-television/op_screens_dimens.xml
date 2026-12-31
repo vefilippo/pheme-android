@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="op_code_size">104dp</dimen>
+    <!-- Keyboard or not: a TV may cut off its edge -->
+    <dimen name="op_margin_with_keyboard">27dp</dimen>
+</resources>

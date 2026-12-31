@@ -1,4 +1,4 @@
-This app streams games, programs, or your full desktop from your PC or <a href="https://github.com/LizardByte/Sunshine">Sunshine</a> on your local network or the Internet. Mouse, keyboard, and controller input is sent from your Android device to the PC.
+Opossum Play streams games, programs, or your full desktop from a PC with <a href="https://github.com/ClassicOldSong/Apollo">Apollo</a> or <a href="https://github.com/LizardByte/Sunshine">Sunshine</a> on your local network or the Internet. Mouse, keyboard, and controller input is sent from your Android device to the PC.
 
 Streaming performance may vary based on your client device and network setup. HDR requires an HDR10-capable device, a GPU that can encode HEVC Main 10, and an HDR10-enabled game.
 
@@ -14,16 +14,19 @@ Streaming performance may vary based on your client device and network setup. HD
 * Local co-op with up to 16 connected controllers (max of 4 controllers with GFE)
 * Force feedback and gamepad motion sensor support
 * Mouse control via gamepad by long-pressing Start
+* Your microphone on the PC, also from a USB headset on TV devices that can't use one (requires a version of Apollo with microphone support)
+* Your phone as a keyboard and touchpad, and voice typing
+* English and Italian
 
 '''Quick Setup Host Instructions for GeForce Experience (NVIDIA-only)'''
 # Make sure GeForce Experience is open on your PC. Turn on GameStream in the SHIELD settings page.
-# Tap on the PC in Moonlight and type the PIN on your PC
+# Select the PC in Opossum Play and type the PIN on your PC
 # Start streaming!
 
 '''Quick Setup Host Instructions for Sunshine (all GPUs)'''
 # Install Sunshine on your PC from https://github.com/LizardByte/Sunshine/releases
 # Navigate to the Sunshine Web UI on your PC for first-time setup
-# Tap on the PC in Moonlight and type the PIN in the Sunshine Web UI on your PC
+# Select the PC in Opossum Play and type the PIN in the Sunshine Web UI on your PC
 # Start streaming!
 
 To have a good experience, you need a mid to high-end wireless router with a good wireless connection to your Android device (5 GHz highly recommended) and a good connection from your PC to your router (Ethernet highly recommended).
@@ -35,3 +38,5 @@ See the full setup guide https://bit.ly/1skHFjN for:
 * Using a controller connected directly to your PC
 * Streaming your full desktop
 * Adding custom apps to stream
+
+Opossum Play is a fork of Artemis, which is a fork of Moonlight for Android. Licence: GPL version 3.

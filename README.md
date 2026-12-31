@@ -1,22 +1,101 @@
-# Pheme (Artemis Android fork)
+# Opossum Play for Android
 
-> **About this fork** — personal build of [ClassicOldSong/moonlight-android](https://github.com/ClassicOldSong/moonlight-android) (Artemis) with **microphone streaming** (upstream PR #537) to an [Apollo host with mic passthrough](https://github.com/vefilippo/Apollo): use [vefilippo/Apollo v0.4.6-mic.1](https://github.com/vefilippo/Apollo/releases/tag/v0.4.6-mic.1) or later (Windows, AES-GCM mic packets). Upstream Apollo has no mic passthrough.
->
-> - Streaming library: [vefilippo/moonlight-common-c](https://github.com/vefilippo/moonlight-common-c) — mic packets use **AES-GCM** (counter nonce, authenticated header) whenever the host offers it.
-> - Enable the microphone in *Settings → Enable microphone streaming*. Installs as a separate app named **Pheme** — after the Greek goddess of voice, named in the same spirit as Artemis and Apollo.
-> - **USB headset driver** for devices without kernel USB audio (e.g. Chromecast with Google TV): game audio, headset mic, hardware volume and the volume wheel.
-> - **Phone keyboard**: type, send shortcuts (Win+Tab, Win+X…) and use a touchpad on the PC from your phone's browser (pair once with a QR code from the in-stream menu → Advanced Menu → Phone keyboard, then reopen the bookmarked page).
-> - **Voice typing**: say "scrivi"/"write", dictate, say "invia" — the message is typed into the game chat, transcribed by your own Whisper server on the PC. Switch it on from the phone keyboard page.
-> - **In-stream menu extras**: move game sound between the USB headset and the TV, and **Refresh video** to clear a picture stuck with green blocks without reconnecting.
-> - **Chromecast with Google TV fixes**: a picture stuck with green blocks now repairs itself within about half a second (Pheme asks the PC for a fresh frame when the decoder stops producing pictures), and leaving a stream no longer risks crashing and rebooting the dongle. Details: [docs/investigations/2026-12-20-chromecast-green-and-reboots.md](docs/investigations/2026-12-20-chromecast-green-and-reboots.md).
-> - The installed version is shown in Settings → Help → Software Update and at the top of Debug Info.
-> - APK: see [Releases](https://github.com/vefilippo/pheme-android/releases). Each release has an `arm64-v8a` APK (phones) and an `armeabi-v7a` APK (Chromecast with Google TV and other 32-bit Android TV devices). Changes: [CHANGELOG.md](CHANGELOG.md), plans: [TODO.md](TODO.md).
->
-> **Releasing (this fork).** Pheme uses its own semver (`VERSION`, tags `vX.Y.Z`). For a release: move `## Unreleased` in `CHANGELOG.md` to `## X.Y.Z — YYYY-MM-DD` and bump its "Next version" line; set `VERSION`, `versionName` and `versionCode` (+1) in `app/build.gradle`; run `./gradlew :app:testNonRoot_gameDebugUnitTest`; commit `release: vX.Y.Z` and tag it with `git tag -a vX.Y.Z`, then push the branch and the tag by name (`git push fork vX.Y.Z`, not `--follow-tags`, which also pushes upstream's tags); build `assembleNonRoot_gameDebug` at the tag; attach `Pheme-vX.Y.Z-arm64-v8a-debug.apk` and `Pheme-vX.Y.Z-armeabi-v7a-debug.apk` to the GitHub release.
+Play your PC's games on your TV, phone or tablet. Opossum Play streams the picture and sound from your
+PC, and sends back your controller, mouse, keyboard and voice. It is made for the TV first:
+everything works with the remote's arrows, OK and Back.
 
-Pheme was previously named Artemis-mic. It is a fork of Artemis, which was previously named Moonlight Noir.
+It was called **Pheme** up to version 1.2.1.
 
-*The rest of this page is upstream Artemis's README, kept as is.*
+## What you need
+
+- A PC with [Apollo](https://github.com/ClassicOldSong/Apollo) (Windows) or
+  [Sunshine](https://github.com/LizardByte/Sunshine) (Windows, Linux or macOS).
+- To use your microphone on the PC, install this version of Apollo:
+  [vefilippo/Apollo v0.4.6-mic.1](https://github.com/vefilippo/Apollo/releases/tag/v0.4.6-mic.1) or later.
+  The original Apollo can't receive a microphone.
+- Android 5.0 or later, and a good network. Connect the PC by cable if you can.
+
+## Install
+
+1. Open [Releases](https://github.com/vefilippo/pheme-android/releases) and choose the file for your device:
+
+   | Device | File |
+   |---|---|
+   | Phones and tablets | `OpossumPlay-vX.Y.Z-arm64-v8a.apk` |
+   | Chromecast with Google TV, Fire TV and other 32-bit TV devices | `OpossumPlay-vX.Y.Z-armeabi-v7a.apk` |
+
+   Versions up to 1.2.1 are named `Pheme-v…`.
+2. On a phone, open the file and allow the installation when Android asks.
+   On a TV, first allow apps from unknown sources in its settings. Then open the file's address with an app
+   such as Downloader, or install it from a PC with `adb install -r <file>`.
+3. Open Opossum Play. PCs on your network appear by themselves. Select yours and type the PIN on the PC.
+
+**Coming from Pheme?** Install Opossum Play over it. Your PCs, pairings, settings, profiles and paired phones stay.
+Don't uninstall Pheme first: that deletes them.
+
+## What it adds
+
+- **Your microphone on the PC.** Turn it on in *Settings → Sound and microphone*. The sound is encrypted only
+  if the PC supports it, as the Apollo version above does. Otherwise it is sent unencrypted.
+- **USB headsets on devices that can't use them**, such as the Chromecast with Google TV: game sound, microphone,
+  volume and the volume wheel.
+- **Your phone as a keyboard and touchpad.** During a game open the menu, choose *Phone* and scan the QR code once.
+  Then reopen the saved page whenever you play. It has shortcuts such as Win+Tab too.
+- **Voice typing.** Say "write" (or "scrivi"), dictate, then say "send" (or "invia"): the message is typed in the game's chat. Your own
+  Whisper server on the PC does the transcription. Turn it on from the phone keyboard page.
+- **A menu over the game**: move the sound between the TV and the headset, fix a stuck picture, show statistics,
+  use the phone as a keyboard, or leave. The rest is under *More*.
+- **Fixes for the Chromecast with Google TV**: a picture stuck with green blocks repairs itself, and leaving a game no longer
+  risks restarting the device ([details](docs/investigations/2026-12-20-chromecast-green-and-reboots.md)).
+- **English and Italian.**
+
+What changed in each version: [CHANGELOG.md](CHANGELOG.md). Ideas for later: [TODO.md](TODO.md).
+
+## Where it comes from
+
+Opossum Play is a fork of [Artemis](https://github.com/ClassicOldSong/moonlight-android) by ClassicOldSong (once called Moonlight
+Noir), which is a fork of [Moonlight for Android](https://github.com/moonlight-stream/moonlight-android). Most of what it does is their work: thank you.
+The streaming library is [vefilippo/moonlight-common-c](https://github.com/vefilippo/moonlight-common-c), a fork of
+Moonlight's with the encrypted microphone added.
+
+The licence is the GNU General Public License, version 3: see [LICENSE.txt](LICENSE.txt).
+
+The original authors of Moonlight for Android:
+
+* [Cameron Gutman](https://github.com/cgutman)
+* [Diego Waxemberg](https://github.com/dwaxemberg)
+* [Aaron Neyer](https://github.com/Aaronneyer)
+* [Andrew Hennessy](https://github.com/yetanothername)
+
+Moonlight is the work of students at [Case Western](http://case.edu) and was
+started as a project at [MHacks](http://mhacks.org).
+
+## Build it yourself
+
+1. Install JDK 17, Android Studio and the Android NDK.
+2. In the cloned folder run `git submodule update --init --recursive`.
+3. Create a file called `local.properties` there, with an `ndk.dir=` line that points to your NDK.
+4. Run `./gradlew :app:assembleNonRoot_gameDebug`. This build type is the published app: it is called "debug" but isn't debuggable.
+
+The icons, the TV banner and the store pictures are made from the SVGs in `scripts/brand/svg` with
+`python scripts/brand/make_brand.py`.
+
+### Making a release
+
+Versions follow semantic versioning (`VERSION`, tags `vX.Y.Z`).
+
+1. In `CHANGELOG.md` move `## Unreleased` to `## X.Y.Z — YYYY-MM-DD` and raise its "Next version" line.
+2. Set `VERSION`, and `versionName` and `versionCode` (+1) in `app/build.gradle`.
+3. Run `./gradlew :app:testNonRoot_gameDebugUnitTest`.
+4. Commit `release: vX.Y.Z` and tag it with `git tag -a vX.Y.Z`. Push the branch, then the tag by name (`git push fork vX.Y.Z`).
+   Don't use `--follow-tags`: it also pushes the tags of the projects this one comes from.
+5. Build `assembleNonRoot_gameDebug` at the tag. Gradle names the files its own way, in `app/build/outputs/apk/nonRoot_game/debug`:
+   rename the arm64-v8a one to `OpossumPlay-vX.Y.Z-arm64-v8a.apk` and the armeabi-v7a one to
+   `OpossumPlay-vX.Y.Z-armeabi-v7a.apk`. Attach both to the GitHub release.
+
+## Artemis's own README
+
+*From here on, the text is by the author of Artemis, about Artemis. It is kept as written.*
 
 An open source client for [Apollo](https://github.com/ClassicOldSong/Apollo)/[Sunshine](https://github.com/LizardByte/Sunshine).
 
@@ -27,7 +106,7 @@ Artemis is currently the best fork of Moonlight with loads of optimizations for 
 
 A more seamless experience with virtual display will be Artemis paired with [Apollo](https://github.com/ClassicOldSong/Apollo).
 
-# Features
+### Features
 
 If you switch back to the main stream version, you'll be missing the following awesome features which are very unlikely to be added there:
 
@@ -63,7 +142,7 @@ If you switch back to the main stream version, you'll be missing the following a
 30. Clipboard sync (requires Apollo)
 31. SBS 3D for external Displays (Using AI MiDaS v2 Lite)
 
-# Disclaimer
+### Disclaimer
 
 This is the `go away` version of Moonlight Android.
 
@@ -79,23 +158,7 @@ The main repo had stayed silent for 5 months, with nobody actually responding to
 
 **Update**: They have contacted me and apologized for this incident, but the fact it **happened** still motivated me to start my own fork.
 
-## Downloads
-* **Pheme:** [Releases](https://github.com/vefilippo/pheme-android/releases)
-* Upstream Artemis (not Pheme): [Download APK directly](https://github.com/ClassicOldSong/moonlight-android/releases)
-* Upstream Artemis via [Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.limelight.noir%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FClassicOldSong%2Fmoonlight-android%22%2C%22author%22%3A%22ClassicOldSong%22%2C%22name%22%3A%22Artemis%22%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%5C%22nonRoot%5C%22%2C%5C%22matchGroutToUse%5C%22%3A%5C%22%241%5C%22%2C%5C%22versionExtractionRegEx%5C%22%3A%5C%22v(.%2B)%5C%22%7D%22%7D)
+### Downloads of Artemis
 
-## Building
-* Install Android Studio and the Android NDK
-* Run ‘git submodule update --init --recursive’ from within the cloned folder (pheme-android/)
-* In that folder, create a file called ‘local.properties’. Add an ‘ndk.dir=’ property to the local.properties file and set it equal to your NDK directory.
-* Build the APK using Android Studio or gradle
-
-## Authors
-
-* [Cameron Gutman](https://github.com/cgutman)  
-* [Diego Waxemberg](https://github.com/dwaxemberg)  
-* [Aaron Neyer](https://github.com/Aaronneyer)  
-* [Andrew Hennessy](https://github.com/yetanothername)
-
-Moonlight is the work of students at [Case Western](http://case.edu) and was
-started as a project at [MHacks](http://mhacks.org).
+* [Download APK directly](https://github.com/ClassicOldSong/moonlight-android/releases)
+* With [Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.limelight.noir%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FClassicOldSong%2Fmoonlight-android%22%2C%22author%22%3A%22ClassicOldSong%22%2C%22name%22%3A%22Artemis%22%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%5C%22nonRoot%5C%22%2C%5C%22matchGroutToUse%5C%22%3A%5C%22%241%5C%22%2C%5C%22versionExtractionRegEx%5C%22%3A%5C%22v(.%2B)%5C%22%7D%22%7D)

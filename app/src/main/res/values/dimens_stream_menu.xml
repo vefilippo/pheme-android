@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- For fingers. On a TV the rows are closer: see values-television. -->
+    <dimen name="stream_menu_row_height">44dp</dimen>
+    <dimen name="stream_menu_padding">16dp</dimen>
+    <!-- A row's own padding, so that its text lines up with the rest of the card -->
+    <dimen name="stream_menu_row_padding">8dp</dimen>
+    <dimen name="stream_menu_padding_less_row">8dp</dimen>
+    <dimen name="stream_menu_gap">10dp</dimen>
+    <dimen name="stream_menu_tile_min_width">120dp</dimen>
+    <dimen name="stream_menu_column_min_width">165dp</dimen>
+</resources>

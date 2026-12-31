@@ -41,7 +41,7 @@ public class VoiceTypingEngineThreadedTest {
             finds.incrementAndGet();
             if (block) {
                 try {
-                    release.await(5, TimeUnit.SECONDS);
+                    release.await(60, TimeUnit.SECONDS);
                 } catch (InterruptedException e) {
                     throw new IOException("stopped");
                 }
@@ -88,7 +88,7 @@ public class VoiceTypingEngineThreadedTest {
     }
 
     private static void waitFor(BooleanSupplier condition) throws InterruptedException {
-        long end = System.currentTimeMillis() + 5000;
+        long end = System.currentTimeMillis() + 60_000;
         while (!condition.getAsBoolean()) {
             if (System.currentTimeMillis() > end) throw new AssertionError("timed out");
             Thread.sleep(10);

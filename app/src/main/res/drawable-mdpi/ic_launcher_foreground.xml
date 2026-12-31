@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The mark, small build, converted by scripts/brand/make_brand.py. Don't edit. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="1024" android:viewportHeight="1024">
+    <group android:translateX="512" android:translateY="512">
+        <group android:scaleX="0.59" android:scaleY="0.59">
+            <group android:translateX="-512" android:translateY="-597">
+                <path android:fillColor="#E8738F"
+                    android:pathData="M120 304a128 128 0 1 0 256 0a128 128 0 1 0 -256 0Z" />
+                <path android:fillColor="#E8738F"
+                    android:pathData="M648 304a128 128 0 1 0 256 0a128 128 0 1 0 -256 0Z" />
+                <path android:fillColor="#9C918A"
+                    android:pathData="M512 240C720 240 848 360 848 520C848 664 704 792 512 880C320 792 176 664 176 520C176 360 304 240 512 240Z" />
+                <path android:fillColor="#FBF4E9"
+                    android:pathData="M512 424C560 336 720 320 768 440C816 560 664 744 512 848C360 744 208 560 256 440C304 320 464 336 512 424Z" />
+                <path android:fillColor="#1D0F1D"
+                    android:pathData="M360 544a48 48 0 1 0 96 0a48 48 0 1 0 -96 0Z" />
+                <path android:fillColor="#1D0F1D"
+                    android:pathData="M568 544a48 48 0 1 0 96 0a48 48 0 1 0 -96 0Z" />
+                <path android:fillColor="#E8738F"
+                    android:pathData="M448 840a64 52 0 1 0 128 0a64 52 0 1 0 -128 0Z" />
+                <path android:fillColor="#F2A33A"
+                    android:pathData="M383 870h258a83 83 0 0 1 83 83v0a83 83 0 0 1 -83 83h-258a83 83 0 0 1 -83 -83v0a83 83 0 0 1 83 -83Z" />
+            </group>
+        </group>
+    </group>
+</vector>

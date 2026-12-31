@@ -18,6 +18,8 @@ import androidx.core.content.ContextCompat;
 import androidx.preference.PreferenceManager;
 
 import com.limelight.LimeLog;
+import com.limelight.R;
+import com.limelight.utils.UiHelper;
 
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
@@ -579,11 +581,16 @@ public final class UsbAudioManager implements UsbAudioRenderer.PlaybackProvider,
     @Override
     public String headsetLabel() {
         UsbHeadset h = active;
-        if (h != null) return h.label();
-        UsbDevice d = findCandidateInternal();
-        if (d == null) return null;
-        String name = d.getProductName();
-        return name != null && !name.trim().isEmpty() ? name : "USB headset";
+        String name;
+        if (h != null) {
+            name = h.label();
+        } else {
+            UsbDevice d = findCandidateInternal();
+            if (d == null) return null;
+            name = d.getProductName();
+        }
+        return name != null && !name.trim().isEmpty() ? name 
+                : context.createConfigurationContext(UiHelper.languageOverride(context)).getString(R.string.usb_headset);
     }
 
     /** Drops a reference taken by acquire(); closes the headset when the last one goes. */

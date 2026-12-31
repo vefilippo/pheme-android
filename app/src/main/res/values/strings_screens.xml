@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The smaller screens and the windows. A PC that streams is a "console" where it is a place to play, else a PC. -->
+<resources>
+    <string name="screens_ok">OK</string>
+    <string name="screens_cancel">Cancel</string>
+    <string name="screens_continue">Continue</string>
+    <string name="screens_try_again">Try again</string>
+
+    <!-- Why a request to a PC failed. The detail is in the log. -->
+    <string name="screens_error_not_found">The PC can’t be found on the network. Check that it is on and that its address is right.</string>
+    <string name="screens_error_no_answer">The PC didn’t answer in time. Try again in a moment.</string>
+    <string name="screens_error_unreachable">The PC can’t be reached. Check that it is on and that Apollo is running on it.</string>
+    <string name="screens_error_not_secure">The PC’s identity couldn’t be checked. Pair this device with it again.</string>
+    <string name="screens_error_not_understood">The PC gave an unexpected answer. Check that Apollo is up to date and running.</string>
+    <string name="screens_error_broken_off">The PC ended the connection. Try again.</string>
+    <string name="screens_error_unknown">Something went wrong. Try again.</string>
+    <string name="screens_error_not_paired">The PC doesn’t know this device any more. Pair it again.</string>
+    <string name="screens_error_not_allowed">The PC doesn’t allow this device to do that. You can change it on Apollo’s page.</string>
+    <string name="screens_error_refused">The PC refused the request (error %1$d).</string>
+    <string name="screens_error_other_device">Another device started this game. Quit it there or on the PC.</string>
+
+    <!-- Quitting a game -->
+    <string name="screens_quitting">Quitting %1$s…</string>
+    <string name="screens_quitting_unnamed">Quitting the game…</string>
+    <string name="screens_quit_done">%1$s is closed</string>
+    <string name="screens_quit_done_unnamed">The game is closed</string>
+    <string name="screens_quit_failed">Couldn’t quit %1$s</string>
+    <string name="screens_quit_failed_unnamed">Couldn’t quit the game</string>
+
+    <!-- Pairing -->
+    <string name="screens_pin_title">Enter this PIN on the PC</string>
+    <string name="screens_pin_help">On the PC, open Apollo’s page and type the PIN under “PIN”. This window closes when it’s done.</string>
+    <string name="screens_otp_title">Pairing</string>
+    <string name="screens_otp_waiting">Waiting for the PC. This works only with Apollo. With other software, type the PIN %1$s on its page.</string>
+    <string name="screens_otp_pin">PIN, 4 digits</string>
+    <string name="screens_otp_passphrase">Passphrase, at least 4 characters</string>
+    <string name="screens_otp_pin_short">The PIN has 4 digits.</string>
+    <string name="screens_otp_passphrase_short">The passphrase has at least 4 characters.</string>
+
+    <!-- Adding a console by its address -->
+    <string name="screens_add_title">Add a console</string>
+    <string name="screens_add_help">PCs on your network appear by themselves. For another one, type its address. Apollo’s page on the PC shows it.</string>
+    <string name="screens_add_address">Address, such as 192.168.1.20</string>
+    <string name="screens_add_button">Add</string>
+    <string name="screens_add_empty">Type the PC’s address first.</string>
+    <string name="screens_add_pair_title">Pair with %1$s?</string>
+    <string name="screens_add_pair_message">A link asks for this. Go on only if you know this PC.</string>
+    <string name="screens_add_pair_yes">Pair</string>
+
+    <!-- Profiles -->
+    <string name="screens_profiles_title">Profiles</string>
+    <string name="screens_profiles_help">A profile keeps its own settings, for example one for the living room and one for travelling. The one in use replaces the general settings.</string>
+    <string name="screens_profiles_new">New profile</string>
+    <string name="screens_profiles_empty">No profiles yet. I’m using the general settings.</string>
+    <string name="screens_profiles_changed">Changed %1$s</string>
+    <string name="screens_profiles_in_use">In use. Changed %1$s</string>
+    <string name="screens_profiles_use">Use</string>
+    <string name="screens_profiles_stop">Stop using</string>
+    <string name="screens_profiles_edit">Edit</string>
+    <string name="screens_profiles_delete">Delete</string>
+    <string name="screens_profiles_now">%1$s is in use</string>
+    <string name="screens_profiles_now_none">The general settings are in use</string>
+    <string name="screens_profiles_delete_title">Delete %1$s?</string>
+    <string name="screens_profiles_delete_message">Its settings are lost.</string>
+    <string name="screens_profiles_deleted">%1$s was deleted</string>
+
+    <!-- Help -->
+    <string name="screens_help_title">Help</string>
+    <string name="screens_help_loading">Loading…</string>
+    <string name="screens_help_failed">This page can’t be opened. Check the internet connection and try again.</string>
+
+    <!-- For whoever looks for a problem -->
+    <string name="screens_debug_title">Debug info</string>
+    <string name="screens_debug_strength">Vibration strength: %1$d of 255</string>
+
+    <!-- The phone as a keyboard -->
+    <string name="screens_phones_unused">not used yet</string>
+    <string name="screens_phones_pick">Pick a phone to remove it.</string>
+    <string name="screens_phones_remove_title">Remove %1$s?</string>
+    <string name="screens_phones_remove_message">Its link stops working. To use it again, you will have to pair it again.</string>
+    <string name="screens_phones_remove">Remove</string>
+
+    <!-- Before and during a stream -->
+    <string name="screens_stream_title">Starting the stream</string>
+    <string name="screens_stream_connecting">Connecting to the PC…</string>
+    <string name="screens_stage_start">Starting %1$s…</string>
+    <string name="screens_stage_find">Finding the PC…</string>
+    <string name="screens_stage_agree">Setting up the stream with the PC…</string>
+    <string name="screens_stage_picture">Preparing the picture…</string>
+    <string name="screens_stage_sound">Preparing the sound…</string>
+    <string name="screens_stage_controls">Preparing the controls…</string>
+    <string name="screens_stream_failed">The stream couldn’t start. It stopped at: %1$s (error %2$d).</string>
+    <string name="screens_stream_no_h264">This device can’t play the stream: it has no hardware decoder for H.264.</string>
+    <string name="screens_hdr_no_display">This display doesn’t show HDR10. The stream starts without HDR.</string>
+    <string name="screens_hdr_old_android">HDR needs Android 7 or later. The stream starts without it.</string>
+    <string name="screens_hdr_no_decoder">This device can’t decode HDR10. The stream starts without HDR.</string>
+    <string name="screens_no_hevc">This device has no HEVC decoder. Another format is used.</string>
+    <string name="screens_no_av1">This device has no AV1 decoder. Another format is used.</string>
+
+    <!-- A shortcut to a PC or a game -->
+    <string name="screens_shortcut_title">The shortcut can’t be opened</string>
+    <string name="screens_shortcut_pc_silent">The PC was closing a game and has stopped answering. Check that it is still on, then try again.</string>
+    <string name="screens_shortcut_bad_file">The launcher file can’t be read. Export it again from the game’s menu.</string>
+    <string name="screens_shortcut_no_game">This game isn’t in the PC’s last list. Open the PC in the app once, then try the shortcut again.</string>
+
+    <!-- The controls on the phone while the stream is on another display -->
+    <string name="screens_display_menu">Menu</string>
+    <string name="screens_display_close">Close the controls</string>
+    <string name="screens_display_no_stream">The stream didn’t start.</string>
+
+    <!-- Why a stream doesn't start, or not as asked for -->
+    <string name="screens_stage_open">Opening the game…</string>
+    <string name="screens_start_pc_4k">The PC can’t stream in more than 4K. Choose a lower resolution in the settings.</string>
+    <string name="screens_start_device_4k">This device can’t play more than 4K. Choose a lower resolution in the settings.</string>
+    <string name="screens_start_no_game">This game isn’t in the PC’s list any more. Check it on the PC.</string>
+    <string name="screens_start_not_resumed">The game couldn’t be resumed. Quit it, then start it again.</string>
+    <string name="screens_start_minimized">The game is minimized on the PC. Open it there, or quit it and start it again.</string>
+    <string name="screens_start_another_game">Another game is running on the PC. Quit it first, then start yours.</string>
+    <string name="screens_start_not_quit">Couldn’t quit the running game. Quit it on the PC, then try again.</string>
+    <string name="screens_start_not_launched">The PC couldn’t start the game. Check that it starts there.</string>
+    <string name="screens_start_no_hdr">The PC’s graphics card can’t stream HDR. The stream starts without HDR.</string>
+    <string name="screens_start_no_4k">GeForce Experience on the PC is too old for 4K. The stream starts in 1080p.</string>
+</resources>
